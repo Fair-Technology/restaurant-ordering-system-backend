@@ -1,10 +1,15 @@
 import { HttpRequest } from '@azure/functions';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
-import { getSortedCoverImageLibrary } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
+import { getSortedCoverImageLibrary, getCoverImageLibraryDefaultId } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { authorizeShopAction } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { ListCoverImageLibraryForShopRequestDto, ListCoverImageLibraryResultDto } from './dtos';
+
+async function fetchLibrary() {
+  const [images, defaultImageId] = await Promise.all([getSortedCoverImageLibrary(), getCoverImageLibraryDefaultId()]);
+  return { images, defaultImageId };
+}
 
 export async function executeListCoverImageLibraryForShop(
   request: ListCoverImageLibraryForShopRequestDto,
@@ -21,7 +26,7 @@ export async function executeListCoverImageLibraryForShop(
     const access = await authorizeShopAction(httpRequest, shop, 'manage_shop');
     if (!access.ok) return access;
 
-    return { ok: true, data: { images: await getSortedCoverImageLibrary() } };
+    return { ok: true, data: await fetchLibrary() };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

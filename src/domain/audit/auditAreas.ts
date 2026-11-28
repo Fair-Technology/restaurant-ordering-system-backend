@@ -85,6 +85,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
   'platform.cover_image.register': shop,
   'platform.cover_image.rename': shop,
   'platform.cover_image.delete': shop,
+  'platform.cover_image.set_default': shop,
   'reference_lists.update': shop,
   'user.limits.update': shop,
 };

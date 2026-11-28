@@ -202,6 +202,7 @@ import './functions/platform/cover-images/generateCoverLibraryUploadUrl/index';
 import './functions/platform/cover-images/registerCoverLibraryImage/index';
 import './functions/platform/cover-images/renameCoverLibraryImage/index';
 import './functions/platform/cover-images/deleteCoverLibraryImage/index';
+import './functions/platform/cover-images/setDefaultCoverLibraryImage/index';
 import './functions/platform/cover-images/listCoverImageLibraryForPlatform/index';
 import './functions/shop/listCoverImageLibraryForShop/index';
 import './functions/shop/useLibraryCoverImageForShop/index';

@@ -56,6 +56,10 @@ vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepos
   getPlatformLegalIdentity: vi.fn(),
   savePlatformLegalIdentity: vi.fn(),
 }));
+vi.mock('../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository', async (io) => ({
+  ...(await io<object>()),
+  getDefaultCoverLibraryImage: vi.fn(async () => null),
+}));
 vi.mock('../../src/infrastructure/cosmos/system/CosmosRolePermissionsRepository', async (io) => ({
   ...(await io<object>()),
   getRolePermissions: vi.fn(),

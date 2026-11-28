@@ -1,6 +1,7 @@
 import { Shop } from '../../../domain/shop/Shop';
+import { DefaultHeroFields } from '../defaultHero';
 
-export interface PublicShopBrandingDto {
+export interface PublicShopBrandingDto extends DefaultHeroFields {
   logoUrl: string | null;
   heroImageUrl: string | null;
   accentColor: string | null;

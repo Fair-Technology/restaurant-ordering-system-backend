@@ -2087,6 +2087,16 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   rules (1920 × 640, card 960 × 320). Every change is audited — actions
   `platform.cover_image.register`, `.rename` and `.delete`, actor type superadmin,
   shop `platform`, entityType `coverImageLibrary`; an unchanged rename writes no entry.
+- **Platform default cover (built, 2026-11-29):** superadmin picks one library
+  image as the platform default (`POST platform/cover-images/{imageId}/default`,
+  same superadmin-only write permission as the rest of the library). It is stored
+  as `defaultImageId` on the same singleton document; register, rename and delete
+  writes preserve it. Audited as `platform.cover_image.set_default`; choosing the
+  image that is already the default writes nothing. The current default cannot be
+  deleted — `DELETE` returns 409 (`DEFAULT_COVER_IMAGE_IN_USE`) until another image
+  is chosen. `GET platform/cover-images` (and the shop-side list) report
+  `defaultImageId` (`null` when none). A default whose image no longer exists is
+  treated as no default.
 - Lowering a limit below the owner's current shop count never deletes or
   disables shops (§9).
 
@@ -3039,6 +3049,20 @@ the same old-cover cleanup and `shop.cover_image` audit entry as a direct upload
 Deleting or replacing a library image never affects a shop that already picked it,
 because the shop holds its own independent copy. The library itself is managed in
 superadmin (§11 "Superadmin").
+
+**Platform default banner (2026-11-29, backend built; storefront/admin UI is a
+separate frontend ticket):** a shop with no cover of its own now shows the
+superadmin's chosen default (§ "Platform default cover") instead of the
+storefront's hardcoded built-in photo. It applies only when a default is
+configured and, publicly, the shop's "Show banner" is not off; with no platform
+default the built-in photo stays the last-resort fallback. The shop's own
+uploaded or picked cover is never affected, and the default is never copied onto
+the shop: it is computed at read time, so a swap by the superadmin shows
+immediately. It is exposed as `branding.defaultHeroImageUrl` /
+`defaultHeroCardImageUrl` (both `null` when not applicable), separate from
+`heroImageUrl`, on `GET /shops/slug/{slug}` and the public shop list. The admin
+`GET /shops/{shopId}` fills the same two fields whenever the shop has no own cover,
+regardless of "Show banner", so Settings → Look can preview what would display.
 
 **How banner and logo are shown (Manish, 2026-10-10, decided live in the UI;
 merged to `dev` in storefront + admin, not yet pushed):**

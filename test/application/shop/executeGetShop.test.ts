@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ findShopById: vi.fn() }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository', () => ({ getDefaultCoverLibraryImage: vi.fn(async () => null) }));
 vi.mock('../../../src/infrastructure/auth/principal', () => ({ authenticate: vi.fn() }));
 vi.mock('../../../src/application/_shared/shopAccess', () => ({
   realDeps: {},
@@ -12,6 +13,7 @@ vi.mock('../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository'
 
 import { executeGetShop } from '../../../src/application/shop/getShop/executeGetShop';
 import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
+import { getDefaultCoverLibraryImage } from '../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { authenticate } from '../../../src/infrastructure/auth/principal';
 import { resolveShopAccess } from '../../../src/application/_shared/shopAccess';
 import { getSystemConfig } from '../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository';
@@ -64,5 +66,38 @@ describe('executeGetShop addressLocked', () => {
     (findShopById as any).mockResolvedValue({ ...CARD_SHOP, countryCode: 'DE', address: { city: 'B' } });
     const open = await executeGetShop({ shopId: CARD_SHOP.id }, http);
     expect(open.ok && open.data.addressLocked).toBe(false);
+  });
+});
+
+describe('executeGetShop platform default banner (admin preview)', () => {
+  const LIB = { id: 'lib1', name: 'Default', imageUrl: 'https://cdn/def.jpg', cardImageUrl: 'https://cdn/def-card.jpg', createdAt: 'x', order: 0 };
+  const run = async (branding: any) => {
+    (findShopById as any).mockResolvedValue({ ...CARD_SHOP, branding });
+    const r: any = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    return r.data.branding;
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authenticate as any).mockResolvedValue({ kind: 'staff', shopId: CARD_SHOP.id });
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role: 'owner' }, permissions: [] });
+    (getSystemConfig as any).mockResolvedValue({ id: 'global' });
+    (getDefaultCoverLibraryImage as any).mockResolvedValue(LIB);
+  });
+
+  it('shows the default even while the banner switch is off', async () => {
+    expect(await run({ logoUrl: null, accentColor: null, heroImageUrl: null, showHero: false })).toMatchObject({
+      heroImageUrl: null, defaultHeroImageUrl: LIB.imageUrl, defaultHeroCardImageUrl: LIB.cardImageUrl,
+    });
+  });
+  it('a shop with its own cover gets no default fields, whatever showHero says', async () => {
+    for (const showHero of [true, false]) {
+      expect(await run({ logoUrl: null, accentColor: null, heroImageUrl: 'https://own/h.jpg', showHero })).toMatchObject({
+        defaultHeroImageUrl: null, defaultHeroCardImageUrl: null,
+      });
+    }
+  });
+  it('no platform default: both null', async () => {
+    (getDefaultCoverLibraryImage as any).mockResolvedValue(null);
+    expect(await run({ logoUrl: null, accentColor: null, heroImageUrl: null })).toMatchObject({ defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
   });
 });

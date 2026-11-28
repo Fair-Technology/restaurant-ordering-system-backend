@@ -8,6 +8,8 @@ import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepo
 import { authenticate } from '../../../infrastructure/auth/principal';
 import { realDeps, resolveShopAccess } from '../../_shared/shopAccess';
 import { menuLanguagesOf } from '../../../domain/menu/menuLanguage';
+import { getDefaultCoverLibraryImage } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
+import { defaultHeroFieldsFor } from '../defaultHero';
 import { GetShopRequestDto, GetShopResultDto } from './dtos';
 import { ApplicationResult } from '../../_shared/types';
 import { getScheduleHorizonDays } from '../../_shared/scheduleHorizon';
@@ -57,6 +59,9 @@ export async function executeGetShop(
       return { ok: false, code: 'NOT_FOUND', error: 'Shop not found' };
     }
 
+    // Admin preview: ignores the banner switch so Settings → Look can show what would display.
+    const defaultHero = defaultHeroFieldsFor(shop.branding, await getDefaultCoverLibraryImage(), { ignoreShowHero: true });
+
     const shopDto: GetShopResultDto = {
       id: shop.id,
       slug: shop.slug,
@@ -83,7 +88,10 @@ export async function executeGetShop(
       callerPermissions: access?.permissions ?? [],
       countryCode: shop.countryCode ?? '',
       menuLanguages: menuLanguagesOf(shop),
-      branding: shop.branding ?? null,
+      branding:
+        shop.branding || defaultHero.defaultHeroImageUrl
+          ? { logoUrl: null, heroImageUrl: null, accentColor: null, ...shop.branding, ...defaultHero }
+          : null,
       pendingNameChange: shop.pendingNameChange ?? null,
       stripe: shop.stripe
         ? {

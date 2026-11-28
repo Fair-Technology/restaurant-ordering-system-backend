@@ -1,12 +1,15 @@
 import { isOrdersPausedAt } from '../../../domain/shop/ordersPause';
+import { CoverLibraryImage } from '../../../domain/images/coverImageLibrary';
 import { Shop, isShopOffline } from '../../../domain/shop/Shop';
 import { findAllShops } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
+import { getDefaultCoverLibraryImage } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
+import { defaultHeroFieldsFor, DefaultHeroFields } from '../defaultHero';
 import { ApplicationResult } from '../../_shared/types';
 import { GetPublicShopsResultDto, PublicShopSummaryDto } from './dtos';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
 /** Public fields only. Every field is picked by name so nothing private can leak through a spread. */
-export function toPublicShopSummary(shop: Shop, now: Date): PublicShopSummaryDto {
+export function toPublicShopSummary(shop: Shop, now: Date, defaultImage: CoverLibraryImage | null = null): PublicShopSummaryDto {
   const b = shop.branding;
   return {
     id: shop.id,
@@ -17,8 +20,10 @@ export function toPublicShopSummary(shop: Shop, now: Date): PublicShopSummaryDto
       postcode: shop.address?.postcode?.trim() || null,
     },
     branding: b
-      ? { logoUrl: b.logoUrl ?? null, heroImageUrl: b.heroImageUrl ?? null, accentColor: b.accentColor ?? null, showHero: b.showHero !== false }
-      : null,
+      ? { logoUrl: b.logoUrl ?? null, heroImageUrl: b.heroImageUrl ?? null, accentColor: b.accentColor ?? null, showHero: b.showHero !== false, ...defaultHeroFieldsFor(b, defaultImage) }
+      : defaultImage
+        ? { logoUrl: null, heroImageUrl: null, accentColor: null, showHero: true, ...defaultHeroFieldsFor(null, defaultImage) }
+        : null,
     openingHours: shop.openingHours ?? {},
     closures: shop.closures ?? [],
     timezone: shop.timezone,
@@ -30,9 +35,10 @@ export function toPublicShopSummary(shop: Shop, now: Date): PublicShopSummaryDto
 export async function executeGetPublicShops(options: { now?: Date } = {}): Promise<ApplicationResult<GetPublicShopsResultDto>> {
   try {
     const now = options.now ?? new Date();
-    const shops = (await findAllShops())
+    const [allShops, defaultImage] = await Promise.all([findAllShops(), getDefaultCoverLibraryImage()]);
+    const shops = allShops
       .filter((shop) => shop.isDeleted !== true && !isShopOffline(shop))
-      .map((s) => toPublicShopSummary(s, now))
+      .map((s) => toPublicShopSummary(s, now, defaultImage))
       .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
     return { ok: true, data: { shops } };
   } catch (error) {
