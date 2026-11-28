@@ -19,11 +19,14 @@ describe('findAuditEntriesByShop query', () => {
     expect(query.mock.calls[1][0].query).toBe(
       'SELECT * FROM c WHERE c.shopId = @shopId ORDER BY c.timestamp DESC OFFSET @offset LIMIT @pageSize',
     );
+    expect(query.mock.calls[0][1]).toEqual({ partitionKey: 's1' });
+    expect(query.mock.calls[1][1]).toEqual({ partitionKey: 's1' });
   });
 
   it('filters apply to both COUNT and SELECT', async () => {
     await findAuditEntriesByShop('s1', 2, 10, { actions: ['a', 'b'], actorType: 'staff', actorId: 'x' });
-    for (const [spec] of query.mock.calls) {
+    for (const [spec, options] of query.mock.calls) {
+      expect(options).toEqual({ partitionKey: 's1' });
       expect(spec.query).toContain('ARRAY_CONTAINS(@actions, c.action)');
       expect(spec.query).toContain('c.actorType = @actorType');
       expect(spec.query).toContain('c.actorId = @actorId');
@@ -39,6 +42,7 @@ describe('findAuditEntriesByShop query', () => {
     expect(q).toContain('c.actorType = @actorType');
     expect(q).not.toContain('actorId');
     expect(q).not.toContain('ARRAY_CONTAINS');
+    expect(query.mock.calls[0][1]).toEqual({ partitionKey: 's1' });
   });
 });
 
@@ -59,5 +63,6 @@ describe('findDistinctAuditActors', () => {
   it('uses a DISTINCT projection', async () => {
     await findDistinctAuditActors('s1');
     expect(query.mock.calls[0][0].query).toContain('SELECT DISTINCT VALUE {actorType: c.actorType, actorId: c.actorId}');
+    expect(query.mock.calls[0][1]).toEqual({ partitionKey: 's1' });
   });
 });

@@ -46,7 +46,7 @@ export async function findAuditEntriesByShop(
     parameters,
   };
   const { resources: countResult } = await auditLogsContainer.items
-    .query<number>(countSpec)
+    .query<number>(countSpec, { partitionKey: shopId })
     .fetchAll();
   const total = countResult[0] ?? 0;
 
@@ -59,7 +59,7 @@ export async function findAuditEntriesByShop(
     ],
   };
   const { resources: entries } = await auditLogsContainer.items
-    .query<AuditEntry>(querySpec)
+    .query<AuditEntry>(querySpec, { partitionKey: shopId })
     .fetchAll();
 
   return { entries: stripCosmosMetaAll(entries ?? []), total };
@@ -73,7 +73,7 @@ export async function findDistinctAuditActors(
     .query<Pick<AuditEntry, 'actorType' | 'actorId'>>({
       query: 'SELECT DISTINCT VALUE {actorType: c.actorType, actorId: c.actorId} FROM c WHERE c.shopId = @shopId',
       parameters: [{ name: '@shopId', value: shopId }],
-    })
+    }, { partitionKey: shopId })
     .fetchAll();
   return resources ?? [];
 }
