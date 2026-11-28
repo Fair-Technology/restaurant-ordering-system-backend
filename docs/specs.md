@@ -1973,6 +1973,12 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
     `POST platform/test-clock/retention/audit-logs` (superadmin, body `now` and
     optional `onlyPartitionKeys`) runs the sweep as of a chosen date; it is not in
     the OpenAPI spec.
+  - *Superadmin UI:* Platform Settings offers Unlimited or a number of days
+    (minimum 90). Saving a value calls the preview endpoint first; if it reports
+    any entries would be deleted, the UI asks for confirmation, states the
+    deletion is permanent and shows the exact count, before sending the `PATCH`.
+    A value that deletes nothing saves immediately. English only — superadmin has
+    no UI language switcher.
 - **Cover image library (built, 2026-11-26):** superadmin keeps a platform-wide
   library of pre-made shop cover images, **at most 50**. Superadmin-only write
   (`POST platform/cover-images/upload-url`, `POST platform/cover-images`,
