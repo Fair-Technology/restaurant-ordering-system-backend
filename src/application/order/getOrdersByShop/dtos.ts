@@ -18,6 +18,8 @@ export type GetOrdersByShopRequestDto = {
   pageSize?: number;
   from?: string; // inclusive lower bound on createdAt, ISO-8601 UTC instant
   to?: string; // exclusive upper bound on createdAt, ISO-8601 UTC instant
+  finishedFrom?: string; // inclusive lower bound on the history entry that moved the order into its current terminal state, ISO-8601 UTC instant
+  finishedTo?: string; // exclusive upper bound on same, ISO-8601 UTC instant
 };
 
 export type OrderItemDto = {

@@ -60,6 +60,19 @@ export async function executeGetOrdersByShop(
   if (toIso === 'invalid') {
     return { ok: false, code: 'INVALID_INPUT', error: 'to must be an ISO-8601 UTC instant' };
   }
+  const finishedFromIso = normaliseInstant(request.finishedFrom);
+  if (finishedFromIso === 'invalid') {
+    return { ok: false, code: 'INVALID_INPUT', error: 'finishedFrom must be an ISO-8601 UTC instant' };
+  }
+  const finishedToIso = normaliseInstant(request.finishedTo);
+  if (finishedToIso === 'invalid') {
+    return { ok: false, code: 'INVALID_INPUT', error: 'finishedTo must be an ISO-8601 UTC instant' };
+  }
+  const createdMode = fromIso !== undefined || toIso !== undefined;
+  const finishedMode = finishedFromIso !== undefined || finishedToIso !== undefined;
+  if (createdMode && finishedMode) {
+    return { ok: false, code: 'INVALID_INPUT', error: 'finishedFrom/finishedTo cannot be combined with from/to' };
+  }
 
   try {
     const shopId = request.shopId.trim();
@@ -72,11 +85,21 @@ export async function executeGetOrdersByShop(
     const access = await authorizeShopAction(httpRequest, shop, 'view_orders', { allowSuperadmin: true, allowPlatformRead: true });
     if (!access.ok) return access;
 
-    const [orders, total, stateCounts] = await Promise.all([
-      findOrdersByShopIdPaginated(shopId, page, pageSize, fromIso, toIso),
-      countOrdersByShopId(shopId, fromIso, toIso),
-      countOrdersByShopIdByState(shopId, fromIso, toIso),
-    ]);
+    // Only one filter mode is ever passed down; the createdAt-mode call shape is unchanged.
+    const finished = finishedMode ? { from: finishedFromIso, to: finishedToIso } : undefined;
+    const [orders, total, stateCounts] = await Promise.all(
+      finished
+        ? [
+            findOrdersByShopIdPaginated(shopId, page, pageSize, undefined, undefined, finished),
+            countOrdersByShopId(shopId, undefined, undefined, finished),
+            countOrdersByShopIdByState(shopId, undefined, undefined, finished),
+          ]
+        : [
+            findOrdersByShopIdPaginated(shopId, page, pageSize, fromIso, toIso),
+            countOrdersByShopId(shopId, fromIso, toIso),
+            countOrdersByShopIdByState(shopId, fromIso, toIso),
+          ],
+    );
 
     const now = new Date();
     const orderDtos: OrderDto[] = orders.map((order) =>

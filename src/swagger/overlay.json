@@ -570,6 +570,24 @@
             "type": "string"
           },
           "description": "Exclusive upper bound on the order's createdAt, an ISO-8601 UTC instant (e.g. 2026-11-17T00:00:00.000Z). `total` is scoped by the same filter."
+        },
+        {
+          "name": "finishedFrom",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Inclusive lower bound on when the order reached its current terminal state (COMPLETED, REJECTED, CANCELLED or REFUNDED), i.e. the `at` of the history entry that moved it there, an ISO-8601 UTC instant. Cannot be combined with from/to (400 INVALID_INPUT). Results are sorted newest-finished-first; `total` and `stateCounts` use the same filter."
+        },
+        {
+          "name": "finishedTo",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Exclusive upper bound on the same finished-at instant, an ISO-8601 UTC instant. Cannot be combined with from/to."
         }
       ],
       "responseDescription": "Orders retrieved successfully"
