@@ -277,7 +277,9 @@ and/or delivery). A dish unavailable in every offered non-table mode is still
 hidden entirely. A dish not offered for delivery carries a small "Keine
 Lieferung" / "Not for delivery" label on its menu card — only when the
 restaurant offers delivery at all, and never for a guest on a table QR session
-(dine-in never shows delivery information).
+(dine-in never shows delivery information). The label itself is always in the
+page's own language, even when the dish's menu text is in a different language
+than the page (e.g. a German-only shop viewed on the English page).
 
 Each dish can additionally be marked as available or not per mode (a draught
 beer that cannot leave the building) — an availability rule, never a tax source.
@@ -299,6 +301,11 @@ beer that cannot leave the building) — an availability rule, never a tax sourc
 > - The same pattern — say why, disable pay, offer a path to collection — applies
 >   to a postcode outside the delivery zone and to a delivery total below the
 >   postcode's minimum order.
+> - A line flagged only because the chosen mode can't deliver it never also
+>   triggers the generic "Your basket has changed" notice (that notice still
+>   fires for a genuinely sold-out line, or any other line-level problem). The
+>   checkout totals are hidden, not shown as a misleadingly small figure, while
+>   any such conflict is unresolved.
 
 ### Delivery: postcode zones
 
