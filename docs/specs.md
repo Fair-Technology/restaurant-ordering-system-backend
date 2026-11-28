@@ -2836,6 +2836,26 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
     notice card, not in the badge. This is the same whether the owner paused, the
     monthly order limit was reached or auto-pause fired: all three set
     `ordersPaused` and get the same badge.
+- The checkout notice's "Order by phone" line shows only while the shop is
+  within its opening hours: not in an active dated closure, and the current
+  time (in the shop's `timezone`) inside the day's `openingHours`. This holds
+  whatever the reason the shop is not taking orders (owner pause, monthly
+  limit, offline, or a late ASAP attempt refused with `SHOP_CLOSED`), so a
+  guest is never told to call a restaurant nobody is answering. Outside opening
+  hours or during a dated closure the notice drops the phone line and says the
+  shop is closed and, when known, when it opens again ("We open again today at
+  11:00.", "...tomorrow at 11:00.", "...on Wednesday at 11:00."), or just the
+  closure's own reason; if no next opening can be worked out it says only that
+  the shop is closed. The quote failing with `SHOP_CLOSED` renders identically
+  to the order being refused with the same code, so the guest sees the same
+  notice whether told right after pressing Pay or after reloading checkout.
+  Where the shop still accepts orders for a later time, checkout keeps offering
+  that instead of only refusing. This is storefront-only: it uses `openingHours`,
+  `closures` and `timezone`, already on the public shop payload, and changes
+  nothing in the backend. The opening-hours popup on the menu page already
+  behaved this way; checkout now matches it. The allergy/legal "please call
+  before ordering" line is unrelated and unchanged. (Manish, 2026-11-28,
+  t_c8d6729e.)
 - Closed outside opening hours keeps its own popup, shown once per visit.
 - A dated closure (owner-set, with an optional reason) makes the header status
   pill show the same grey closed state as being outside opening hours, not the
