@@ -2577,8 +2577,9 @@ and is the restaurant's own content. This section is only about what a
 
 ### Cookies
 
-**No non-essential cookies, no banner.** Session, basket and table code are
-strictly necessary; Entra's authentication cookies are exempt; analytics come
+**No non-essential cookies, no banner.** Session, basket, table code and the
+remembered link to an active order (so a guest can get back to their order page after
+closing it) are strictly necessary; Entra's authentication cookies are exempt; analytics come
 from the platform's own order data. A restaurant wanting its own advertising
 pixel is a later opt-in that switches a banner on for that storefront only.
 
