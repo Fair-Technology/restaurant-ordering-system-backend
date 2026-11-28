@@ -14,6 +14,8 @@ app.http('getOrdersByShop', {
       const pageSizeParam = request.query.get('pageSize');
       const fromParam = request.query.get('from');
       const toParam = request.query.get('to');
+      const finishedFromParam = request.query.get('finishedFrom');
+      const finishedToParam = request.query.get('finishedTo');
       const result = await executeGetOrdersByShop(
         {
           shopId,
@@ -21,6 +23,8 @@ app.http('getOrdersByShop', {
           pageSize: pageSizeParam ? Number(pageSizeParam) : undefined,
           from: fromParam ?? undefined,
           to: toParam ?? undefined,
+          finishedFrom: finishedFromParam ?? undefined,
+          finishedTo: finishedToParam ?? undefined,
         },
         request,
       );

@@ -81,8 +81,48 @@ function shopOrdersFilter(shopId: string, fromIso?: string, toIso?: string) {
   return { where, parameters };
 }
 
-export async function countOrdersByShopId(shopId: string, fromIso?: string, toIso?: string): Promise<number> {
-  const { where, parameters } = shopOrdersFilter(shopId, fromIso, toIso);
+/** Window on when an order reached its CURRENT terminal state (from inclusive, to exclusive). */
+export type FinishedWindow = { from?: string; to?: string };
+
+const TERMINAL_STATES = ['COMPLETED', 'REJECTED', 'CANCELLED', 'REFUNDED'];
+
+/** WHERE clause for orders whose current state is terminal and whose entry into that state falls in the window. */
+function finishedOrdersFilter(shopId: string, window: FinishedWindow) {
+  const parameters: Array<{ name: string; value: string }> = [{ name: '@shopId', value: shopId }];
+  let inner = 'h.to = c.state';
+  if (window.from) {
+    inner += ' AND h.at >= @finishedFrom';
+    parameters.push({ name: '@finishedFrom', value: window.from });
+  }
+  if (window.to) {
+    inner += ' AND h.at < @finishedTo';
+    parameters.push({ name: '@finishedTo', value: window.to });
+  }
+  const states = TERMINAL_STATES.map((s) => `'${s}'`).join(',');
+  const where = `c.shopId = @shopId AND c.state IN (${states}) AND EXISTS (SELECT VALUE h FROM h IN c.history WHERE ${inner})`;
+  return { where, parameters };
+}
+
+/** Latest `at` of the history entry that moved the order into its current state ('' when none). */
+export function finishedAtOf(order: Pick<Order, 'state' | 'history'>): string {
+  let latest = '';
+  for (const h of order.history ?? []) {
+    if (h.to === order.state && h.at > latest) latest = h.at;
+  }
+  return latest;
+}
+
+function listFilter(shopId: string, fromIso?: string, toIso?: string, finished?: FinishedWindow) {
+  return finished ? finishedOrdersFilter(shopId, finished) : shopOrdersFilter(shopId, fromIso, toIso);
+}
+
+export async function countOrdersByShopId(
+  shopId: string,
+  fromIso?: string,
+  toIso?: string,
+  finished?: FinishedWindow,
+): Promise<number> {
+  const { where, parameters } = listFilter(shopId, fromIso, toIso, finished);
   const querySpec = {
     query: `SELECT VALUE COUNT(1) FROM c WHERE ${where}`,
     parameters,
@@ -96,8 +136,9 @@ export async function countOrdersByShopIdByState(
   shopId: string,
   fromIso?: string,
   toIso?: string,
+  finished?: FinishedWindow,
 ): Promise<Record<string, number>> {
-  const { where, parameters } = shopOrdersFilter(shopId, fromIso, toIso);
+  const { where, parameters } = listFilter(shopId, fromIso, toIso, finished);
   const { resources } = await orderContainer.items
     .query<string>({ query: `SELECT VALUE c.state FROM c WHERE ${where}`, parameters })
     .fetchAll();
@@ -122,8 +163,21 @@ export async function findOrdersByShopIdPaginated(
   pageSize: number,
   fromIso?: string,
   toIso?: string,
+  finished?: FinishedWindow,
 ): Promise<Order[]> {
   const offset = (page - 1) * pageSize;
+  if (finished) {
+    // Cosmos cannot ORDER BY a value derived from a subquery: fetch the window, sort and page in memory.
+    const { where, parameters } = finishedOrdersFilter(shopId, finished);
+    const { resources } = await orderContainer.items
+      .query<Order>({ query: `SELECT * FROM c WHERE ${where}`, parameters })
+      .fetchAll();
+    return resources
+      .map((order) => ({ order, at: finishedAtOf(order) }))
+      .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+      .slice(offset, offset + pageSize)
+      .map((x) => x.order);
+  }
   const { where, parameters } = shopOrdersFilter(shopId, fromIso, toIso);
   const querySpec = {
     query: `SELECT * FROM c WHERE ${where} ORDER BY c.createdAt DESC OFFSET ${offset} LIMIT ${pageSize}`,

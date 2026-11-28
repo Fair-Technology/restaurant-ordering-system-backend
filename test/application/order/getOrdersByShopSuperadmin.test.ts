@@ -126,4 +126,59 @@ describe('executeGetOrdersByShop date filter', () => {
     expect(m.findOrdersByShopIdPaginated).toHaveBeenCalledWith(DELIVERY_SHOP.id, 1, 20, undefined, undefined);
     expect(m.countOrdersByShopId).toHaveBeenCalledWith(DELIVERY_SHOP.id, undefined, undefined);
   });
+
+  describe('finishedFrom/finishedTo', () => {
+    const FF = '2026-11-28T00:00:00.000Z';
+    const FT = '2026-11-29T00:00:00.000Z';
+
+    it('passes only the finished window down, normalised, to all three repo calls', async () => {
+      const result = await executeGetOrdersByShop(
+        { shopId: DELIVERY_SHOP.id, finishedFrom: FF, finishedTo: '2026-11-29T02:00:00+02:00' },
+        {} as any,
+      );
+      expect(result.ok).toBe(true);
+      const w = { from: FF, to: FT };
+      expect(m.findOrdersByShopIdPaginated).toHaveBeenCalledWith(DELIVERY_SHOP.id, 1, 20, undefined, undefined, w);
+      expect(m.countOrdersByShopId).toHaveBeenCalledWith(DELIVERY_SHOP.id, undefined, undefined, w);
+      expect(m.countOrdersByShopIdByState).toHaveBeenCalledWith(DELIVERY_SHOP.id, undefined, undefined, w);
+    });
+
+    it.each([
+      ['finishedFrom', { finishedFrom: 'yesterday' }],
+      ['finishedTo', { finishedTo: '2026-11-16' }],
+    ])('rejects an invalid %s before any repository call', async (_n, extra) => {
+      const result = await executeGetOrdersByShop({ shopId: DELIVERY_SHOP.id, ...extra }, {} as any);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.code).toBe('INVALID_INPUT');
+      expect(m.findOrdersByShopIdPaginated).not.toHaveBeenCalled();
+      expect(m.countOrdersByShopId).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['from + finishedFrom', { from: FF, finishedFrom: FF }],
+      ['from + finishedTo', { from: FF, finishedTo: FT }],
+      ['to + finishedFrom', { to: FT, finishedFrom: FF }],
+      ['to + finishedTo', { to: FT, finishedTo: FT }],
+      ['both pairs', { from: FF, to: FT, finishedFrom: FF, finishedTo: FT }],
+    ])('rejects %s with INVALID_INPUT before any repository call', async (_n, extra) => {
+      const result = await executeGetOrdersByShop({ shopId: DELIVERY_SHOP.id, ...extra }, {} as any);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.code).toBe('INVALID_INPUT');
+      expect(m.findShopById).not.toHaveBeenCalled();
+      expect(m.findOrdersByShopIdPaginated).not.toHaveBeenCalled();
+      expect(m.countOrdersByShopId).not.toHaveBeenCalled();
+      expect(m.countOrdersByShopIdByState).not.toHaveBeenCalled();
+    });
+
+    it('treats blank finished values as absent (and so allows from/to)', async () => {
+      const result = await executeGetOrdersByShop(
+        { shopId: DELIVERY_SHOP.id, from: FF, finishedFrom: ' ', finishedTo: '' },
+        {} as any,
+      );
+      expect(result.ok).toBe(true);
+      expect(m.findOrdersByShopIdPaginated).toHaveBeenCalledWith(DELIVERY_SHOP.id, 1, 20, FF, undefined);
+    });
+  });
 });

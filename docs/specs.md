@@ -561,6 +561,13 @@ one of its rows shows the same detail panel a History order gets — invoice
 download, refund — not the live accept/ready controls. Order search on the Today
 screen matches these orders too, and reveals them even while the section stays
 collapsed. Works in both the Board and List view and on the phone layout.
+**Backend contract (3WW-659).** `GET /shops/{shopId}/orders` also accepts
+`finishedFrom`/`finishedTo` (inclusive/exclusive ISO-8601 instants), mutually
+exclusive with `from`/`to` (both modes together is a 400 `INVALID_INPUT`). They
+filter by when the order reached its *current* terminal state (COMPLETED,
+REJECTED, CANCELLED or REFUNDED) — the `at` of the history entry that moved it
+there — not by `createdAt`, so a pre-order placed days earlier and finished today
+is found. Results in this mode are sorted newest-finished-first.
 **Fixed 2026-11-28 (Manish).** When a search's only match is a handed-over order,
 the live New/In-progress/Ready columns/groups (Board, List and phone layout) show
 nothing instead of "no order matches"; the match is visible in the Handed-over
