@@ -83,6 +83,14 @@ shared tooling. **A change is never atomic across two of them.** A feature that
 needs a backend field and a screen that reads it is two commits with a window
 where one has shipped and the other has not. Plan for it.
 
+### Where a test lives
+
+A test that fakes the backend (mocks or stubs the API) lives in its own app's
+repo (rs-storefront, rs-admin, rs-superadmin or rs-backend) and runs before that
+app deploys. A test that needs the real backend running, or that exercises two
+apps together, lives in `rs-e2e`. Never split one test's assertions across two
+repos.
+
 ---
 
 ## 2. Money and tax
