@@ -260,17 +260,45 @@ behalf, and never moves value between restaurants.
 table.** A restaurant switches each on or off, sets hours per mode, and each
 has its own tax treatment. Ma Pasta launches with collection and dine-in only.
 
-### The customer picks the mode before the menu
+### The customer picks the mode at checkout
 
-Three buttons, no typing. The mode is chosen up front because the delivery fee
-and minimum order — the things that actually change the total — should be
-visible while the basket is built, not discovered at checkout. Address entry
-comes at checkout, not before. A scanned table QR pre-selects dine-in and hides
-the question. The normal shop link **never offers dine-in** — only a table QR
+The menu page asks nothing about fulfilment mode and shows no hint about it: no
+mode buttons, no postcode box, no fee or minimum line in the cart. The choice is
+made at **checkout** — collection is preselected, choosing delivery shows the
+postcode field there, and the delivery fee, minimum order and estimated time all
+appear at checkout once it is chosen. A scanned table QR is the one exception:
+it pre-selects dine-in and hides the question entirely, on the menu and at
+checkout alike. The normal shop link **never offers dine-in** — only a table QR
 can start a table order.
+
+Outside a table session no mode is chosen yet, so the menu shows every dish
+available in **any** of the restaurant's offered non-table modes (collection
+and/or delivery). A dish unavailable in every offered non-table mode is still
+hidden entirely. A dish not offered for delivery carries a small "Keine
+Lieferung" / "Not for delivery" label on its menu card — only when the
+restaurant offers delivery at all, and never for a guest on a table QR session
+(dine-in never shows delivery information).
 
 Each dish can additionally be marked as available or not per mode (a draught
 beer that cannot leave the building) — an availability rule, never a tax source.
+
+> **Changed 2026-11-28 (Manish).** Until this date the mode was chosen up front
+> on the menu, before the basket was built, on the reasoning that the delivery
+> fee and minimum order — the things that actually change the total — should be
+> visible while the basket is built, not discovered at checkout. That is
+> superseded: the choice (and the item-level conflicts it can create, below) now
+> surfaces at checkout instead, where the basket is already final and conflicts
+> can be resolved line by line.
+
+> **Built 2026-11-28: item-level conflicts at checkout (storefront only; no
+> backend API changed).** Nothing is ever removed without the guest's own action.
+> - A basket item not offered for delivery, with delivery chosen at checkout, is
+>   highlighted "Nicht für Lieferung" / "Not available for delivery", and the guest
+>   is offered **Remove** or **Switch to pickup**. The pay button is disabled
+>   until it is resolved.
+> - The same pattern — say why, disable pay, offer a path to collection — applies
+>   to a postcode outside the delivery zone and to a delivery total below the
+>   postcode's minimum order.
 
 ### Delivery: postcode zones
 
@@ -281,8 +309,11 @@ collection instead. No radius, no map drawing, no driver app, no live tracking.
 
 > **Built: 8b (2026-10-09, pushed and deployed to dev; delivery is off for every
 > restaurant until it switches it on).**
-> - **The postcode is asked the moment the diner taps Delivery**, so fee, minimum
->   and estimate show before the basket is built; street and town come at
+> - **The postcode is asked at checkout, once the diner chooses Delivery** (changed
+>   2026-11-28; the original 8b slice of 2026-10-09 asked it the moment Delivery
+>   was tapped on the menu, so fee and minimum showed while the basket was built).
+>   The mode choice itself is also made at checkout now, and fee, minimum and
+>   estimate show there; the menu shows none of it. Street and town also come at
 >   checkout. A postcode not on the list offers collection instead.
 > - **Postcodes are stored as text, normalised:** spaces removed, upper-cased;
 >   in Germany exactly 5 digits with any leading zero kept (`01067`).
@@ -298,10 +329,11 @@ collection instead. No radius, no map drawing, no driver app, no live tracking.
 >   replaces the shop-wide minimum** for delivery orders. Collection and table
 >   orders keep the shop-wide minimum.
 > - **Each dish can be marked "Not offered for" a mode** (a draught beer: not for
->   delivery). It disappears from the menu in that mode and the server refuses it.
+>   delivery). It is hidden from the menu only when unavailable in every offered non-table
+>   mode (see "The customer picks the mode at checkout"), and the server refuses it.
 > - **A zero delivery fee shows "Kostenlose Lieferung" / "Free delivery" in place of the
->   amount** everywhere the fee line appears to a guest (the postcode summary on the menu,
->   the cart dropdown, and both checkout summary steps) — never a literal "0,00 €". Decided
+>   amount** everywhere the fee line appears to a guest (the postcode summary and both checkout
+>   summary steps) — never a literal "0,00 €". Decided
 >   2026-11-28.
 > - **A zero minimum order is left out of those same guest-facing lines entirely** — no
 >   "Mindestbestellwert 0,00 €" placeholder. A minimum above 0 is always shown. Invoices are
