@@ -374,7 +374,13 @@ table name. It is the badge only: no separate caption or surrounding card. Its
 accessible name is still the translated "Ordering for table N" string
 (`role="img"`). It appears on the storefront menu, checkout and the diner's
 order page, but not in the cart dropdown's compact mode line. It widens for
-labels up to 10 characters. No backend or phone-field change came with it (the
+labels up to 10 characters. On **checkout** specifically, the badge is a
+smaller variant (about 52x52px, with about 24px table-number text) placed
+**inline** on the same row as the "Your order" heading, right after it and
+vertically centred, rather than on its own row; the menu page and the diner's
+order page keep the original larger badge on its own line. At narrow widths, a
+long table name may wrap the badge onto its own line below the heading instead
+of clipping. No backend or phone-field change came with it (the
 "no phone for table orders" idea was cancelled).
 
 **One "Dine in" switch per restaurant, off by default.** While it is off, table
