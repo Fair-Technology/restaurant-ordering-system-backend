@@ -20,7 +20,7 @@ const orderContainerId = process.env.COSMOS_ORDER_CONTAINER || 'orders';
 const checkoutSessionContainerId =
   process.env.COSMOS_CHECKOUT_SESSION_CONTAINER || 'checkout_sessions';
 const auditLogsContainerId =
-  process.env.COSMOS_AUDIT_LOGS_CONTAINER || 'auditLogs';
+  process.env.COSMOS_AUDIT_LOGS_CONTAINER || 'audit_logs_v2';
 const usersContainerId = process.env.COSMOS_USERS_CONTAINER || 'users';
 const invoiceContainerId = process.env.COSMOS_INVOICES_CONTAINER || 'invoices';
 

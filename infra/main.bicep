@@ -106,7 +106,12 @@ var containers = [
   { name: 'plan_pricing', pk: '/id', uniqueKeys: [] }
   { name: 'shop_subscriptions', pk: '/id', uniqueKeys: [] }
   { name: 'shop_usage', pk: '/id', uniqueKeys: [] }
-  { name: 'auditLogs', pk: '/id', uniqueKeys: [] }
+  // Partitioned by /shopId so the Activity page's per-shop count/page/DISTINCT-actor queries hit one
+  // partition instead of fanning out across every restaurant. Replaces the old `auditLogs` container
+  // (/id partition key, can't be changed in place) — that container is intentionally left out of this
+  // array so an incremental deployment does not delete it; see docs/specs.md "Audit log" for the
+  // manual cleanup step. Platform-level entries use shopId 'platform', same as before.
+  { name: 'audit_logs_v2', pk: '/shopId', uniqueKeys: [] }
   { name: 'push_subscriptions', pk: '/id', uniqueKeys: [] }
   { name: 'system_config', pk: '/id', uniqueKeys: [] }
   { name: 'staff_accounts', pk: '/shopId', uniqueKeys: [ '/username' ] }

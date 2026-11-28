@@ -161,9 +161,9 @@ async function deleteAll(): Promise<void> {
   console.log(`   Deleted ${sessions.length} checkout session(s)`);
 
   const { resources: audits } = await auditLogsContainer.items
-    .query('SELECT c.id FROM c')
+    .query('SELECT c.id, c.shopId FROM c')
     .fetchAll();
-  for (const a of audits) await tryDelete(auditLogsContainer.item(a.id, a.id));
+  for (const a of audits) await tryDelete(auditLogsContainer.item(a.id, a.shopId));
   console.log(`   Deleted ${audits.length} audit log entr(ies)`);
 
   const { resources: configs } = await systemConfigContainer.items

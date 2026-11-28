@@ -2034,6 +2034,21 @@ specific person, or a bare `actorType` for Platform/System. The "Who" dropdown i
 served from a cheap `DISTINCT` projection over `actorType`/`actorId`, not by
 reading every log entry, to keep Cosmos RU cost down.
 
+The container is `audit_logs_v2`, partitioned by `/shopId` (platform-level
+entries use shopId `'platform'`), so every per-shop Activity query (count, page,
+DISTINCT actor) hits a single partition instead of scanning the whole platform.
+It replaced the old `auditLogs` container (partitioned by `/id`, which could not
+be changed in place). The old container's dev data was discarded as test data; no
+migration ran because no production existed yet.
+
+Manual step remaining: the old `auditLogs` container is **not** deleted by any
+deployment (Bicep incremental mode never deletes a resource dropped from the
+template) — it is simply orphaned in the dev Cosmos account. If the owner wants to
+reclaim the (negligible, serverless) storage, delete it by hand, e.g.:
+`az cosmosdb sql container delete --account-name <cosmos-account> --database-name <db> --name auditLogs --resource-group <rg> --yes`.
+This is optional and has zero functional effect either way; nothing in the app or
+infra references the old container anymore.
+
 Order accept and decline are audited (`order.accept`, `order.decline`, area
 `orders`): the actor is the staff, owner or superadmin person for a manual action
 and System for every automatic path, and the entry holds only the order ref, no
