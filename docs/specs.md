@@ -266,7 +266,7 @@ The menu page asks nothing about fulfilment mode and shows no hint about it: no
 mode buttons, no postcode box, no fee or minimum line in the cart. The choice is
 made at **checkout** — collection is preselected, choosing delivery shows the
 postcode field there, and the delivery fee, minimum order and estimated time all
-appear at checkout once it is chosen. A scanned table QR is the one exception:
+appear at checkout once it is chosen. The choice is presented as two selectable boxes with a radio mark, one per mode; an unknown delivery fee reads "fee depends on postcode" until a postcode is resolved. A scanned table QR is the one exception:
 it pre-selects dine-in and hides the question entirely, on the menu and at
 checkout alike. The normal shop link **never offers dine-in** — only a table QR
 can start a table order.
