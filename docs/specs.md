@@ -1418,6 +1418,15 @@ order is accepted** (Manish, 2026-10-03):
 4. A failed release is retried every 15 minutes, the restaurant is emailed
    once, and order history shows it in red.
 
+**Checkout copy says "charged if your order goes ahead", not "charged when
+the restaurant accepts" (decided 2026-11-28, Manish):** under auto-accept the
+money is taken the instant payment is confirmed, before any accept step the
+guest ever sees, so the checkout summary and payment-step notes no longer
+promise a reserve-then-accept sequence to the guest. Same text for every
+restaurant. The order-waiting page, cancel hints and emails are unchanged —
+they correctly describe "reserved, then charged on accept" for the window
+while an order is still waiting for the restaurant.
+
 A reservation lasts about 7 days, far longer than any order waits. Why:
 [[card-reserved-until-accepted]].
 
