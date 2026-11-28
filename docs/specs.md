@@ -367,6 +367,16 @@ question; a badly formed link shows a notice and the pickup menu, and "Not at
 this table?" switches back to collection. Table orders are **paid online like
 every order** (§8) and still need name, email and phone.
 
+**Table sign badge** (replaces the plain "Ordering for table N" line). A guest
+on a table session sees a square-ish badge in the restaurant's accent colour
+(on-accent text colour), with a small "TABLE" / "TISCH" kicker above the large
+table name. It is the badge only: no separate caption or surrounding card. Its
+accessible name is still the translated "Ordering for table N" string
+(`role="img"`). It appears on the storefront menu, checkout and the diner's
+order page, but not in the cart dropdown's compact mode line. It widens for
+labels up to 10 characters. No backend or phone-field change came with it (the
+"no phone for table orders" idea was cancelled).
+
 **One "Dine in" switch per restaurant, off by default.** While it is off, table
 links open the normal pickup shop and the server refuses dine-in orders. Secret
 per-table codes and a "scan for menu" table picker were deferred (Manish,
