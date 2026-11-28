@@ -567,6 +567,23 @@ error) and the screen shows the order's actual state. Nothing about the request,
 its guest-facing effect or the audit trail changed — only when, within a few
 seconds, it may fire. No new backend state or endpoint.
 
+**Fixed 2026-11-29 (Manish).** Admin Orders, frontend only, presentation of the
+same 5-second window — not when the request fires, not the undo semantics, no
+backend state. The window no longer shows the literal "Rückgängig"/"Undo" text
+with a shrinking number (3, 2, 1…); it is a single button whose background fills
+left to right with colour over the 5 seconds, with no visible number. When it is
+full the request is sent exactly as before, and a brief "sent" confirmation
+flashes before the row or board cell moves on. Tapping the button while it fills
+still undoes — nothing is sent, no state change, no guest message — except that
+taps in the first 600 ms after the window opens are ignored, so an accidental
+double-tap cannot undo (or re-send) right after the first tap. The label stays
+readable over both the filled and unfilled parts (contrast-checked). Screen
+readers get a static description that the action is pending and can be undone,
+rather than a ticking announcement, since there is no number left to announce.
+With prefers-reduced-motion the sweeping fill is replaced by a static or pulsing
+pending indicator, so "this is pending" is still clear. Same places as before:
+board, list, phone view and the order detail panel.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
