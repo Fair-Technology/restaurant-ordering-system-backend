@@ -2899,9 +2899,12 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   list's status pill reflects a dated closure too, not only the opening hours.
 - During an active dated closure the menu page's closed popup now also says
   when the restaurant opens again, right under the owner's reason (which stays
-  exactly as the owner typed it, never translated). That is the first opening
-  after the closure ends, skipping forward through any closure that starts right
-  as the previous one finishes (back-to-back closures). "Today" and "tomorrow"
+  exactly as the owner typed it, never translated). When the closure end itself
+  falls within an opening window (including a window spanning midnight, or a
+  24h day), the restaurant reopens exactly at the closure end; only when the
+  closure ends outside opening hours does it reopen at the next window's start.
+  In either case it skips forward through any closure that starts right as the
+  previous one finishes (back-to-back closures). "Today" and "tomorrow"
   reuse the wording of the opening-hours-only popup ("We open again today at
   17:00.", "...tomorrow at 17:00."); any other day includes the actual date
   ("We open again on 15 Dec at 17:00."), not just a weekday, because a closure
@@ -2911,6 +2914,8 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   payload, and changes nothing in the backend. It does not touch the checkout
   notice, which during a dated closure still shows only the closure's reason
   (unchanged, out of scope here). (Manish, 2026 11 28, t_5a2e0eb0.)
+  Corrected reopening time when a closure ends inside opening hours. (Manish,
+  2026-11-28, t_e926c6b9.)
 - The "Accepting orders" switch is on the Settings page **and** in the sidebar
   (Manish, 2026-10-13), both using the same wording (on = taking orders, off =
   paused) and both asking for the duration when switched off. The online switch
