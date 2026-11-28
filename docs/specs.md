@@ -552,19 +552,28 @@ a manual action and System for every automatic path: auto-accept, the timer's
 accept retry, the timeout decline, a failed capture, and a platform takedown
 declining waiting orders. The entry carries only the order ref — no guest data.
 
-### Today's handed-over orders
+### Today's finished orders
 
 An order leaves the live board the moment it is handed over
 ("Übergeben"/Completed) — until 2026-11-28 that made it disappear from the Today
 screen entirely, including from search, with no way back to it on the same day
-short of switching the day-range picker to a dated range. **Fixed 2026-11-28
-(Manish).** The Today screen now carries a section below the live board/list,
-headed "Übergeben (n)" / "Handed over (n)" (n = orders handed over today, in the
-restaurant's own timezone), collapsed by default and hidden when n is 0. Opening
-one of its rows shows the same detail panel a History order gets — invoice
-download, refund — not the live accept/ready controls. Order search on the Today
-screen matches these orders too, and reveals them even while the section stays
-collapsed. Works in both the Board and List view and on the phone layout.
+short of switching the day-range picker to a dated range. Worse, a *cancelled,
+declined or timed-out* order never appeared on Today at all even that day,
+because the live queue only ever held orders still in flight; a pre-order placed
+on an earlier day and cancelled today (3WW-659) was invisible everywhere on
+Today, including search. **Fixed 2026-11-28 (Manish).** The Today screen now
+carries a section below the live board/list, headed "Heute abgeschlossen (n)" /
+"Finished today (n)" (n = orders that reached a terminal state — handed over,
+cancelled, declined/rejected or refunded — today, in the restaurant's own
+timezone, judged by when they reached that state, not when they were placed or
+were due), collapsed by default and hidden when n is 0. Newest-finished-first.
+Each row carries its status pill (Completed in green; Cancelled/Rejected in red;
+Refunded as elsewhere) exactly as in the dated (This week/custom range) list.
+Opening one of its rows shows the same detail panel a History order gets —
+invoice download, refund — not the live accept/ready controls. Order search on
+the Today screen matches these orders too, and reveals them even while the
+section stays collapsed. Works in both the Board and List view and on the phone
+layout.
 **Backend contract (3WW-659).** `GET /shops/{shopId}/orders` also accepts
 `finishedFrom`/`finishedTo` (inclusive/exclusive ISO-8601 instants), mutually
 exclusive with `from`/`to` (both modes together is a 400 `INVALID_INPUT`). They
@@ -572,12 +581,13 @@ filter by when the order reached its *current* terminal state (COMPLETED,
 REJECTED, CANCELLED or REFUNDED) — the `at` of the history entry that moved it
 there — not by `createdAt`, so a pre-order placed days earlier and finished today
 is found. Results in this mode are sorted newest-finished-first.
-**Fixed 2026-11-28 (Manish).** When a search's only match is a handed-over order,
-the live New/In-progress/Ready columns/groups (Board, List and phone layout) show
-nothing instead of "no order matches"; the match is visible in the Handed-over
-section below.
-Declined, cancelled and timed-out orders are unaffected: they stay reachable
-only through the day-range picker, as before.
+**Fixed 2026-11-28 (Manish).** When a search's only match is a finished-today
+order, the live New/In-progress/Ready columns/groups (Board, List and phone
+layout) show nothing instead of "no order matches"; the match is visible in the
+Finished-today section below.
+Declined, cancelled and timed-out orders are now included in the Finished-today
+section above (fixed 2026-11-28, 3WW-659) — they are no longer reachable only
+through the day-range picker.
 
 ### Auto-accept: one switch per restaurant, on by default
 
