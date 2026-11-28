@@ -364,9 +364,13 @@ manager types into QR PNGs and printable A6 cards, and **saves nothing**. "7"
 and "07" are simply different tables. A scan binds the table to that browser
 tab for **2 hours**, tidies `?t=` out of the address bar and skips the mode
 question; a badly formed link shows a notice and the pickup menu. The menu
-page itself looks the same as for any guest: the "Not at this table? Order for
-collection instead" link lives only on **checkout**, next to the "Your order"
-heading beside the small inline badge, and switches back to collection. Table orders are **paid online like
+page itself looks the same as for any guest: the "Not at table {n}? Collect
+instead" / "Nicht an Tisch {n}? Zur Abholung" link lives only on **checkout**, as
+a quiet small grey underlined line at the bottom of the Basket card, on the same
+row as "Add more dishes" (right-aligned on desktop, on its own line below it on
+a phone), and switches back to collection. It stays reachable when the basket
+has no items to add more of: the empty Basket card and the empty-basket page
+both show it too. Table orders are **paid online like
 every order** (§8) and still need name, email and phone.
 
 **Table sign badge** (replaces the plain "Ordering for table N" line). A guest
@@ -380,8 +384,8 @@ cart dropdown's compact mode line either. It widens for
 labels up to 10 characters. On **checkout** specifically, the badge is a
 smaller variant (about 52x52px, with about 24px table-number text) placed
 **inline** on the same row as the "Your order" heading, right after it and
-vertically centred, rather than on its own row, followed by the compact "Not at this table?"
-link; the diner's order page keeps the original larger badge on its own line. At narrow widths, a
+vertically centred, rather than on its own row (the "not at this table" link is no
+longer beside it; see above); the diner's order page keeps the original larger badge on its own line. At narrow widths, a
 long table name may wrap the badge onto its own line below the heading instead
 of clipping. No backend or phone-field change came with it (the
 "no phone for table orders" idea was cancelled).
