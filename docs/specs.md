@@ -1929,6 +1929,43 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   `config.scheduleHorizonDays.update`, actor type superadmin, shop `platform`,
   entityType `systemConfig`, entityId `global`, change field
   `scheduleHorizonDays` (from/to) — and an unchanged value writes no entry.
+- **Activity log retention (built, 2026-11-28):** the platform config also holds
+  `auditLogRetentionDays` — how many days an activity (audit) log entry is kept,
+  platform-wide, superadmin only. **Default 1825 days (5 years) when never
+  saved.** That default is a decision dated 2026-11-28 that replaced an earlier
+  "default unlimited" decision, also dated 2026-11-28 and superseded the same
+  day; unlimited is no longer the default. `GET platform/config` returns it (an
+  old document without it, or with an unreadable value, reads as 1825);
+  `PATCH platform/config` accepts it alone or with the other settings, and
+  leaves untouched whatever settings it does not name. **A finite value must be
+  an integer of at least 90; `-1` means unlimited and is always allowed and
+  deletes nothing.** Anything else is rejected as `INVALID_INPUT` and the stored
+  value is left unchanged. Changing it is itself audited — action
+  `config.auditLogRetentionDays.update`, actor type superadmin, shop `platform`,
+  entityType `systemConfig`, entityId `global`, entityName "Activity log
+  retention", change field `auditLogRetentionDays` (from/to) — and an unchanged
+  value writes no entry.
+  - *Preview before saving:* `GET platform/config/audit-log-retention-preview?days={n}`
+    (platform read level) takes `days` as the literal `unlimited` (or `-1`) or an
+    integer of at least 90 (otherwise `INVALID_INPUT`) and answers
+    `{ wouldDeleteCount }` — how many entries the sweep would delete right now
+    at that value. `unlimited` answers 0 without querying. A finite value counts,
+    partition by partition, the entries strictly older than `now − days`, across
+    every shop (deleted shops included) and the `platform` partition.
+  - *Daily sweep:* the `auditLogRetention` timer runs at 04:15 UTC and deletes
+    activity-log entries only (container `audit_logs_v2`), across every shop
+    partition and the `platform` partition. It never touches orders, invoices or
+    any other container. The boundary is **strictly older than the cutoff**
+    (`timestamp < now − days`), not "at or older": an entry exactly at the cutoff
+    survives that day and goes the next. Unlimited issues no query and no delete.
+    Each entry is deleted on its own, so one failure is counted and logged
+    (`[retention] action=auditLog.delete.failed shopId=… id=…`, no personal data)
+    and never stops the rest or widens what is deleted; the next day's run retries
+    it. A delete that finds the entry already gone is not a failure. One summary
+    line is logged per run. Where `ENABLE_TEST_CLOCK_ROUTES` is `true` (dev),
+    `POST platform/test-clock/retention/audit-logs` (superadmin, body `now` and
+    optional `onlyPartitionKeys`) runs the sweep as of a chosen date; it is not in
+    the OpenAPI spec.
 - **Cover image library (built, 2026-11-26):** superadmin keeps a platform-wide
   library of pre-made shop cover images, **at most 50**. Superadmin-only write
   (`POST platform/cover-images/upload-url`, `POST platform/cover-images`,

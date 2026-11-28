@@ -751,6 +751,20 @@
         "Platform"
       ]
     },
+    "GET /platform/config/audit-log-retention-preview": {
+      "tags": [
+        "Platform"
+      ],
+      "parameters": [
+        {
+          "name": "days",
+          "in": "query",
+          "required": true,
+          "description": "Candidate retention: the literal \"unlimited\" (or -1), or an integer >= 90.",
+          "schema": { "type": "string" }
+        }
+      ]
+    },
     "GET /platform/legal-identity": {
       "tags": [
         "Legal"

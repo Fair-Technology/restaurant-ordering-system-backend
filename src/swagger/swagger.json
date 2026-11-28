@@ -899,6 +899,56 @@
         }
       }
     },
+    "/platform/config/audit-log-retention-preview": {
+      "get": {
+        "operationId": "previewAuditLogRetention",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": true,
+            "description": "Candidate retention: the literal \"unlimited\" (or -1), or an integer >= 90.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewAuditLogRetentionResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/platform/content-reports": {
       "get": {
         "summary": "List content reports (platform staff)",
@@ -21247,6 +21297,9 @@
           "scheduleHorizonDays": {
             "type": "number"
           },
+          "auditLogRetentionDays": {
+            "type": "number"
+          },
           "emailTransportConfigured": {
             "type": "boolean"
           }
@@ -21255,7 +21308,20 @@
           "maxShopsDefault",
           "emailEnabled",
           "scheduleHorizonDays",
+          "auditLogRetentionDays",
           "emailTransportConfigured"
+        ],
+        "additionalProperties": false
+      },
+      "PreviewAuditLogRetentionResultDto": {
+        "type": "object",
+        "properties": {
+          "wouldDeleteCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "wouldDeleteCount"
         ],
         "additionalProperties": false
       },
@@ -21292,12 +21358,16 @@
           },
           "scheduleHorizonDays": {
             "type": "number"
+          },
+          "auditLogRetentionDays": {
+            "type": "number"
           }
         },
         "required": [
           "maxShopsDefault",
           "emailEnabled",
-          "scheduleHorizonDays"
+          "scheduleHorizonDays",
+          "auditLogRetentionDays"
         ],
         "additionalProperties": false
       },
@@ -21311,6 +21381,9 @@
             "type": "boolean"
           },
           "scheduleHorizonDays": {
+            "type": "number"
+          },
+          "auditLogRetentionDays": {
             "type": "number"
           }
         },

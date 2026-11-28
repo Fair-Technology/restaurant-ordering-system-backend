@@ -77,3 +77,43 @@ export async function findDistinctAuditActors(
     .fetchAll();
   return resources ?? [];
 }
+
+/** Entries in ONE partition strictly older than the cutoff. Partition-scoped, never cross-partition. */
+async function countOlderInPartition(cutoffIso: string, partitionKey: string): Promise<number> {
+  const { resources } = await auditLogsContainer.items
+    .query<number>(
+      { query: 'SELECT VALUE COUNT(1) FROM c WHERE c.timestamp < @cutoff', parameters: [{ name: '@cutoff', value: cutoffIso }] },
+      { partitionKey },
+    )
+    .fetchAll();
+  return resources?.[0] ?? 0;
+}
+
+/** Sum of entries strictly older than `cutoffIso` across the given partitions (shop ids + 'platform'). */
+export async function countAuditEntriesOlderThan(cutoffIso: string, partitionKeys: string[]): Promise<number> {
+  let total = 0;
+  for (const pk of partitionKeys) total += await countOlderInPartition(cutoffIso, pk);
+  return total;
+}
+
+/** Ids of entries in one partition strictly older than the cutoff. */
+export async function findAuditEntryIdsOlderThan(cutoffIso: string, partitionKey: string): Promise<string[]> {
+  const { resources } = await auditLogsContainer.items
+    .query<string>(
+      { query: 'SELECT VALUE c.id FROM c WHERE c.timestamp < @cutoff', parameters: [{ name: '@cutoff', value: cutoffIso }] },
+      { partitionKey },
+    )
+    .fetchAll();
+  return resources ?? [];
+}
+
+/** Deletes one entry. Returns false when it was already gone (404). */
+export async function deleteAuditEntry(partitionKey: string, id: string): Promise<boolean> {
+  try {
+    await auditLogsContainer.item(id, partitionKey).delete();
+    return true;
+  } catch (error: any) {
+    if (error?.code === 404) return false;
+    throw error;
+  }
+}

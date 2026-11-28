@@ -53,6 +53,7 @@ const OVERRIDES = {
   // which ships in the same artifact, must not reveal it either.
   runShopWindDownWithClock: { skip: true },
   runRetentionWithClock: { skip: true },
+  runAuditLogRetentionWithClock: { skip: true },
   getOrderByPaymentIntent: { response: 'GetOrderByPaymentIntentResultDto' },
   viewCustomerDocument: { response: { type: 'object', additionalProperties: true } },
   generateShopCoverImageUploadUrl: { response: { type: 'object', additionalProperties: true } },

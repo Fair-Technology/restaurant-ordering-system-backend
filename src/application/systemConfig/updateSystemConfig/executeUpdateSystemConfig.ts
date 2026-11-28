@@ -4,6 +4,7 @@ import { ApplicationResult } from '../../_shared/types';
 import { UpdateSystemConfigRequestDto, UpdateSystemConfigResultDto } from './dtos';
 import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
 import { MAX_SCHEDULE_HORIZON_DAYS, MIN_SCHEDULE_HORIZON_DAYS } from '../../../domain/order/scheduling';
+import { AUDIT_LOG_RETENTION_RULE, isValidAuditLogRetentionDays } from '../../../domain/audit/retention';
 import { logAudit } from '../../_shared/auditHelpers';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
@@ -32,10 +33,18 @@ export async function executeUpdateSystemConfig(
       };
     }
   }
+  if (request.auditLogRetentionDays !== undefined && !isValidAuditLogRetentionDays(request.auditLogRetentionDays)) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: `auditLogRetentionDays must be ${AUDIT_LOG_RETENTION_RULE}`,
+    };
+  }
   if (
     request.maxShopsDefault === undefined &&
     request.emailEnabled === undefined &&
-    request.scheduleHorizonDays === undefined
+    request.scheduleHorizonDays === undefined &&
+    request.auditLogRetentionDays === undefined
   ) {
     return { ok: false, code: 'INVALID_INPUT', error: 'No fields to update' };
   }
@@ -47,10 +56,11 @@ export async function executeUpdateSystemConfig(
     }
 
     const previousConfig = await getSystemConfig();
-    const patch: { maxShopsDefault?: number; emailEnabled?: boolean; scheduleHorizonDays?: number } = {};
+    const patch: { maxShopsDefault?: number; emailEnabled?: boolean; scheduleHorizonDays?: number; auditLogRetentionDays?: number } = {};
     if (request.maxShopsDefault !== undefined) patch.maxShopsDefault = request.maxShopsDefault;
     if (request.emailEnabled !== undefined) patch.emailEnabled = request.emailEnabled;
     if (request.scheduleHorizonDays !== undefined) patch.scheduleHorizonDays = request.scheduleHorizonDays;
+    if (request.auditLogRetentionDays !== undefined) patch.auditLogRetentionDays = request.auditLogRetentionDays;
     const updated = await upsertSystemConfig(patch);
 
     if (patch.maxShopsDefault !== undefined && previousConfig.maxShopsDefault !== updated.maxShopsDefault) {
@@ -89,6 +99,23 @@ export async function executeUpdateSystemConfig(
         changes: [{ field: 'scheduleHorizonDays', from: previousConfig.scheduleHorizonDays, to: updated.scheduleHorizonDays }],
       });
     }
+    if (
+      patch.auditLogRetentionDays !== undefined &&
+      previousConfig.auditLogRetentionDays !== updated.auditLogRetentionDays
+    ) {
+      await logAudit({
+        shopId: 'platform',
+        actorType: 'superadmin',
+        actorId: adminId,
+        action: 'config.auditLogRetentionDays.update',
+        entityType: 'systemConfig',
+        entityId: 'global',
+        entityName: 'Activity log retention',
+        changes: [
+          { field: 'auditLogRetentionDays', from: previousConfig.auditLogRetentionDays, to: updated.auditLogRetentionDays },
+        ],
+      });
+    }
 
     return {
       ok: true,
@@ -96,6 +123,7 @@ export async function executeUpdateSystemConfig(
         maxShopsDefault: updated.maxShopsDefault,
         emailEnabled: updated.emailEnabled === true,
         scheduleHorizonDays: updated.scheduleHorizonDays,
+        auditLogRetentionDays: updated.auditLogRetentionDays,
       },
     };
   } catch (error: any) {

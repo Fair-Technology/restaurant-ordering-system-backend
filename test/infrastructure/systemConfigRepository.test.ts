@@ -55,3 +55,26 @@ describe('system config repository: scheduleHorizonDays', () => {
     expect(await upsertSystemConfig({ scheduleHorizonDays: 5 })).toMatchObject({ maxShopsDefault: 7, emailEnabled: true, scheduleHorizonDays: 5 });
   });
 });
+
+describe('system config repository: auditLogRetentionDays', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('defaults to 1825 days (5 years) without a document and on a 404', async () => {
+    read.mockResolvedValue({ resource: undefined });
+    expect((await getSystemConfig()).auditLogRetentionDays).toBe(1825);
+    read.mockRejectedValue({ code: 404 });
+    expect((await getSystemConfig()).auditLogRetentionDays).toBe(1825);
+  });
+  it('reads 1825 for an existing document that predates the field', async () => {
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, updatedAt: 'x' } });
+    expect((await getSystemConfig()).auditLogRetentionDays).toBe(1825);
+  });
+  it.each([89, 0, -2, 12.5, '365', null])('reads 1825 for an unreadable stored %j', async (v) => {
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, auditLogRetentionDays: v, updatedAt: 'x' } });
+    expect((await getSystemConfig()).auditLogRetentionDays).toBe(1825);
+  });
+  it.each([90, 365, -1])('keeps a stored %s', async (v) => {
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, auditLogRetentionDays: v, updatedAt: 'x' } });
+    expect((await getSystemConfig()).auditLogRetentionDays).toBe(v);
+  });
+});

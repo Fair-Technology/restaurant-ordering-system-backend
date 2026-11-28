@@ -20,6 +20,7 @@ export async function executeGetSystemConfig(
         maxShopsDefault: config.maxShopsDefault,
         emailEnabled: config.emailEnabled === true,
         scheduleHorizonDays: config.scheduleHorizonDays,
+        auditLogRetentionDays: config.auditLogRetentionDays,
         emailTransportConfigured: emailTransportName() === 'acs',
       },
     };
