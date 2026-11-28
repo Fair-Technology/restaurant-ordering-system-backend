@@ -106,6 +106,8 @@ export interface OrderRefund {
   id: string;
   amountCents: number;
   reason: string;
+  /** Guest-facing reason; only on a refund made by the cancel action. `reason` then holds the same code. */
+  reasonCode?: StaffRejectReason;
   at: string; // ISO
   actor: OrderActor;
   stripeRefundId: string;

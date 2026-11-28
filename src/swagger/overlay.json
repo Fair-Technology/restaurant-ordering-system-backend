@@ -583,6 +583,15 @@
       ],
       "responseDescription": "Refund recorded; returns the updated order"
     },
+    "POST /shops/{shopId}/orders/{orderId}/cancel": {
+      "operationId": "cancelOrder",
+      "summary": "Cancel an accepted order with a full refund",
+      "description": "Cancels a card order that is still in play (accepted, in preparation, ready or out for delivery) by refunding everything still unrefunded, and ends it as refunded exactly like any full refund. The body is {reason}: one of too_busy, item_unavailable, closing_soon, other. Unlike an ordinary refund's internal reason, this one is shown to the guest, translated (de/en), in the refund email and on their order page. The activity log records it as order.cancel. Needs the refund_orders permission.",
+      "tags": [
+        "Orders"
+      ],
+      "responseDescription": "Order cancelled and refunded; returns the updated order"
+    },
     "GET /shops/{shopId}/invoices/archive": {
       "operationId": "exportInvoiceArchive",
       "summary": "Download a month of invoices and correction invoices (owner)",

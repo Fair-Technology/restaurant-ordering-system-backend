@@ -9,6 +9,7 @@ export const CANNOT_CANCEL_ERROR = 'This order can no longer be cancelled. Pleas
 export const IDEMPOTENCY_KEY_ERROR = 'idempotencyKey must be 8 to 64 letters, digits or dashes';
 export const PREP_MINUTES_ERROR = 'prepMinutes must be a whole number between 5 and 240';
 export const REJECT_REASON_ERROR = 'reason must be one of too_busy, item_unavailable, closing_soon, other';
+export const CANCEL_STATE_ERROR = 'Only accepted, in preparation, ready or out-for-delivery orders can be cancelled here.';
 export const BODY_NOT_OBJECT_ERROR = 'Request body must be an object';
 export const PAYMENT_METHOD_ERROR = 'paymentMethod must be card';
 export const PAYMENT_CONFIRMING_ERROR = 'Your payment is being confirmed';

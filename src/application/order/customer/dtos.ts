@@ -5,6 +5,7 @@ import type {
   OrderState,
   DisplayPaymentStatus,
   RejectReason,
+  StaffRejectReason,
   StoredOrderState,
 } from '../../../domain/order/Order';
 import type { OrderDocumentDto } from '../invoices/issueInvoice';
@@ -53,4 +54,5 @@ export interface CustomerOrderDto {
   canCancel: boolean; // state === 'PLACED'
   paymentHeld: boolean; // the order is still PLACED with a platform-caused capture failure: the card is only held, nothing charged, we keep retrying
   rejectionReason: RejectReason | null;
+  cancellationReason: StaffRejectReason | null; // set when the restaurant cancelled an order it had accepted
 }

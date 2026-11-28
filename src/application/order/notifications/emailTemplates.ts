@@ -33,7 +33,7 @@ export interface OrderEmailContent {
 
 type Bilingual = Record<MenuLanguage, string>;
 
-const REJECT_SENTENCES: Record<RejectReason, Bilingual> = {
+export const REJECT_SENTENCES: Record<RejectReason, Bilingual> = {
   too_busy: { de: 'Das Restaurant ist gerade zu ausgelastet.', en: 'The restaurant is too busy right now.' },
   item_unavailable: {
     de: 'Ein Artikel Ihrer Bestellung ist nicht mehr verfügbar.',
@@ -288,11 +288,17 @@ export function buildOrderEmail(input: {
       kindLine = de ? 'Sie haben Ihre Bestellung storniert.' : 'You cancelled your order.';
       break;
     case 'order_refunded': {
-      const last = f.money((order.refunds ?? []).at(-1)?.amountCents ?? 0);
+      const lastRefund = (order.refunds ?? []).at(-1);
+      const last = f.money(lastRefund?.amountCents ?? 0);
+      const cancelled = lastRefund?.reasonCode
+        ? de
+          ? `Das Restaurant hat Ihre Bestellung storniert: ${REJECT_SENTENCES[lastRefund.reasonCode].de} `
+          : `The restaurant has cancelled your order: ${REJECT_SENTENCES[lastRefund.reasonCode].en} `
+        : '';
       const closes = order.state === 'REFUNDED' && refundedCents(order) >= chargedCents(order);
-      kindLine = de
+      kindLine = cancelled + (de
         ? `Wir haben Ihnen ${last} erstattet. Die Gutschrift kann je nach Bank einige Tage dauern.${closes ? ' Die Bestellung ist damit beendet.' : ''}`
-        : `We have refunded ${last} to you. It can take a few days to appear, depending on your bank.${closes ? ' This closes your order.' : ''}`;
+        : `We have refunded ${last} to you. It can take a few days to appear, depending on your bank.${closes ? ' This closes your order.' : ''}`);
       break;
     }
   }

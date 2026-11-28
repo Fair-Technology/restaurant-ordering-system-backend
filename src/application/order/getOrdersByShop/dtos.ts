@@ -7,6 +7,7 @@ import {
   OrderHistoryEntry,
   OrderState,
   StoredOrderState,
+  StaffRejectReason,
   TaxBreakdownEntry,
 } from '../../../domain/order/Order';
 import type { OrderDocumentDto } from '../invoices/issueInvoice';
@@ -68,6 +69,7 @@ export type OrderDto = {
   refunds: Array<{
     amountCents: number;
     reason: string;
+    reasonCode: StaffRejectReason | null; // set only on a cancellation: the reason the guest was told
     at: string;
     lines: Array<{ lineIndex: number; quantity: number }>;
     reversal: boolean; // this entry cancels an earlier refund
