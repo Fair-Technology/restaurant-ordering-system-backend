@@ -5940,6 +5940,75 @@
         }
       }
     },
+    "/shops/{shopId}/orders/{orderId}/cancel": {
+      "post": {
+        "summary": "Cancel an accepted order with a full refund",
+        "description": "Cancels a card order that is still in play (accepted, in preparation, ready or out for delivery) by refunding everything still unrefunded, and ends it as refunded exactly like any full refund. The body is {reason}: one of too_busy, item_unavailable, closing_soon, other. Unlike an ordinary refund's internal reason, this one is shown to the guest, translated (de/en), in the refund email and on their order page. The activity log records it as order.cancel. Needs the refund_orders permission.",
+        "operationId": "cancelOrder",
+        "tags": [
+          "Orders"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order cancelled and refunded; returns the updated order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/orders/{orderId}/complete": {
       "post": {
         "operationId": "completeOrder",
@@ -10581,6 +10650,9 @@
           "reason": {
             "type": "string"
           },
+          "reasonCode": {
+            "$ref": "#/components/schemas/StaffRejectReason"
+          },
           "at": {
             "type": "string"
           },
@@ -10618,6 +10690,15 @@
           "stripeRefundId"
         ],
         "additionalProperties": false
+      },
+      "StaffRejectReason": {
+        "type": "string",
+        "enum": [
+          "too_busy",
+          "item_unavailable",
+          "closing_soon",
+          "other"
+        ]
       },
       "OrderActor": {
         "anyOf": [
@@ -11650,6 +11731,14 @@
                 "reason": {
                   "type": "string"
                 },
+                "reasonCode": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/StaffRejectReason"
+                    }
+                  ]
+                },
                 "at": {
                   "type": "string"
                 },
@@ -11682,6 +11771,7 @@
               "required": [
                 "amountCents",
                 "reason",
+                "reasonCode",
                 "at",
                 "lines",
                 "reversal",
@@ -11932,6 +12022,14 @@
                 "reason": {
                   "type": "string"
                 },
+                "reasonCode": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/StaffRejectReason"
+                    }
+                  ]
+                },
                 "at": {
                   "type": "string"
                 },
@@ -11964,6 +12062,7 @@
               "required": [
                 "amountCents",
                 "reason",
+                "reasonCode",
                 "at",
                 "lines",
                 "reversal",
@@ -12097,15 +12196,6 @@
         ],
         "additionalProperties": false
       },
-      "StaffRejectReason": {
-        "type": "string",
-        "enum": [
-          "too_busy",
-          "item_unavailable",
-          "closing_soon",
-          "other"
-        ]
-      },
       "RejectReason": {
         "anyOf": [
           {
@@ -12128,6 +12218,22 @@
             "const": "shop_unavailable"
           }
         ]
+      },
+      "RefundItemRequest": {
+        "type": "object",
+        "properties": {
+          "lineIndex": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lineIndex",
+          "quantity"
+        ],
+        "additionalProperties": false
       },
       "CardCheckoutResultDto": {
         "type": "object",
@@ -12354,22 +12460,6 @@
           "minimum",
           "too_small"
         ]
-      },
-      "RefundItemRequest": {
-        "type": "object",
-        "properties": {
-          "lineIndex": {
-            "type": "number"
-          },
-          "quantity": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "lineIndex",
-          "quantity"
-        ],
-        "additionalProperties": false
       },
       "Plan": {
         "type": "object",
@@ -16779,6 +16869,14 @@
                 "$ref": "#/components/schemas/RejectReason"
               }
             ]
+          },
+          "cancellationReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRejectReason"
+              }
+            ]
           }
         },
         "required": [
@@ -16810,7 +16908,41 @@
           "createdAt",
           "canCancel",
           "paymentHeld",
-          "rejectionReason"
+          "rejectionReason",
+          "cancellationReason"
+        ],
+        "additionalProperties": false
+      },
+      "CancelOrderBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/StaffRejectReason"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "RefundOrderBody": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundItemRequest"
+            }
+          },
+          "amountCents": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "additionalProperties": false
       },
@@ -17312,27 +17444,6 @@
         "required": [
           "url",
           "accessToken"
-        ],
-        "additionalProperties": false
-      },
-      "RefundOrderBody": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RefundItemRequest"
-            }
-          },
-          "amountCents": {
-            "type": "number"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
         ],
         "additionalProperties": false
       },

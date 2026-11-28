@@ -1,7 +1,5 @@
 import type { HttpRequest } from '@azure/functions';
-import { randomUUID } from 'node:crypto';
-import { invoiceFileName, invoiceTitle } from '../../../domain/invoice/invoice';
-import type { Order, RefundLine } from '../../../domain/order/Order';
+import type { RefundLine } from '../../../domain/order/Order';
 import {
   REFUND_AMOUNT_ERROR,
   REFUND_FAILED_PREFIX,
@@ -11,33 +9,21 @@ import {
   REFUND_REASON_ERROR,
   REFUND_STATE_ERROR,
 } from '../../../domain/order/orderErrors';
-import { endIfFullyRefunded } from '../../../domain/order/orderLifecycle';
 import { buildTaxBreakdown } from '../../../domain/order/tax';
 import {
   isCaptured,
   MANUAL_REFUND_STATES,
-  paymentStatusAfterRefund,
   refundableCents,
-  refundedCents,
   validateRefundAmount,
 } from '../../../domain/order/payment';
 import { baseByRate, buildItemRefundLines, remainingByRate } from '../../../domain/order/refundAllocation';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { findOrderWithEtag } from '../../../infrastructure/cosmos/order/CosmosOrderRepository';
-import type { EmailAttachment } from '../../../infrastructure/email/emailSender';
-import { renderInvoicePdf } from '../../../infrastructure/pdf/invoicePdf';
-import { createRefund } from '../../../infrastructure/stripe/stripeClient';
-import { logStripeFailure } from '../../../infrastructure/stripe/stripeErrorDiagnostics';
-import { logAudit } from '../../_shared/auditHelpers';
-import { authorizeShopAction, toAuditActor } from '../../_shared/shopAccess';
+import { authorizeShopAction } from '../../_shared/shopAccess';
 import type { ApplicationResult } from '../../_shared/types';
 import type { OrderDto } from '../getOrdersByShop/dtos';
-import { issueCorrectionForRefund } from '../invoices/issueInvoice';
-import { notifyCustomer } from '../notifications/notifyOrder';
-import type { AttachedDocument } from '../notifications/emailTemplates';
-import { toOrderDto } from '../_shared/toOrderDto';
-import { shopActorToOrderActor, transitionOrder } from '../_shared/transitionOrder';
 import type { RefundOrderBody } from './dtos';
+import { performRefund } from './performRefund';
 import { errorBrief } from '../../_shared/errorBrief';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
@@ -62,7 +48,6 @@ function refundAmountRejection(o: Parameters<typeof refundableCents>[0], amountC
   }
   return { ok: false, code: 'INVALID_INPUT', error: REFUND_AMOUNT_ERROR, errorCode: 'REFUND_AMOUNT_INVALID' };
 }
-const WRITE_ATTEMPTS = 3;
 
 /**
  * Gives part or all of the money of an accepted, ready or completed card order back. Either ticked items
@@ -121,105 +106,7 @@ export async function executeRefundOrder(
       amount = request.amountCents as number;
     }
 
-    const connectAccountId = shop.stripe?.connectAccountId;
-    const paymentIntentId = o.payment.stripePaymentIntentId;
-    if (!connectAccountId || !paymentIntentId) {
-      return { ok: false, code: 'INVALID_INPUT', error: `${REFUND_FAILED_PREFIX}Stripe is not connected`, errorCode: 'REFUND_FAILED' };
-    }
-
-    // The key names the refund's position and amount, so a double click or retry is the same refund at Stripe.
-    let stripeRefundId: string;
-    try {
-      const refund = await createRefund({
-        connectAccountId,
-        paymentIntentId,
-        orderId: o.id,
-        amountCents: amount,
-        idempotencyKey: `refund-${o.id}-${prior.length}-${amount}`,
-      });
-      stripeRefundId = refund.id;
-    } catch (err: unknown) {
-      logStripeFailure('refund', err, { orderId: o.id, paymentIntentId });
-      const message = err instanceof Error ? err.message : 'unknown error';
-      return { ok: false, code: 'INVALID_INPUT', error: `${REFUND_FAILED_PREFIX}${message}`, errorCode: 'REFUND_FAILED' };
-    }
-
-    // Stripe has the money moving now, so the record is retried; the same Stripe refund is never added twice.
-    let written: Order | null = null;
-    let conflict: ApplicationResult<OrderDto> | null = null;
-    for (let attempt = 0; attempt < WRITE_ATTEMPTS && !written; attempt++) {
-      const moved = await transitionOrder({
-        orderId: o.id,
-        shopId: shop.id,
-        change: (current) => {
-          if ((current.refunds ?? []).some((r) => r.stripeRefundId === stripeRefundId)) {
-            return { ok: true, order: current };
-          }
-          return {
-            ok: true,
-            order: endIfFullyRefunded(
-              {
-                ...current,
-                payment: { ...current.payment, status: paymentStatusAfterRefund(current, amount) },
-                refunds: [
-                  ...(current.refunds ?? []),
-                  {
-                    id: randomUUID(),
-                    amountCents: amount,
-                    reason,
-                    at: now.toISOString(),
-                    actor: shopActorToOrderActor(access.actor),
-                    stripeRefundId,
-                    ...(lines ? { lines } : {}),
-                  },
-                ],
-                updatedAt: now.toISOString(),
-              },
-              now.toISOString(),
-              shopActorToOrderActor(access.actor),
-            ),
-          };
-        },
-      });
-      if (moved.ok) written = moved.order;
-      else conflict = moved;
-    }
-    if (!written) return conflict ?? { ok: false, code: 'CONFLICT', error: REFUND_STATE_ERROR, errorCode: 'REFUND_STATE_INVALID' };
-
-    await logAudit({
-      shopId: shop.id,
-      ...toAuditActor(access.actor),
-      action: 'order.refund',
-      entityType: 'order',
-      entityId: written.id,
-      entityName: written.orderRef,
-      changes: [{ field: 'refundedCents', from: refundedCents(o), to: refundedCents(written) }],
-    });
-
-    let attachments: EmailAttachment[] | undefined;
-    let attachedDocument: AttachedDocument | undefined;
-    try {
-      const index = (written.refunds ?? []).findIndex((r) => r.stripeRefundId === stripeRefundId);
-      const doc = await issueCorrectionForRefund(written, index, shop, now);
-      if (doc) {
-        const pdf = await renderInvoicePdf(doc);
-        attachments = [
-          {
-            name: invoiceFileName(doc),
-            contentType: 'application/pdf',
-            contentInBase64: Buffer.from(pdf).toString('base64'),
-          },
-        ];
-        attachedDocument = { title: invoiceTitle(doc.documentType, doc.language), number: doc.number };
-      }
-    } catch (err: unknown) {
-      // The timer issues missing corrections later.
-      console.error('[invoice:error] could not issue the correction invoice', written.id, errorBrief(err));
-    }
-
-    const latest = (await findOrderWithEtag(written.id))?.order ?? written;
-    await notifyCustomer('order_refunded', latest, shop, { attachments, attachedDocument });
-    return { ok: true, data: toOrderDto(latest, now) };
+    return performRefund({ shop, order: o, actor: access.actor, amountCents: amount, lines, reason, auditAction: 'order.refund', now });
   } catch (err: unknown) {
     console.error('[refund:error] unexpected failure', errorBrief(err));
     logServiceFailure('refundOrder', err);

@@ -98,6 +98,16 @@ describe('customer order page', () => {
     expect(res.ok && res.data.rejectionReason).toBe('shop_unavailable');
   });
 
+  it('shows the reason of a cancellation refund to the diner', async () => {
+    stored({
+      ...PLACED_CARD_ORDER,
+      state: 'REFUNDED',
+      refunds: [{ id: 'r1', amountCents: 1050, reason: 'too_busy', reasonCode: 'too_busy', at: '2026-10-05T11:00:00.000Z', actor: { type: 'staff', id: 'm1' }, stripeRefundId: 're_1' }],
+    });
+    const res = await executeGetCustomerOrder({ orderId: 'o1', token: TOKEN }, { now });
+    expect(res.ok && res.data.cancellationReason).toBe('too_busy');
+  });
+
   it('shows the order with the right token', async () => {
     const res = await executeGetCustomerOrder({ orderId: 'o1', token: TOKEN }, { now });
     expect(res.ok).toBe(true);
@@ -109,6 +119,7 @@ describe('customer order page', () => {
       sellerPhone: '069 1234567',
       canCancel: true,
       rejectionReason: null,
+      cancellationReason: null,
       paymentStatus: 'authorized',
       refundedCents: 0,
       refundFailed: false,

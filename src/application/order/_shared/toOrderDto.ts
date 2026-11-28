@@ -63,6 +63,7 @@ export function toOrderDto(order: Order, now: Date): OrderDto {
     refunds: (order.refunds ?? []).map((r, i) => ({
       amountCents: r.amountCents,
       reason: r.reason,
+      reasonCode: r.reasonCode ?? null,
       at: r.at,
       lines: (r.lines ?? []).map((l) => ({ lineIndex: l.lineIndex, quantity: l.quantity })),
       reversal: r.reversesIndex !== undefined,

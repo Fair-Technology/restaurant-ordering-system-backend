@@ -1223,6 +1223,7 @@ ACCEPTED     → IN_PREPARATION, CANCELLED
 IN_PREPARATION → READY, OUT_FOR_DELIVERY
 READY        → COMPLETED
 OUT_FOR_DELIVERY → COMPLETED
+ACCEPTED/READY/OUT_FOR_DELIVERY → REFUNDED (full refund, see §8)
 COMPLETED    → (end)
 REJECTED     → (end)
 CANCELLED    → (end)
@@ -1235,6 +1236,10 @@ delivery. An uncollected `READY` order auto-completes by age — **4 hours after
 its promised time**, not at end of day.
 
 Every transition is appended to the order's history with who and when.
+
+A staff "Cancel order" action (same permission as a refund) exists for the three
+in-play states: it does a full refund with a decline-style reason that the guest
+is shown. Detail under Refunds in §8.
 
 **The existing code's lifecycle is payment-only** (`pending_payment | paid |
 failed | cancelled | refunded`). Payment state becomes a separate field; the
@@ -1312,6 +1317,17 @@ payment drops back, a reversing Rechnungskorrektur is issued, only the
 restaurant is emailed, no automatic retry. A **declined/cancelled order partly
 refunded in the dashboard** still gets the rest back automatically, worked out
 from Stripe's own refund list. Decision: [[full-refund-ends-order]].
+
+**Cancel order (Manish, 2026-11-28).** An accepted, preparing, ready or
+out-for-delivery order gets a dedicated "Cancel order" action (same
+`refund_orders` permission). It is a full refund of everything still unrefunded
+that takes one of the decline reasons (`too_busy`, `item_unavailable`,
+`closing_soon`, `other`) instead of a free-text internal reason. It reuses the
+full-refund path (correction invoice, failure handling, ends the order exactly as
+any full refund does), but the reason **is** shown to the guest — in the refund
+email and on the order page, worded like the decline reasons, in de and en —
+unlike an ordinary refund's free-text reason, which stays internal. The activity
+log records it under its own `order.cancel` action.
 
 ### Idempotency
 

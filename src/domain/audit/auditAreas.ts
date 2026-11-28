@@ -30,6 +30,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
   'optionGroup.option.disable': menu,
 
   'order.refund': orders,
+  'order.cancel': orders,
   'order.accept': orders,
   'order.decline': orders,
   'shop.busy_mode': orders,

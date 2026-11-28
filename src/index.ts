@@ -71,6 +71,7 @@ import './functions/order/getOrderQueue/index';
 import './functions/order/acceptOrder/index';
 import './functions/order/rejectOrder/index';
 import './functions/order/refundOrder/index';
+import './functions/order/cancelOrder/index';
 import './functions/order/getOrderDocument/index';
 import './functions/order/exportInvoiceArchive/index';
 import './functions/order/viewCustomerDocument/index';

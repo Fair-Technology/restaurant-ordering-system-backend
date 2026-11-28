@@ -56,5 +56,6 @@ export function toCustomerOrderDto(order: Order, shop: Shop, now: Date, emailsEn
     canCancel: order.state === 'PLACED',
     paymentHeld: order.state === 'PLACED' && !!order.captureConfigFailure,
     rejectionReason,
+    cancellationReason: order.refunds?.find((r) => r.reasonCode)?.reasonCode ?? null,
   };
 }
