@@ -4,13 +4,13 @@ vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
   verifySuperAdminToken: vi.fn(async () => 'admin-1'),
 }));
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository', () => ({
-  getSystemConfig: vi.fn(async () => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4 })),
-  upsertSystemConfig: vi.fn(async (p: any) => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, ...p })),
+  getSystemConfig: vi.fn(async () => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825 })),
+  upsertSystemConfig: vi.fn(async (p: any) => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, ...p })),
 }));
 vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn(async () => undefined) }));
 
 import { verifySuperAdminToken } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
-import { upsertSystemConfig } from '../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository';
+import { getSystemConfig, upsertSystemConfig } from '../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository';
 import { logAudit } from '../../../src/application/_shared/auditHelpers';
 import { executeUpdateSystemConfig } from '../../../src/application/systemConfig/updateSystemConfig/executeUpdateSystemConfig';
 
@@ -48,7 +48,7 @@ describe('executeUpdateSystemConfig', () => {
 
   it('accepts 1 and writes exactly one platform audit entry with old and new value', async () => {
     expect(await executeUpdateSystemConfig({ maxShopsDefault: 1 }, {} as any)).toEqual({
-      ok: true, data: { maxShopsDefault: 1, emailEnabled: false, scheduleHorizonDays: 4 },
+      ok: true, data: { maxShopsDefault: 1, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825 },
     });
     expect(logAudit).toHaveBeenCalledTimes(1);
     expect(logAudit).toHaveBeenCalledWith(
@@ -69,7 +69,7 @@ describe('executeUpdateSystemConfig', () => {
 
   it('emailEnabled alone sends a patch with only that field and audits once', async () => {
     expect(await executeUpdateSystemConfig({ emailEnabled: true }, {} as any)).toEqual({
-      ok: true, data: { maxShopsDefault: 3, emailEnabled: true, scheduleHorizonDays: 4 },
+      ok: true, data: { maxShopsDefault: 3, emailEnabled: true, scheduleHorizonDays: 4, auditLogRetentionDays: 1825 },
     });
     expect(upsertSystemConfig).toHaveBeenCalledWith({ emailEnabled: true });
     expect(logAudit).toHaveBeenCalledTimes(1);
@@ -123,7 +123,7 @@ describe('executeUpdateSystemConfig', () => {
   describe('scheduleHorizonDays', () => {
     it.each([1, 6])('accepts %s, patches only that field and audits once', async (days) => {
       expect(await executeUpdateSystemConfig({ scheduleHorizonDays: days }, {} as any)).toEqual({
-        ok: true, data: { maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: days },
+        ok: true, data: { maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: days, auditLogRetentionDays: 1825 },
       });
       expect(upsertSystemConfig).toHaveBeenCalledWith({ scheduleHorizonDays: days });
       expect(logAudit).toHaveBeenCalledTimes(1);
@@ -162,6 +162,52 @@ describe('executeUpdateSystemConfig', () => {
 
     it('still reports no fields for an empty request', async () => {
       expect(await executeUpdateSystemConfig({}, {} as any)).toMatchObject({ error: 'No fields to update' });
+    });
+  });
+
+  describe('auditLogRetentionDays', () => {
+    it.each([89, 0, 1, -2, 90.5, NaN, '90', null])('rejects %j and stores nothing', async (v) => {
+      expect(await executeUpdateSystemConfig({ auditLogRetentionDays: v as any }, {} as any)).toMatchObject({
+        ok: false, code: 'INVALID_INPUT', error: expect.stringContaining('-1'),
+      });
+      expect(upsertSystemConfig).not.toHaveBeenCalled();
+      expect(logAudit).not.toHaveBeenCalled();
+    });
+
+    it.each([90, -1, 1825])('accepts %s, persists it and audits from/to once', async (v) => {
+      (getSystemConfig as any).mockResolvedValueOnce({
+        id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 365,
+      });
+      expect(await executeUpdateSystemConfig({ auditLogRetentionDays: v }, {} as any)).toMatchObject({
+        ok: true, data: { auditLogRetentionDays: v },
+      });
+      expect(upsertSystemConfig).toHaveBeenCalledWith({ auditLogRetentionDays: v });
+      expect(logAudit).toHaveBeenCalledTimes(1);
+      expect(logAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          shopId: 'platform',
+          actorType: 'superadmin',
+          actorId: 'admin-1',
+          action: 'config.auditLogRetentionDays.update',
+          entityType: 'systemConfig',
+          entityId: 'global',
+          entityName: 'Activity log retention',
+          changes: [{ field: 'auditLogRetentionDays', from: 365, to: v }],
+        }),
+      );
+    });
+
+    it('writes no audit entry when the value is unchanged', async () => {
+      expect(await executeUpdateSystemConfig({ auditLogRetentionDays: 1825 }, {} as any)).toMatchObject({ ok: true });
+      expect(logAudit).not.toHaveBeenCalled();
+    });
+
+    it('refuses non-superadmins', async () => {
+      (verifySuperAdminToken as any).mockResolvedValueOnce(null);
+      expect(await executeUpdateSystemConfig({ auditLogRetentionDays: 90 }, {} as any)).toMatchObject({
+        ok: false, code: 'FORBIDDEN',
+      });
+      expect(upsertSystemConfig).not.toHaveBeenCalled();
     });
   });
 });

@@ -4,6 +4,7 @@ import {
   MAX_SCHEDULE_HORIZON_DAYS,
   MIN_SCHEDULE_HORIZON_DAYS,
 } from '../../../domain/order/scheduling';
+import { DEFAULT_AUDIT_LOG_RETENTION_DAYS, isValidAuditLogRetentionDays } from '../../../domain/audit/retention';
 import { systemConfigContainer } from '../cosmosClient';
 
 const GLOBAL_CONFIG_ID = 'global';
@@ -24,12 +25,15 @@ export async function getSystemConfig(): Promise<SystemConfig> {
         ...resource,
         emailEnabled: resource.emailEnabled === true,
         scheduleHorizonDays: validDays ? days : DEFAULT_SCHEDULE_HORIZON_DAYS,
+        auditLogRetentionDays: isValidAuditLogRetentionDays(resource.auditLogRetentionDays)
+          ? resource.auditLogRetentionDays
+          : DEFAULT_AUDIT_LOG_RETENTION_DAYS,
       };
     }
-    return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, updatedAt: new Date().toISOString() };
+    return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, auditLogRetentionDays: DEFAULT_AUDIT_LOG_RETENTION_DAYS, updatedAt: new Date().toISOString() };
   } catch (error: any) {
     if (error.code === 404) {
-      return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, updatedAt: new Date().toISOString() };
+      return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, auditLogRetentionDays: DEFAULT_AUDIT_LOG_RETENTION_DAYS, updatedAt: new Date().toISOString() };
     }
     throw error;
   }

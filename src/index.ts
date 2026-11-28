@@ -155,6 +155,7 @@ import './functions/usage/getRejectionWatch/index';
 // System config endpoints
 import './functions/systemConfig/getSystemConfig/index';
 import './functions/systemConfig/updateSystemConfig/index';
+import './functions/systemConfig/previewAuditLogRetention/index';
 import './functions/systemConfig/getRolePermissions/index';
 import './functions/systemConfig/updateRolePermissions/index';
 
@@ -178,6 +179,10 @@ import './functions/legal/eraseCustomer/index';
 // always; the injected-clock route registers itself only where ENABLE_TEST_CLOCK_ROUTES=true.
 import './functions/legal/deliveryAddressRetentionTimer/index';
 import './functions/legal/runRetentionWithClock/index';
+
+// Activity-log retention (SPECS §11): daily timer, plus a dev-only injected-clock route.
+import './functions/audit/auditLogRetentionTimer/index';
+import './functions/audit/runAuditLogRetentionWithClock/index';
 
 // User admin endpoints
 import './functions/user/updateUserLimits/index';
