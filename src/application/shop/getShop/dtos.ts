@@ -1,5 +1,6 @@
 import type { OrdersAutoPaused } from '../../../domain/shop/ordersPause';
 import { ShopBranding, ShopPermission, ShopRoleKey } from '../../../domain/shop/Shop';
+import { DefaultHeroFields } from '../defaultHero';
 import { OrderSettings } from '../../../domain/order/orderSettings';
 import { MenuLanguage } from '../../../domain/reference/ReferenceLists';
 
@@ -51,7 +52,7 @@ export interface GetShopResultDto {
   callerPermissions: ShopPermission[];
   countryCode: string;
   menuLanguages: MenuLanguage[];
-  branding: ShopBranding | null;
+  branding: (ShopBranding & DefaultHeroFields) | null; // default* = platform default banner when the shop has no cover of its own
   pendingNameChange: {
     requestedName: string;
     requestedSlug: string;

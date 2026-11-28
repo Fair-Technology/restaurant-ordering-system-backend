@@ -2,11 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ findAllShops: vi.fn() }));
 
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository', () => ({ getDefaultCoverLibraryImage: vi.fn(async () => null) }));
+
+import { getDefaultCoverLibraryImage } from '../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { findAllShops } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { executeGetPublicShops } from '../../../src/application/shop/getPublicShops/executeGetPublicShops';
 import { CARD_SHOP, LUNCH_HOURS } from '../../fixtures/orders';
 
 const mockFind = vi.mocked(findAllShops);
+const mockDefault = vi.mocked(getDefaultCoverLibraryImage);
+const LIB = { id: 'lib1', name: 'Default', imageUrl: 'https://cdn/def.jpg', cardImageUrl: 'https://cdn/def-card.jpg', createdAt: 'x', order: 0 };
 
 const full = {
   ...CARD_SHOP,
@@ -21,7 +26,34 @@ const full = {
 };
 
 describe('executeGetPublicShops', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockDefault.mockResolvedValue(null);
+  });
+
+  describe('platform default banner', () => {
+    const shop = (id: string, branding: any): any => ({ ...full, id, slug: id, name: id, branding });
+    const b = { logoUrl: null, accentColor: null };
+    it('applies the eligibility rule per shop and fetches the default once', async () => {
+      mockDefault.mockResolvedValue(LIB);
+      mockFind.mockResolvedValue([
+        shop('a-own', { ...b, heroImageUrl: 'https://own/h.jpg' }),
+        shop('b-unset', { ...b, heroImageUrl: null }),
+        shop('c-off', { ...b, heroImageUrl: null, showHero: false }),
+      ]);
+      const res: any = await executeGetPublicShops();
+      const [own, unset, off] = res.data.shops.map((s: any) => s.branding);
+      expect(own).toMatchObject({ heroImageUrl: 'https://own/h.jpg', defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+      expect(unset).toMatchObject({ heroImageUrl: null, defaultHeroImageUrl: LIB.imageUrl, defaultHeroCardImageUrl: LIB.cardImageUrl });
+      expect(off).toMatchObject({ showHero: false, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+      expect(mockDefault).toHaveBeenCalledTimes(1);
+    });
+    it('no platform default configured: both null', async () => {
+      mockFind.mockResolvedValue([shop('a', { ...b, heroImageUrl: null })]);
+      const res: any = await executeGetPublicShops();
+      expect(res.data.shops[0].branding).toMatchObject({ defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+    });
+  });
 
   it('returns only public fields', async () => {
     mockFind.mockResolvedValue([full]);
@@ -33,7 +65,7 @@ describe('executeGetPublicShops', () => {
         slug: 'alte-muehle',
         name: 'Alte Mühle',
         address: { city: 'Berlin', postcode: '10115' },
-        branding: { logoUrl: 'https://x/l.png', heroImageUrl: null, accentColor: '#112233', showHero: true },
+        branding: { logoUrl: 'https://x/l.png', heroImageUrl: null, accentColor: '#112233', showHero: true, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null },
         openingHours: LUNCH_HOURS,
         closures: [],
         timezone: 'Europe/Berlin',

@@ -1,6 +1,7 @@
 import { FulfilmentMode } from '../../../domain/order/Order';
 import { DeliveryZone, WeeklyHours } from '../../../domain/order/orderSettings';
 import { ShopBranding } from '../../../domain/shop/Shop';
+import { DefaultHeroFields } from '../defaultHero';
 
 export interface GetShopBySlugRequestDto {
   slug: string;
@@ -42,7 +43,7 @@ export interface GetShopBySlugResultDto {
     end: string;
     reason?: string;
   }>;
-  branding: ShopBranding | null;
+  branding: (ShopBranding & DefaultHeroFields) | null; // default* = platform default banner, only for a shop with no cover of its own and banner not off
   countryCode: string;
   fulfilment: {
     modes: FulfilmentMode[];

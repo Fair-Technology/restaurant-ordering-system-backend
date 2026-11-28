@@ -1,5 +1,5 @@
 import { HttpRequest } from '@azure/functions';
-import { getCoverImageLibrary, saveCoverImageLibrary } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
+import { getCoverImageLibrary, getCoverImageLibraryDefaultId, saveCoverImageLibrary } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
 import { ownedBlobPath, coverLibraryFolder } from '../../../infrastructure/storage/blobUrls';
 import { deleteBlobWithVariants } from '../../_shared/deleteBlobWithVariants';
@@ -25,6 +25,15 @@ export async function executeDeleteCoverLibraryImage(
     const images = await getCoverImageLibrary();
     const entry = images.find((i) => i.id === imageId);
     if (!entry) return { ok: false, code: 'NOT_FOUND', error: 'Library cover image not found' };
+
+    if ((await getCoverImageLibraryDefaultId()) === imageId) {
+      return {
+        ok: false,
+        code: 'CONFLICT',
+        error: 'The default cover image cannot be deleted. Choose another image as the default first.',
+        errorCode: 'DEFAULT_COVER_IMAGE_IN_USE',
+      };
+    }
 
     await saveCoverImageLibrary(images.filter((i) => i.id !== imageId));
 

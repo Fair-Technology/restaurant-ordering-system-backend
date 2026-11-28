@@ -4,18 +4,49 @@ vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
   findShopBySlug: vi.fn(),
   findShopByPreviousSlug: vi.fn(async () => null),
 }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository', () => ({ getDefaultCoverLibraryImage: vi.fn(async () => null) }));
 vi.mock('../../../src/application/usage/orderLimitStatus', () => ({
   loadOrderLimitStatus: vi.fn(async () => ({ periodKey: '2026-10', acceptedOrderCount: 0, limit: 30, warningLevel: 0, limitReached: false })),
 }));
 
 import { loadOrderLimitStatus } from '../../../src/application/usage/orderLimitStatus';
+import { getDefaultCoverLibraryImage } from '../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { executeGetShopBySlug } from '../../../src/application/shop/getShopBySlug/executeGetShopBySlug';
 import { findShopBySlug, findShopByPreviousSlug } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { CARD_SHOP, DELIVERY_SHOP, DINE_IN_SHOP } from '../../fixtures/orders';
 
+const LIB = { id: 'lib1', name: 'Default', imageUrl: 'https://cdn/def.jpg', cardImageUrl: 'https://cdn/def-card.jpg', createdAt: 'x', order: 0 };
+
 describe('executeGetShopBySlug', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (getDefaultCoverLibraryImage as any).mockResolvedValue(null);
+  });
+
+  describe('platform default banner', () => {
+    const run = async (branding: any, def: any = LIB) => {
+      (getDefaultCoverLibraryImage as any).mockResolvedValue(def);
+      (findShopBySlug as any).mockResolvedValue({ ...CARD_SHOP, branding });
+      const res: any = await executeGetShopBySlug({ slug: 'mapasta' });
+      return res.data.branding;
+    };
+    const base = { logoUrl: null, accentColor: null };
+    it('a shop with its own cover gets no default fields', async () => {
+      expect(await run({ ...base, heroImageUrl: 'https://own/h.jpg' })).toMatchObject({ heroImageUrl: 'https://own/h.jpg', defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+    });
+    it('no own cover, showHero unset: the default is exposed, heroImageUrl untouched', async () => {
+      expect(await run({ ...base, heroImageUrl: null })).toMatchObject({ heroImageUrl: null, defaultHeroImageUrl: LIB.imageUrl, defaultHeroCardImageUrl: LIB.cardImageUrl });
+    });
+    it('banner off: no default exposed', async () => {
+      expect(await run({ ...base, heroImageUrl: null, showHero: false })).toMatchObject({ defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+    });
+    it('no platform default configured: both null', async () => {
+      expect(await run({ ...base, heroImageUrl: null }, null)).toMatchObject({ defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
+    });
+    it('a shop without a branding object still gets the default, and stays null when there is none', async () => {
+      expect(await run(undefined)).toMatchObject({ heroImageUrl: null, defaultHeroImageUrl: LIB.imageUrl });
+      expect(await run(undefined, null)).toBeNull();
+    });
   });
 
   it('the public shop says when the order limit pauses ordering', async () => {

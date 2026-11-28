@@ -1091,7 +1091,7 @@
     "/platform/cover-images": {
       "get": {
         "summary": "List the cover image library (platform)",
-        "description": "Superadmin or Platform.ReadOnly. Returns the library sorted by order.",
+        "description": "Superadmin or Platform.ReadOnly. Returns the library sorted by order, plus defaultImageId (null when none).",
         "operationId": "executeListCoverImageLibraryForPlatform",
         "tags": [
           "Cover Image Library"
@@ -1181,7 +1181,7 @@
     "/platform/cover-images/{imageId}": {
       "delete": {
         "summary": "Delete a library cover image",
-        "description": "Superadmin only. Removes the image from the library and deletes its stored files. Shops that already picked it keep their own copy.",
+        "description": "Superadmin only. Removes the image from the library and deletes its stored files. Shops that already picked it keep their own copy. Returns 409 (DEFAULT_COVER_IMAGE_IN_USE) while it is the platform default.",
         "operationId": "executeDeleteCoverLibraryImage",
         "tags": [
           "Cover Image Library"
@@ -1272,6 +1272,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CoverLibraryImage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/cover-images/{imageId}/default": {
+      "post": {
+        "summary": "Set the platform default cover image",
+        "description": "Superadmin only. Chooses the library image shops without a cover of their own show as their banner. Audited as platform.cover_image.set_default; no-op (no write, no audit) when it is already the default.",
+        "operationId": "executeSetDefaultCoverLibraryImage",
+        "tags": [
+          "Cover Image Library"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default cover image set successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetDefaultCoverLibraryImageResultDto"
                 }
               }
             }
@@ -13954,6 +14005,14 @@
       "PublicShopBrandingDto": {
         "type": "object",
         "properties": {
+          "defaultHeroImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "defaultHeroCardImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "logoUrl": {
             "type": "string",
             "nullable": true
@@ -13971,9 +14030,11 @@
           }
         },
         "required": [
-          "logoUrl",
-          "heroImageUrl",
           "accentColor",
+          "defaultHeroCardImageUrl",
+          "defaultHeroImageUrl",
+          "heroImageUrl",
+          "logoUrl",
           "showHero"
         ],
         "additionalProperties": false
@@ -17758,10 +17819,15 @@
             "items": {
               "$ref": "#/components/schemas/CoverLibraryImage"
             }
+          },
+          "defaultImageId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
-          "images"
+          "images",
+          "defaultImageId"
         ],
         "additionalProperties": false
       },
@@ -17798,6 +17864,30 @@
         "required": [
           "imageId",
           "name"
+        ],
+        "additionalProperties": false
+      },
+      "SetDefaultCoverLibraryImageResultDto": {
+        "type": "object",
+        "properties": {
+          "defaultImageId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaultImageId"
+        ],
+        "additionalProperties": false
+      },
+      "SetDefaultCoverLibraryImageRequestDto": {
+        "type": "object",
+        "properties": {
+          "imageId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageId"
         ],
         "additionalProperties": false
       },
@@ -19798,12 +19888,41 @@
             }
           },
           "branding": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ShopBranding"
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "defaultHeroImageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "defaultHeroCardImageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "logoUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "heroImageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "accentColor": {
+                "type": "string",
+                "nullable": true
+              },
+              "showHero": {
+                "type": "boolean"
               }
-            ]
+            },
+            "required": [
+              "accentColor",
+              "defaultHeroCardImageUrl",
+              "defaultHeroImageUrl",
+              "heroImageUrl",
+              "logoUrl"
+            ],
+            "nullable": true
           },
           "pendingNameChange": {
             "type": "object",
@@ -20158,12 +20277,41 @@
             }
           },
           "branding": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ShopBranding"
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "defaultHeroImageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "defaultHeroCardImageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "logoUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "heroImageUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "accentColor": {
+                "type": "string",
+                "nullable": true
+              },
+              "showHero": {
+                "type": "boolean"
               }
-            ]
+            },
+            "required": [
+              "accentColor",
+              "defaultHeroCardImageUrl",
+              "defaultHeroImageUrl",
+              "heroImageUrl",
+              "logoUrl"
+            ],
+            "nullable": true
           },
           "countryCode": {
             "type": "string"

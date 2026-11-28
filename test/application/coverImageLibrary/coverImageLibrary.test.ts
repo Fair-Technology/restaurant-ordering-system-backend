@@ -12,6 +12,9 @@ vi.mock('../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryReposi
   getCoverImageLibrary: vi.fn(),
   saveCoverImageLibrary: vi.fn(async () => {}),
   getSortedCoverImageLibrary: vi.fn(),
+  getCoverImageLibraryDefaultId: vi.fn(),
+  getDefaultCoverLibraryImage: vi.fn(),
+  saveCoverImageLibraryDefaultId: vi.fn(async () => {}),
 }));
 vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
   verifySuperAdminToken: vi.fn(),
@@ -50,6 +53,7 @@ import { executeGenerateCoverLibraryUploadUrl } from '../../../src/application/c
 import { executeRegisterCoverLibraryImage } from '../../../src/application/coverImageLibrary/registerCoverLibraryImage/executeRegisterCoverLibraryImage';
 import { executeRenameCoverLibraryImage } from '../../../src/application/coverImageLibrary/renameCoverLibraryImage/executeRenameCoverLibraryImage';
 import { executeDeleteCoverLibraryImage } from '../../../src/application/coverImageLibrary/deleteCoverLibraryImage/executeDeleteCoverLibraryImage';
+import { executeSetDefaultCoverLibraryImage } from '../../../src/application/coverImageLibrary/setDefaultCoverLibraryImage/executeSetDefaultCoverLibraryImage';
 import { executeListCoverImageLibraryForPlatform } from '../../../src/application/coverImageLibrary/listCoverImageLibraryForPlatform/executeListCoverImageLibraryForPlatform';
 import { executeListCoverImageLibraryForShop } from '../../../src/application/coverImageLibrary/listCoverImageLibraryForShop/executeListCoverImageLibraryForShop';
 import { executeUseLibraryCoverImageForShop } from '../../../src/application/coverImageLibrary/useLibraryCoverImageForShop/executeUseLibraryCoverImageForShop';
@@ -59,6 +63,8 @@ import {
   getCoverImageLibrary,
   saveCoverImageLibrary,
   getSortedCoverImageLibrary,
+  getCoverImageLibraryDefaultId,
+  saveCoverImageLibraryDefaultId,
 } from '../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { verifySuperAdminToken, requirePlatform } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
 import { logAudit } from '../../../src/application/_shared/auditHelpers';
@@ -94,6 +100,7 @@ beforeEach(() => {
   vi.mocked(requirePlatform).mockResolvedValue('admin-1');
   vi.mocked(getCoverImageLibrary).mockResolvedValue([]);
   vi.mocked(getSortedCoverImageLibrary).mockResolvedValue([]);
+  vi.mocked(getCoverImageLibraryDefaultId).mockResolvedValue(null);
   vi.mocked(getBlobProperties).mockResolvedValue({ contentLength: 200_000, contentType: 'image/jpeg' });
   vi.mocked(normalizeImage).mockResolvedValue({ status: 'ok', bytes: Buffer.from('norm') });
   vi.mocked(authorizeShopAction).mockResolvedValue(ownerAccess as any);
@@ -199,6 +206,40 @@ describe('cover library: rename', () => {
   });
 });
 
+describe('cover library: set default', () => {
+  beforeEach(() => vi.mocked(getCoverImageLibrary).mockResolvedValue([entry('a', 0), entry('b', 1)]));
+  it('is forbidden for a non-superadmin', async () => {
+    vi.mocked(verifySuperAdminToken).mockResolvedValue(null);
+    expect(await executeSetDefaultCoverLibraryImage({ imageId: 'a' }, httpRequest)).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+  });
+  it('404s for an unknown id', async () => {
+    expect(await executeSetDefaultCoverLibraryImage({ imageId: 'zzz' }, httpRequest)).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+    expect(saveCoverImageLibraryDefaultId).not.toHaveBeenCalled();
+  });
+  it('sets the default and audits the change', async () => {
+    vi.mocked(getCoverImageLibraryDefaultId).mockResolvedValue('b');
+    const r = await executeSetDefaultCoverLibraryImage({ imageId: 'a' }, httpRequest);
+    expect(r).toEqual({ ok: true, data: { defaultImageId: 'a' } });
+    expect(saveCoverImageLibraryDefaultId).toHaveBeenCalledWith('a');
+    expect(logAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        shopId: 'platform', action: 'platform.cover_image.set_default', entityType: 'coverImageLibrary', entityId: 'a',
+        entityName: 'Name a', changes: [{ field: 'defaultImageId', from: 'b', to: 'a' }],
+      }),
+    );
+  });
+  it('audits from null when no default was set', async () => {
+    await executeSetDefaultCoverLibraryImage({ imageId: 'a' }, httpRequest);
+    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ changes: [{ field: 'defaultImageId', from: null, to: 'a' }] }));
+  });
+  it('writes nothing and audits nothing when it is already the default', async () => {
+    vi.mocked(getCoverImageLibraryDefaultId).mockResolvedValue('a');
+    expect(await executeSetDefaultCoverLibraryImage({ imageId: 'a' }, httpRequest)).toEqual({ ok: true, data: { defaultImageId: 'a' } });
+    expect(saveCoverImageLibraryDefaultId).not.toHaveBeenCalled();
+    expect(logAudit).not.toHaveBeenCalled();
+  });
+});
+
 describe('cover library: delete', () => {
   beforeEach(() => vi.mocked(getCoverImageLibrary).mockResolvedValue([entry('a', 0), entry('b', 1)]));
   it('is forbidden for a non-superadmin', async () => {
@@ -207,6 +248,13 @@ describe('cover library: delete', () => {
   });
   it('404s for an unknown id', async () => {
     expect(await executeDeleteCoverLibraryImage({ imageId: 'zzz' }, httpRequest)).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+  });
+  it('refuses to delete the current default', async () => {
+    vi.mocked(getCoverImageLibraryDefaultId).mockResolvedValue('a');
+    const r = await executeDeleteCoverLibraryImage({ imageId: 'a' }, httpRequest);
+    expect(r).toMatchObject({ ok: false, code: 'CONFLICT', errorCode: 'DEFAULT_COVER_IMAGE_IN_USE' });
+    expect(saveCoverImageLibrary).not.toHaveBeenCalled();
+    expect(deleteBlob).not.toHaveBeenCalled();
   });
   it('removes the entry and its blobs, audits, and never reads a shop', async () => {
     const r = await executeDeleteCoverLibraryImage({ imageId: 'a' }, httpRequest);
@@ -228,7 +276,12 @@ describe('cover library: list (platform)', () => {
     vi.mocked(getSortedCoverImageLibrary).mockResolvedValue([entry('a', 0)]);
     const r = await executeListCoverImageLibraryForPlatform(httpRequest);
     expect(requirePlatform).toHaveBeenCalledWith(httpRequest, 'read');
-    expect(r).toMatchObject({ ok: true, data: { images: [expect.objectContaining({ id: 'a' })] } });
+    expect(r).toMatchObject({ ok: true, data: { images: [expect.objectContaining({ id: 'a' })], defaultImageId: null } });
+  });
+  it('reports the default id', async () => {
+    vi.mocked(getCoverImageLibraryDefaultId).mockResolvedValue('a');
+    const r = await executeListCoverImageLibraryForPlatform(httpRequest);
+    expect(r).toMatchObject({ ok: true, data: { defaultImageId: 'a' } });
   });
   it('is forbidden for anyone else', async () => {
     vi.mocked(requirePlatform).mockResolvedValue(null);
@@ -241,7 +294,10 @@ describe('cover library: list (shop)', () => {
     vi.mocked(getSortedCoverImageLibrary).mockResolvedValue([entry('a', 0)]);
     const r = await executeListCoverImageLibraryForShop({ shopId: 'shop-1' }, httpRequest);
     expect(authorizeShopAction).toHaveBeenCalledWith(httpRequest, expect.anything(), 'manage_shop');
-    expect(r).toMatchObject({ ok: true, data: { images: [expect.objectContaining({ id: 'a' })] } });
+    vi.mocked(getCoverImageLibraryDefaultId).mockResolvedValue('a');
+    expect(r).toMatchObject({ ok: true, data: { images: [expect.objectContaining({ id: 'a' })], defaultImageId: null } });
+    const r2 = await executeListCoverImageLibraryForShop({ shopId: 'shop-1' }, httpRequest);
+    expect(r2).toMatchObject({ ok: true, data: { defaultImageId: 'a' } });
   });
   it('is forbidden without manage_shop', async () => {
     vi.mocked(authorizeShopAction).mockResolvedValue(forbidden as any);

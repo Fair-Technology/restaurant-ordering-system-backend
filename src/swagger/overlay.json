@@ -1169,16 +1169,25 @@
     "DELETE /platform/cover-images/{imageId}": {
       "operationId": "executeDeleteCoverLibraryImage",
       "summary": "Delete a library cover image",
-      "description": "Superadmin only. Removes the image from the library and deletes its stored files. Shops that already picked it keep their own copy.",
+      "description": "Superadmin only. Removes the image from the library and deletes its stored files. Shops that already picked it keep their own copy. Returns 409 (DEFAULT_COVER_IMAGE_IN_USE) while it is the platform default.",
       "tags": [
         "Cover Image Library"
       ],
       "responseDescription": "Library cover image deleted successfully"
     },
+    "POST /platform/cover-images/{imageId}/default": {
+      "operationId": "executeSetDefaultCoverLibraryImage",
+      "summary": "Set the platform default cover image",
+      "description": "Superadmin only. Chooses the library image shops without a cover of their own show as their banner. Audited as platform.cover_image.set_default; no-op (no write, no audit) when it is already the default.",
+      "tags": [
+        "Cover Image Library"
+      ],
+      "responseDescription": "Default cover image set successfully"
+    },
     "GET /platform/cover-images": {
       "operationId": "executeListCoverImageLibraryForPlatform",
       "summary": "List the cover image library (platform)",
-      "description": "Superadmin or Platform.ReadOnly. Returns the library sorted by order.",
+      "description": "Superadmin or Platform.ReadOnly. Returns the library sorted by order, plus defaultImageId (null when none).",
       "tags": [
         "Cover Image Library"
       ],
