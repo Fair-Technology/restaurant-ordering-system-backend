@@ -3082,6 +3082,13 @@ The kitchen tablet is a real design constraint: glanceable at arm's length,
 big touch targets, readable with greasy hands and bad lighting. Those rules
 live in the shared components, not in a note everyone forgets by screen twelve.
 
+Price inputs (`CurrencyInput`) accept paste as well as digit-by-digit typing:
+pasted text is read as a price when it is an optional sign, digits, and at most
+one `.` or `,` decimal separator followed by 1–2 digits (both `9,50` and `9.50`
+parse as the same value); anything else leaves the field unchanged. This matches
+how a price copied from a till or a spreadsheet is written in either German or
+English convention.
+
 Tailwind 4 is already in use in all four apps. The React-hooks lint plugin is at
 7.x in admin and superadmin; the storefront stays on 5.x until this design pass,
 because 7.x's compiler rules would fail its current clean lint gate.
