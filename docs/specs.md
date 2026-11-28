@@ -552,6 +552,21 @@ a manual action and System for every automatic path: auto-accept, the timer's
 accept retry, the timeout decline, a failed capture, and a platform takedown
 declining waiting orders. The entry carries only the order ref — no guest data.
 
+**Fixed 2026-11-29 (Manish).** Admin Orders, frontend only. The order detail
+panel now closes the instant Accept succeeds; if Accept fails it stays open and
+shows the error. Because Accept and the next step reuse the same spot on screen,
+the next-step button ("Fertig"/Ready, "Unterwegs", "Übergeben"/"Serviert") no
+longer sends on the first tap: the first tap opens a 5-second window in which the
+same button reads "Rückgängig"/"Undo", and tapping it cancels — nothing is sent,
+no state change, no guest message. Untouched, the request fires exactly as
+before. The window belongs to one order, so several orders can be pending
+independently. Leaving the Orders page, hiding/minimising the tab or closing it
+sends the action immediately rather than losing it. If another device changed
+the order meanwhile, the pending action is dropped silently (no request, no
+error) and the screen shows the order's actual state. Nothing about the request,
+its guest-facing effect or the audit trail changed — only when, within a few
+seconds, it may fire. No new backend state or endpoint.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
