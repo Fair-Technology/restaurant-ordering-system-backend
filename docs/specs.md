@@ -593,6 +593,19 @@ With prefers-reduced-motion the sweeping fill is replaced by a static or pulsing
 pending indicator, so "this is pending" is still clear. Same places as before:
 board, list, phone view and the order detail panel.
 
+**Fixed 2026-11-29 (Manish).** Admin Orders, frontend only, a status line for the
+same 5-second window — not when the request fires, not the undo semantics, no
+backend state. While an action is pending, a short line says what is happening:
+"Marking as ready…" / "Wird als fertig markiert…", with the out-for-delivery,
+handed-over, served (dine-in) and delivered equivalents. It is shown on the card
+(board and list), where it replaces the item summary line, and in the order
+detail panel, as a line above the button — so nothing changes size and the button
+does not move. It disappears on Undo or once the action is sent. It is folded
+into the button's single accessible description, so screen readers hear it once
+("Marking as ready… Action pending — tap to undo"); the visible copy is hidden
+from assistive tech, so it is neither read separately nor duplicates the
+"Action pending — tap to undo" hint.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
