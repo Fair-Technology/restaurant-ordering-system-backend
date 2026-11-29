@@ -28,12 +28,13 @@ export async function getSystemConfig(): Promise<SystemConfig> {
         auditLogRetentionDays: isValidAuditLogRetentionDays(resource.auditLogRetentionDays)
           ? resource.auditLogRetentionDays
           : DEFAULT_AUDIT_LOG_RETENTION_DAYS,
+        supportEmail: typeof resource.supportEmail === 'string' ? resource.supportEmail : '',
       };
     }
-    return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, auditLogRetentionDays: DEFAULT_AUDIT_LOG_RETENTION_DAYS, updatedAt: new Date().toISOString() };
+    return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, auditLogRetentionDays: DEFAULT_AUDIT_LOG_RETENTION_DAYS, supportEmail: '', updatedAt: new Date().toISOString() };
   } catch (error: any) {
     if (error.code === 404) {
-      return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, auditLogRetentionDays: DEFAULT_AUDIT_LOG_RETENTION_DAYS, updatedAt: new Date().toISOString() };
+      return { id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: DEFAULT_SCHEDULE_HORIZON_DAYS, auditLogRetentionDays: DEFAULT_AUDIT_LOG_RETENTION_DAYS, supportEmail: '', updatedAt: new Date().toISOString() };
     }
     throw error;
   }

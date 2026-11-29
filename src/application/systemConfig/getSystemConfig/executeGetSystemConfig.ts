@@ -21,6 +21,7 @@ export async function executeGetSystemConfig(
         emailEnabled: config.emailEnabled === true,
         scheduleHorizonDays: config.scheduleHorizonDays,
         auditLogRetentionDays: config.auditLogRetentionDays,
+        supportEmail: config.supportEmail,
         emailTransportConfigured: emailTransportName() === 'acs',
       },
     };

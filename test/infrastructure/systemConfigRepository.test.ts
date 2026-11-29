@@ -78,3 +78,29 @@ describe('system config repository: auditLogRetentionDays', () => {
     expect((await getSystemConfig()).auditLogRetentionDays).toBe(v);
   });
 });
+
+describe('system config repository: supportEmail', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("defaults to '' without a document and on a 404", async () => {
+    read.mockResolvedValue({ resource: undefined });
+    expect((await getSystemConfig()).supportEmail).toBe('');
+    read.mockRejectedValue({ code: 404 });
+    expect((await getSystemConfig()).supportEmail).toBe('');
+  });
+  it.each([[undefined], [null], [5]])("reads '' for an existing document with stored %j", async (v) => {
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, supportEmail: v, updatedAt: 'x' } });
+    expect((await getSystemConfig()).supportEmail).toBe('');
+  });
+  it('keeps a stored value', async () => {
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, supportEmail: 'help@example.com', updatedAt: 'x' } });
+    expect((await getSystemConfig()).supportEmail).toBe('help@example.com');
+  });
+  it('round-trips through upsertSystemConfig and preserves it on other patches', async () => {
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, updatedAt: 'x' } });
+    expect(await upsertSystemConfig({ supportEmail: 'help@example.com' })).toMatchObject({ supportEmail: 'help@example.com' });
+    expect(upsert).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'global', supportEmail: 'help@example.com' }));
+    read.mockResolvedValue({ resource: { id: 'global', maxShopsDefault: 7, supportEmail: 'help@example.com', updatedAt: 'x' } });
+    expect(await upsertSystemConfig({ maxShopsDefault: 2 })).toMatchObject({ maxShopsDefault: 2, supportEmail: 'help@example.com' });
+  });
+});

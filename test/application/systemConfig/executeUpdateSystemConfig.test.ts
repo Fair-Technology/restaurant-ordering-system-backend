@@ -4,8 +4,8 @@ vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
   verifySuperAdminToken: vi.fn(async () => 'admin-1'),
 }));
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository', () => ({
-  getSystemConfig: vi.fn(async () => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825 })),
-  upsertSystemConfig: vi.fn(async (p: any) => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, ...p })),
+  getSystemConfig: vi.fn(async () => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, supportEmail: '' })),
+  upsertSystemConfig: vi.fn(async (p: any) => ({ id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, supportEmail: '', ...p })),
 }));
 vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn(async () => undefined) }));
 
@@ -48,7 +48,7 @@ describe('executeUpdateSystemConfig', () => {
 
   it('accepts 1 and writes exactly one platform audit entry with old and new value', async () => {
     expect(await executeUpdateSystemConfig({ maxShopsDefault: 1 }, {} as any)).toEqual({
-      ok: true, data: { maxShopsDefault: 1, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825 },
+      ok: true, data: { maxShopsDefault: 1, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, supportEmail: '' },
     });
     expect(logAudit).toHaveBeenCalledTimes(1);
     expect(logAudit).toHaveBeenCalledWith(
@@ -69,7 +69,7 @@ describe('executeUpdateSystemConfig', () => {
 
   it('emailEnabled alone sends a patch with only that field and audits once', async () => {
     expect(await executeUpdateSystemConfig({ emailEnabled: true }, {} as any)).toEqual({
-      ok: true, data: { maxShopsDefault: 3, emailEnabled: true, scheduleHorizonDays: 4, auditLogRetentionDays: 1825 },
+      ok: true, data: { maxShopsDefault: 3, emailEnabled: true, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, supportEmail: '' },
     });
     expect(upsertSystemConfig).toHaveBeenCalledWith({ emailEnabled: true });
     expect(logAudit).toHaveBeenCalledTimes(1);
@@ -123,7 +123,7 @@ describe('executeUpdateSystemConfig', () => {
   describe('scheduleHorizonDays', () => {
     it.each([1, 6])('accepts %s, patches only that field and audits once', async (days) => {
       expect(await executeUpdateSystemConfig({ scheduleHorizonDays: days }, {} as any)).toEqual({
-        ok: true, data: { maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: days, auditLogRetentionDays: 1825 },
+        ok: true, data: { maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: days, auditLogRetentionDays: 1825, supportEmail: '' },
       });
       expect(upsertSystemConfig).toHaveBeenCalledWith({ scheduleHorizonDays: days });
       expect(logAudit).toHaveBeenCalledTimes(1);
@@ -208,6 +208,67 @@ describe('executeUpdateSystemConfig', () => {
         ok: false, code: 'FORBIDDEN',
       });
       expect(upsertSystemConfig).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('supportEmail', () => {
+    const withCurrent = (supportEmail: string) =>
+      (getSystemConfig as any).mockResolvedValueOnce({
+        id: 'global', maxShopsDefault: 3, emailEnabled: false, scheduleHorizonDays: 4, auditLogRetentionDays: 1825, supportEmail,
+      });
+
+    it('accepts a valid email, stores it trimmed and audits from/to once', async () => {
+      expect(await executeUpdateSystemConfig({ supportEmail: '  help@example.com ' }, {} as any)).toMatchObject({
+        ok: true, data: { supportEmail: 'help@example.com' },
+      });
+      expect(upsertSystemConfig).toHaveBeenCalledWith({ supportEmail: 'help@example.com' });
+      expect(logAudit).toHaveBeenCalledTimes(1);
+      expect(logAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          shopId: 'platform',
+          actorType: 'superadmin',
+          actorId: 'admin-1',
+          action: 'config.supportEmail.update',
+          entityType: 'systemConfig',
+          entityId: 'global',
+          entityName: 'Support email',
+          changes: [{ field: 'supportEmail', from: '', to: 'help@example.com' }],
+        }),
+      );
+    });
+
+    it.each(['', '   '])('accepts %j to clear the value and audits the change', async (v) => {
+      withCurrent('help@example.com');
+      expect(await executeUpdateSystemConfig({ supportEmail: v }, {} as any)).toMatchObject({
+        ok: true, data: { supportEmail: '' },
+      });
+      expect(upsertSystemConfig).toHaveBeenCalledWith({ supportEmail: '' });
+      expect(logAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ changes: [{ field: 'supportEmail', from: 'help@example.com', to: '' }] }),
+      );
+    });
+
+    it.each(['not-an-email', 'no-at-sign.com', 'a@b', 'a b@c.com', 5, null])('rejects %j and stores nothing', async (v) => {
+      expect(await executeUpdateSystemConfig({ supportEmail: v as any }, {} as any)).toEqual({
+        ok: false, code: 'INVALID_INPUT', error: 'supportEmail must be a valid email address or empty',
+      });
+      expect(upsertSystemConfig).not.toHaveBeenCalled();
+      expect(logAudit).not.toHaveBeenCalled();
+    });
+
+    it('writes no audit entry when the value is unchanged', async () => {
+      withCurrent('help@example.com');
+      expect(await executeUpdateSystemConfig({ supportEmail: 'help@example.com' }, {} as any)).toMatchObject({ ok: true });
+      expect(logAudit).not.toHaveBeenCalled();
+    });
+
+    it('refuses non-superadmins', async () => {
+      (verifySuperAdminToken as any).mockResolvedValueOnce(null);
+      expect(await executeUpdateSystemConfig({ supportEmail: 'help@example.com' }, {} as any)).toMatchObject({
+        ok: false, code: 'FORBIDDEN',
+      });
+      expect(upsertSystemConfig).not.toHaveBeenCalled();
+      expect(logAudit).not.toHaveBeenCalled();
     });
   });
 });

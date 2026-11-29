@@ -608,6 +608,18 @@ into the button's single accessible description, so screen readers hear it once
 from assistive tech, so it is neither read separately nor duplicates the
 "Action pending — tap to undo" hint.
 
+**Fixed 2026-11-29 (Manish).** Admin Orders, frontend only, header of the order
+detail panel — no backend or API change. The order number and the close button now
+share one line at every width (the close button no longer drops to its own line on
+narrow screens). Under it, a labelled list shows Status, Type ("Art"), Ordered
+("Bestellt") and Accepted ("Angenommen"). Type is plain text for collection and a
+highlighted badge for delivery and table orders. Accepted is omitted when the order
+was never accepted (still waiting, rejected, timed out) and otherwise reads
+"Automatically" or "Manually". The pre-order due time, slot-capacity and
+outside-hours pills are unchanged and still shown below the list, followed by the
+auto-reject / ready countdown. It is one shared component, so this applies
+everywhere the panel is used: live, pre-orders, history and finished today.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
@@ -2206,8 +2218,9 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
 **Settings page (`/settings`).** Platform-wide switches and limits that are not owner-specific live on their own page, reached from the superadmin sidebar (last item). The Owners page (`/owners`) holds only the owner list and the default shop limit. Settings currently holds:
 - **Order emails** — on/off switch for all diner and restaurant transactional email (order confirmations, invoices, order-waiting alerts, vouchers, warnings). Turning it off requires confirmation. Shows a "not configured" note when the environment has no email transport configured (`emailTransportConfigured` is false).
 - **Order ahead limit** — the furthest number of days ahead a diner can place a collection or delivery order (1 to 6, default 4). Payment cards are only held, not charged, until the order is due, which bounds the limit at 6 days (card holds last about 7 days). Changing it does not affect orders already booked.
+- **Support email** (2026-11-29) — the contact address shown to restaurant owners and staff for support. Superadmin-only write via `PATCH platform/config` (`supportEmail`, must be a valid email or empty to clear; stored trimmed). Read back via `GET platform/config` (superadmin) and `GET platform/support-email` (any signed-in restaurant user, owner or staff; storefront customers never hold an account so are excluded by construction), which returns `{ supportEmail }` (empty string when unset). Stored on the existing `global` system-config singleton document, no new container. Every change is audited (`config.supportEmail.update`).
 
-Both settings read and write the same `GET` / `PATCH platform/config` endpoints as before; only their page moved. Settings are read-only for superadmin users without write permission.
+Settings read and write the same `GET` / `PATCH platform/config` endpoints as before; only their page moved. Settings are read-only for superadmin users without write permission.
 
 **Who counts as platform staff is decided by where the identity comes from.**
 The API trusts two token issuers and they mean different things: the **customer
