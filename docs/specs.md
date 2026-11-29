@@ -2410,8 +2410,9 @@ The existing entry's TTL (self-deleting) and `actorEmail`/`actorName` fields
 are removed.
 
 The admin Activity page can filter the log by **area** and by **who** (actor),
-server-side. Filters combine, `total` and pagination reflect the filtered set,
-and with no filter the result is identical to before. The area is derived from
+server-side. The superadmin per-shop Activity Log filters by **area** the same
+way (`GET /shops/{shopId}/audit?area=...`); it has no actor filter yet. Filters
+combine, `total` and pagination reflect the filtered set, and with no filter the result is identical to before. The area is derived from
 the action rather than stored on the entry, so it cannot drift from the entries
 it labels: `menu`, `orders`, `shop`, `discounts`, `staff`, `subscription`. Every
 action the backend writes is mapped to exactly one of them in
