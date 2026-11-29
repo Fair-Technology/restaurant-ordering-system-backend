@@ -3050,8 +3050,9 @@ mirrors the shop name-change request.
   stays visible; a popup says orders are paused and appears on every page load.
   At checkout, a paused shop shows a calm notice card in place of the details
   form, not a form error: "Ordering is paused", the owner's message or a generic
-  one, the resume time for a timed pause, a "Back to menu" action and "Call us"
-  when the shop has a phone. The diner's cart stays visible, but there is no
+  one, the resume time for a timed pause, and a "Back to menu" action. It never
+  offers a phone number or a "Call us" link, in any case (see below,
+  t_1166d5dc). The diner's cart stays visible, but there is no
   retry button and no Pay button while paused. This covers the price quote's own
   `orderLimitReached` flag, a 409 `ORDERS_PAUSED` from quoting and the same
   refusal when the diner presses Pay: one state, one card. Genuine checkout
@@ -3076,33 +3077,21 @@ mirrors the shop name-change request.
     notice card, not in the badge. This is the same whether the owner paused, the
     monthly order limit was reached or auto-pause fired: all three set
     `ordersPaused` and get the same badge.
-- The checkout notice's "Order by phone" line shows only while the shop is
-  within its opening hours: not in an active dated closure, and the current
-  time (in the shop's `timezone`) inside the day's `openingHours`. This holds
-  whatever the reason the shop is not taking orders (owner pause, monthly
-  limit, offline, or a late ASAP attempt refused with `SHOP_CLOSED`), so a
-  guest is never told to call a restaurant nobody is answering. Outside opening
-  hours or during a dated closure the notice drops the phone line and says "The
-  restaurant is closed right now.", then — during an active dated closure — the
-  closure's own reason exactly as the owner typed it (never translated), then,
-  when known, when it opens again ("We open again today at 11:00.",
-  "...tomorrow at 11:00.", "...on Wednesday at 11:00."), using the same
-  next-opening logic as the menu's closed popup (a closure ending inside an
-  opening window, or back-to-back closures). If no next opening can be worked
-  out, the reopening line is simply omitted (the reason, if any, still shows).
-  If the shop is closed per the server but the page's own opening-hours/closure
-  data doesn't show why (e.g. that data says it should currently be open), the
-  notice shows only the fixed first sentence — it does not guess a reason or a
-  reopening time it cannot support. The quote failing with `SHOP_CLOSED` renders identically
-  to the order being refused with the same code, so the guest sees the same
-  notice whether told right after pressing Pay or after reloading checkout.
-  Where the shop still accepts orders for a later time, checkout keeps offering
-  that instead of only refusing. This is storefront-only: it uses `openingHours`,
-  `closures` and `timezone`, already on the public shop payload, and changes
-  nothing in the backend. The opening-hours popup on the menu page already
-  behaved this way; checkout now matches it. The allergy/legal "please call
-  before ordering" line is unrelated and unchanged. (Manish, 2026-11-28,
-  t_c8d6729e; superseded 2026-11-29, t_4286680b — see below.)
+- The checkout notice (paused card, fatal-error box, offline screen) and the
+  menu-page popups (`ShopNoticeModal`, all three kinds: closed, paused,
+  offline) never offer an "Order by phone" / "Call us" line or button, whatever
+  the reason the shop is not taking orders (owner pause, auto-pause, monthly
+  limit, offline, or a refused/`SHOP_CLOSED` Pay or quote attempt) and
+  regardless of whether the shop is currently inside or outside its opening
+  hours. A guest is never steered to order outside the platform. This is
+  storefront-only and changes nothing in the backend. The allergy/legal "please
+  call ... before ordering" line, the shop's address/phone info block, order
+  status pages/emails for an order already placed, and a restaurant's own typed
+  pause message are all unrelated and unchanged. (Manish, 2026-11-28,
+  t_c8d6729e, added an opening-hours-gated phone line; reversed 2026-11-29,
+  t_1166d5dc: phone is now never shown. The closed-notice reopening/reason
+  wording introduced by t_c8d6729e is unaffected and is described in more
+  detail below, t_4286680b.)
 - Closed outside opening hours keeps its own popup, shown once per visit.
 - A dated closure (owner-set, with an optional reason) makes the header status
   pill show the same grey closed state as being outside opening hours, not the
