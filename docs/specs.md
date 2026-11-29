@@ -140,6 +140,13 @@ already taken, which is the one thing that cannot be undone.
   already invoiced. This also handles the grace periods these transitions come
   with: the BMF let restaurants leave their tills at 19% for the whole of New
   Year's Eve 2025 rather than switch at midnight.
+- **A new rate's "Starts on" is a date, anchored at local midnight in the
+  country's time zone** — DE = `Europe/Berlin` — never the superadmin's browser
+  time zone, and correct across DST *(decided 2026-11-30, Manish)*. The rates
+  table shows each row's date in the country's time zone too, omitting the
+  time unless the stored instant isn't exactly local midnight there (older
+  data) — in which case the time is shown too, still in the country's zone.
+  Existing rows are display-only; this never rewrites a saved `effectiveFrom`.
 - **The settings screen collapses while a country's columns are identical** —
   one rate per class, no grid. The mode dimension only surfaces where a country
   actually uses it. No German restaurant should ever see a matrix of repeated
