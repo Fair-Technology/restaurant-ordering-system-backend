@@ -664,6 +664,18 @@ relaid out).
 - **Products** has a table only inside the JSON bulk-import preview dialog, a desktop-oriented power
   feature — low priority.
 
+**Fixed 2026-11-30 (Manish).** Admin Activity log, frontend only — no backend or API change. This
+was the Activity item in the survey above. On phone widths the audit-log table (`min-w-[820px]`)
+and its nested per-entry "changes" table (`min-w-[420px]`) forced horizontal scroll, so the item and
+details columns were reachable only by scrolling sideways. Below the `sm` breakpoint each entry is
+now one stacked block under the same day headings: who (avatar initial, name and role) with the time
+on the right, then the area badge and action, then the item name, then the "N changes" button (or
+"No details"). Expanding it shows the changes as stacked rows — field name, then "Before: …" and
+"After: …" beneath it — instead of a table. Expanded state is shared with the desktop table, so
+opening an entry in one layout shows it open in the other. Desktop and tablet (`sm` and up) keep the
+original tables unchanged. Nothing needs horizontal scrolling at 320px. German strings are
+unaffected (same i18n keys, just relaid out).
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
