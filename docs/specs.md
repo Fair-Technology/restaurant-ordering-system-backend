@@ -2043,7 +2043,11 @@ collection, dine-in and delivery orders alike, so staff can call or hand off
 correctly; still no prices, never reports, no refunds). This was decided
 2026-11-21: staff always saw this in practice, so the restriction was corrected
 in the spec, not the code. Multiple
-people in each. **Manish defines what each role can do, globally, from
+people in each.
+`listStaff` also returns `rolePermissions: { manager, staff }` — the live
+role→permission map (read-only here; only the superadmin role-permissions
+editor, `platform/role-permissions`, can change it). Lets the shop-owner
+"+ New login" UI show real role capabilities without needing platform access. **Manish defines what each role can do, globally, from
 superadmin; owners cannot change it in v1.** The existing per-shop custom role
 CRUD is removed. No Driver role until own-driver delivery has real users.
 

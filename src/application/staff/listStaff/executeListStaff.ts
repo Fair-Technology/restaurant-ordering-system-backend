@@ -1,6 +1,7 @@
 import { HttpRequest } from '@azure/functions';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { listStaffAccounts } from '../../../infrastructure/cosmos/staff/CosmosStaffAccountRepository';
+import { getRolePermissions } from '../../../infrastructure/cosmos/system/CosmosRolePermissionsRepository';
 import { authorizeShopAction } from '../../_shared/shopAccess';
 import { getPlanLimitForShop } from '../../_shared/planLimits';
 import { PLAN_LIMIT_KEYS } from '../../_shared/planLimitKeys';
@@ -29,11 +30,17 @@ export async function executeListStaff(
     const now = new Date();
     const list = await listStaffAccounts(shop.id);
     const limit = await getPlanLimitForShop(shop.id, PLAN_LIMIT_KEYS.STAFF_ACCOUNTS);
+    const rolePermissionsDoc = await getRolePermissions();
     const activeCount = list.filter((a) => a.isActive).length;
 
     return {
       ok: true,
-      data: { staff: list.map((a) => toDto(a, now)), limit, activeCount },
+      data: {
+        staff: list.map((a) => toDto(a, now)),
+        limit,
+        activeCount,
+        rolePermissions: { manager: rolePermissionsDoc.manager, staff: rolePermissionsDoc.staff },
+      },
     };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
