@@ -1372,7 +1372,11 @@ invoice from the order timer within a minute. Refunds our app makes are tagged
 **Edge cases (Manish, 2026-10-17; built the same day).** A **full refund of an
 order still in play** (accepted, preparing, ready, out for delivery) ends it:
 new final state "Erstattet" (`REFUNDED`), off the live board, no ready/done
-buttons, diner page "Order refunded — this order is closed". Partial refunds
+buttons, diner page "Order refunded — this order is closed". The backend
+state stays `REFUNDED`, but rs-admin's order-state chip for it reads
+"Cancelled" ("Storniert"), not "Refunded"/"Erstattet"; the separate
+payment/money chip still reads "Refunded"/"Erstattet" (Manish, 2026-11-29:
+admin orders avoid a doubled "Refunded" chip). Partial refunds
 leave it active. A refund Stripe later **fails or cancels** (`refund.failed`,
 `refund.updated`, `charge.refund.updated`) is reversed, never deleted: the
 payment drops back, a reversing Rechnungskorrektur is issued, only the
