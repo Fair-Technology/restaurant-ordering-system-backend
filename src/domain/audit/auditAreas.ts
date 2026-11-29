@@ -85,6 +85,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
   'config.emailEnabled.update': shop,
   'config.scheduleHorizonDays.update': shop,
   'config.auditLogRetentionDays.update': shop,
+  'config.supportEmail.update': shop,
   'platform.cover_image.register': shop,
   'platform.cover_image.rename': shop,
   'platform.cover_image.delete': shop,

@@ -815,6 +815,7 @@
     },
     "/platform/config": {
       "get": {
+        "description": "Platform settings (superadmin). Includes supportEmail (empty when unset).",
         "operationId": "getSystemConfig",
         "tags": [
           "Platform"
@@ -852,6 +853,7 @@
         }
       },
       "patch": {
+        "description": "Update platform settings (superadmin). supportEmail must be a valid email address or empty to clear it; it is stored trimmed and every change is audited.",
         "operationId": "updateSystemConfig",
         "tags": [
           "Platform"
@@ -1674,6 +1676,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RolePermissionsResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/support-email": {
+      "get": {
+        "description": "The platform support email shown to restaurant owners and staff. Any signed-in user may read it; storefront guests hold no token. Returns an empty string when unset.",
+        "operationId": "getPlatformSupportEmail",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPlatformSupportEmailResultDto"
                 }
               }
             }
@@ -18130,6 +18172,18 @@
         ],
         "additionalProperties": false
       },
+      "GetPlatformSupportEmailResultDto": {
+        "type": "object",
+        "properties": {
+          "supportEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "supportEmail"
+        ],
+        "additionalProperties": false
+      },
       "AddProductImageResultDto": {
         "type": "object",
         "additionalProperties": false,
@@ -22060,6 +22114,9 @@
           "auditLogRetentionDays": {
             "type": "number"
           },
+          "supportEmail": {
+            "type": "string"
+          },
           "emailTransportConfigured": {
             "type": "boolean"
           }
@@ -22069,6 +22126,7 @@
           "emailEnabled",
           "scheduleHorizonDays",
           "auditLogRetentionDays",
+          "supportEmail",
           "emailTransportConfigured"
         ],
         "additionalProperties": false
@@ -22121,13 +22179,17 @@
           },
           "auditLogRetentionDays": {
             "type": "number"
+          },
+          "supportEmail": {
+            "type": "string"
           }
         },
         "required": [
           "maxShopsDefault",
           "emailEnabled",
           "scheduleHorizonDays",
-          "auditLogRetentionDays"
+          "auditLogRetentionDays",
+          "supportEmail"
         ],
         "additionalProperties": false
       },
@@ -22145,6 +22207,9 @@
           },
           "auditLogRetentionDays": {
             "type": "number"
+          },
+          "supportEmail": {
+            "type": "string"
           }
         },
         "additionalProperties": false
