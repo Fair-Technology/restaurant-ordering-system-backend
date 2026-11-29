@@ -3356,6 +3356,15 @@ the filtering is client-side.
 - On phones the table is replaced by stacked cards (no sideways-scrolling table),
   the same pattern as the Shops and Owners list pages.
 
+**Phone layouts for table pages (rs-superadmin, decided 2026-11-30, walkthrough;
+frontend only — no backend or API change).** Below 640 px (`sm`) these pages show a
+stacked block per row instead of a table, with every column and every input still
+present and no sideways scrolling: Roles (Owner / Manager / Staff checkboxes per
+permission), Food & Tax Lists (full-width German and English inputs, plus the tax-rate
+list), Legal (sub-processors), Content reports and Shop orders (all columns, including
+Received, Decision, Customer, Total and Date, which the table hides on narrow screens).
+From 640 px up the tables are unchanged.
+
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
 left nav (232 px on desktop; below `md` the nav becomes a horizontal scrolling
