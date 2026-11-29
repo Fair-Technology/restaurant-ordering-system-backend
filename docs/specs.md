@@ -3184,6 +3184,20 @@ mirrors the shop name-change request.
     notice card, not in the badge. This is the same whether the owner paused, the
     monthly order limit was reached or auto-pause fired: all three set
     `ordersPaused` and get the same badge.
+  - **Admin Shop status when the monthly limit is the cause** *(built
+    2026-11-30)*: Settings → Shop status fetches the shop's live order-limit
+    status (`GET /shops/{shopId}/order-limit`, the same endpoint behind the
+    80/90/95% banner). While `limitReached` is true, the "Accepting orders"
+    switch shows OFF and is locked (disabled) regardless of the owner's own
+    pause state, and the label becomes "Paused: monthly limit reached" with the
+    date the count resets (the first day of next month). Below it sits an
+    "Upgrade" button for whoever holds `manage_billing` on the shop, or "Ask the
+    owner to upgrade." for everyone else — the same copy and the same
+    permission check as the 80/90/95% banner (`OrderLimitBanner`). Once the
+    limit resets or the plan is upgraded, the switch unlocks and returns to the
+    owner's actual pause/online state. This is UI-only: the backend's
+    `ordersPaused` field, the storefront badge and popup, and the "orders
+    already paid are unaffected" behaviour are unchanged.
 - The checkout notice (paused card, fatal-error box, offline screen) and the
   menu-page popups (`ShopNoticeModal`, all three kinds: closed, paused,
   offline) never offer an "Order by phone" / "Call us" line or button, whatever
