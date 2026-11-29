@@ -5,6 +5,7 @@ import {
   platformAccessLevel,
   PlatformAccessLevel,
   Principal,
+  EntraPrincipal,
 } from './principal';
 import { logAuthFailure } from './logAuthFailure';
 
@@ -37,6 +38,28 @@ export async function requirePlatform(
     return null;
   } catch (err) {
     logAuthFailure('requirePlatform', err);
+    return null;
+  }
+}
+
+/**
+ * Same gate as `requirePlatform`, for callers that also need the operator's identity
+ * (name/email from the Entra token), e.g. to cache a display label next to an id.
+ *
+ * Returns the Entra principal when allowed, null otherwise. Never throws.
+ */
+export async function requirePlatformPrincipal(
+  request: HttpRequest,
+  level: PlatformAccessLevel,
+): Promise<EntraPrincipal | null> {
+  try {
+    const principal = await authenticate(request);
+    if (principal.kind !== 'entra') return null;
+    const granted = platformAccessLevel(principal);
+    if (granted === 'write' || (granted === 'read' && level === 'read')) return principal;
+    return null;
+  } catch (err) {
+    logAuthFailure('requirePlatformPrincipal', err);
     return null;
   }
 }

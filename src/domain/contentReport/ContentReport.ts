@@ -30,6 +30,8 @@ export interface ContentReportDecision {
   reason: string; // why the platform decided that
   decidedBy: string; // platform operator id (Entra oid)
   decidedAt: string; // ISO
+  decidedByLabel?: string; // resolved at read time (see resolveContentReportDecisionLabels); never persisted
+  decidedByDeleted?: boolean; // true when the operator identity is gone; label is "Deleted account"
 }
 
 export interface ContentReport {
