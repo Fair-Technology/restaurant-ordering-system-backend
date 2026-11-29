@@ -2990,6 +2990,21 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   (unchanged, out of scope here). (Manish, 2026 11 28, t_5a2e0eb0.)
   Corrected reopening time when a closure ends inside opening hours. (Manish,
   2026-11-28, t_e926c6b9.)
+- The closed popup (dated closure or outside opening hours) no longer ends with
+  a fixed line; its last sentence now follows the shop's real
+  `orderSettings.scheduledOrders`. When it is `true` the popup says "You can
+  still look through the menu and choose a later time at checkout."; when it is
+  `false` it says "You can still look through the menu." (both have German
+  equivalents). If the setting is missing or unknown (an older payload without
+  the field), it defaults to the `false` line. This is storefront-only: it reads
+  `orderSettings` already on the public shop payload
+  (`GetShopResultDto.orderSettings.scheduledOrders`) and changes nothing in the
+  backend. Known gap, accepted: with `scheduledOrders: true` and a closure that
+  outlasts the shop's `scheduleHorizonDays`, no slot may actually be bookable,
+  yet the popup still shows the "choose a later time" line; the storefront does
+  not detect that case from the popup's own data. The pause popup, the "we open
+  again at ..." line and the checkout notices are unchanged. (Manish,
+  2026-11-29, t_00520512.)
 - The "Accepting orders" switch is on the Settings page **and** in the sidebar
   (Manish, 2026-10-13), both using the same wording (on = taking orders, off =
   paused) and both asking for the duration when switched off. The online switch
