@@ -34,9 +34,9 @@ describe('permissionsForRole', () => {
     expect(result).toEqual([...ALL_SHOP_PERMISSIONS]);
   });
 
-  it('managers and staff can mark a dish sold out by default (spec §11)', () => {
+  it('only managers switch dish availability by default (spec §11, decided 2026-11-29)', () => {
     expect(DEFAULT_ROLE_PERMISSIONS.manager).toContain('manage_stock');
-    expect(DEFAULT_ROLE_PERMISSIONS.staff).toContain('manage_stock');
+    expect(DEFAULT_ROLE_PERMISSIONS.staff).not.toContain('manage_stock');
     expect(DEFAULT_ROLE_PERMISSIONS.staff).not.toContain('manage_menu');
   });
 

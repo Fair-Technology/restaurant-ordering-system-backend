@@ -1157,7 +1157,9 @@ the handles stay visible but greyed out, with a tooltip saying to clear the filt
   sold-out-until-a-time concept), and independently per size or extra option.
   The switch is read through `GET /products/by-shop` and toggled through
   `PATCH /products/{productId}/availability`, which needs the `manage_stock` or
-  `manage_menu` staff permission. The route was never imported in `src/index.ts`
+  `manage_menu` staff permission. By default (since 2026-11-29) only Manager
+  and Owner hold either permission; Staff holds neither unless a platform
+  operator grants it in rs-superadmin → Role permissions. The route was never imported in `src/index.ts`
   until 2026-11-25 (every PATCH returned a bare 404); `src/index.test.ts` now
   fails if any `src/functions/**/index.ts` is left unregistered.
 - **Removed 2026-11-25:** the dish-level sold-out-until-a-time control
@@ -2071,13 +2073,22 @@ claim source. Solve at tenant setup; copyshop lost a debugging session to it.
 staff, refunds, and **reports by default** via "View reports and takings",
 which Manish can untick in superadmin — not billing), **Staff** (see orders and
 work the kitchen: accept, decline, mark ready, dispatch/hand over, complete, and
-switch busy mode; turn dishes on/off; and **see full customer details on every
+switch busy mode; and **see full customer details on every
 order** — name, email, phone, notes, billing and delivery address, on
 collection, dine-in and delivery orders alike, so staff can call or hand off
-correctly; still no prices, never reports, no refunds). This was decided
+correctly; still no prices, never reports, no refunds, and cannot switch a
+dish's availability — that is a Manager/Owner job). This was decided
 2026-11-21: staff always saw this in practice, so the restriction was corrected
-in the spec, not the code. Multiple
-people in each.
+in the spec, not the code. **Decided 2026-11-29:** staff's default permission
+set drops `manage_stock` (`DEFAULT_ROLE_PERMISSIONS.staff` is now
+`['view_orders']` only); only Manager and Owner switch dish availability by
+default, and the switch is permanent, not "for today". Changing the code
+default does not retroactively edit a `role_permissions` document already
+persisted in Cosmos — if one exists with the old staff grant, a platform
+operator must open rs-superadmin → Role permissions → Staff row, untick the
+stock/availability permission (`manage_stock`) and Save; there is no other way
+to fix an already-persisted doc, and it must never be done by writing to Cosmos
+directly. Multiple people in each.
 `listStaff` also returns `rolePermissions: { manager, staff }` — the live
 role→permission map (read-only here; only the superadmin role-permissions
 editor, `platform/role-permissions`, can change it). Lets the shop-owner

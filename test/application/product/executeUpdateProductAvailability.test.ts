@@ -71,9 +71,9 @@ describe('executeUpdateProductAvailability', () => {
     expect(updateProduct).toHaveBeenCalledWith(expect.objectContaining({ isAvailable: false }));
   });
 
-  it('the Staff default role grants access end-to-end (spec §11)', async () => {
+  it('the Manager default role grants access end-to-end (spec §11)', async () => {
     (authorizeShopAction as any).mockResolvedValue(
-      accessWith(permissionsForRole('staff', DEFAULT_ROLE_PERMISSIONS)),
+      accessWith(permissionsForRole('manager', DEFAULT_ROLE_PERMISSIONS)),
     );
 
     const result = await executeUpdateProductAvailability(
@@ -83,6 +83,20 @@ describe('executeUpdateProductAvailability', () => {
 
     expect(result.ok).toBe(true);
     expect(updateProduct).toHaveBeenCalled();
+  });
+
+  it('the Staff default role is refused (decided 2026-11-29)', async () => {
+    (authorizeShopAction as any).mockResolvedValue(
+      accessWith(permissionsForRole('staff', DEFAULT_ROLE_PERMISSIONS)),
+    );
+
+    const result = await executeUpdateProductAvailability(
+      { productId: 'p1', shopId: 'shop-1', isAvailable: false },
+      {} as any,
+    );
+
+    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(updateProduct).not.toHaveBeenCalled();
   });
 
   it('refuses a staff member with neither permission', async () => {
