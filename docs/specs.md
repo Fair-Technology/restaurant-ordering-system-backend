@@ -1007,10 +1007,21 @@ plain text, not translated per language. Set it in the dish editor or the
 option-group library; it flows through library groups unchanged.
 
 In the admin dish editor and the option-group library, a price difference cannot be
-negative: a typed minus is kept visible (not silently dropped), and the form shows
-"Prices cannot be negative" / "Preise können nicht negativ sein" and refuses to save
-until it is fixed. The server already rejects an out-of-range `priceDelta` (must be
-0..100000); this is purely a client-side UX fix for the same constraint.
+negative: a typed minus is kept visible (not silently dropped), and the form refuses to
+save until it is fixed. The error "Prices cannot be negative" / "Preise können nicht
+negativ sein" appears directly under the specific offending row (not just below the
+last one), that row's price box gets a red border, and the error is linked to the input
+with `aria-describedby` / `aria-invalid`. Save moves focus to the first offending row.
+The server already rejects an out-of-range `priceDelta` (must be 0..100000 cents); this
+is purely a client-side UX fix for the same constraint.
+
+The price field is labelled "Extra charge (€)" / "Aufpreis (€)" everywhere it appears
+(option-group dialog rows and the dish form's own dish-only-group rows), not "Price
+delta". It is always an amount added on top of the dish price, for sizes and extras
+alike. The option-group dialog's per-row inputs show visible "Name", "Category
+(optional)" and "Extra charge (€)" labels (previously placeholder-only), and the option
+name placeholder is option-level ("e.g. Large" for sizes, "e.g. Extra cheese" for
+extras) rather than the group-name example.
 
 These already exist in the code and are the one thing that cannot be bolted on
 later, because every historic order references them.
