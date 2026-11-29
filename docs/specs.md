@@ -3505,6 +3505,10 @@ the saved toast or the upload error. The longer cover advice (3:1, 1920 × 640
 px, only the middle part visible on phones, JPG/PNG/WebP, up to 10 MB) moved
 from the card description into the hint of the crop dialog; the card keeps a
 one-line description. "Not saved yet" badges and the leave-warning are unchanged.
+The Accent colour row's hex box, sample chip and Save button now stay on one
+line at `sm`+ (wrapping only on phones), and the Cover image row's two help
+paragraphs were merged into one line covering "kept when hidden" and "default
+until you add your own".
 
 **How banner and logo are shown (Manish, 2026-10-10, decided live in the UI;
 merged to `dev` in storefront + admin, not yet pushed):**
