@@ -629,6 +629,18 @@ outside-hours pills are unchanged and still shown below the list, followed by th
 auto-reject / ready countdown. It is one shared component, so this applies
 everywhere the panel is used: live, pre-orders, history and finished today.
 
+**Fixed 2026-11-29 (Manish).** Admin Orders, frontend only — no backend or API change. The empty
+"New" section no longer promises a sound that will not play. When sound is on, it still reads "No
+new orders – you'll hear a sound as soon as one arrives." / "Keine neuen Bestellungen – Sie hören
+einen Ton, sobald eine kommt." When sound is off — the default until a shift's first "enable
+sound" tap, after a reload, or because the browser blocked audio — it instead reads "Sound is off.
+You won't hear new orders." / "Der Ton ist aus. Sie hören neue Bestellungen nicht.", with a "Turn
+sound on" / "Ton einschalten" button that is the same action and error handling as the always-
+visible header sound control. Applies to the list view and the phone layout (same shared
+component). The Board view already drops the New column entirely while it is empty (deliberate,
+unchanged by this fix) — staff there still get the cue from the same always-visible header sound
+indicator, which is unaffected by which view or page is open.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
