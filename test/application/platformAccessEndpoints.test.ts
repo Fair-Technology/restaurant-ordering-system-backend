@@ -16,6 +16,17 @@ vi.mock('../../src/infrastructure/cosmos/user/CosmosUserRepository', () => ({
 }));
 vi.mock('../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
   findAllShopsIncludingDeleted: vi.fn(),
+  findAllShops: vi.fn(async () => []),
+}));
+vi.mock('../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository', () => ({
+  findAllSubscriptions: vi.fn(async () => []),
+}));
+vi.mock('../../src/infrastructure/cosmos/usage/CosmosUsageRepository', () => ({
+  findAllUsage: vi.fn(async () => []),
+}));
+vi.mock('../../src/infrastructure/cosmos/plan/CosmosPlanRepository', () => ({
+  findAllPlans: vi.fn(async () => []),
+  findDefaultPlan: vi.fn(async () => null),
 }));
 vi.mock('../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository', () => ({
   upsertSystemConfig: vi.fn(),
@@ -26,6 +37,7 @@ import { findUserById } from '../../src/infrastructure/cosmos/user/CosmosUserRep
 import { findAllShopsIncludingDeleted } from '../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { upsertSystemConfig } from '../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository';
 import { executeUpdateSystemConfig } from '../../src/application/systemConfig/updateSystemConfig/executeUpdateSystemConfig';
+import { executeGetDashboardAttention } from '../../src/application/report/getDashboardAttention/executeGetDashboardAttention';
 import { executeGetAllShops } from '../../src/application/shop/getAllShops/executeGetAllShops';
 
 // A syntactically valid RS256 header is all authenticate() inspects before
@@ -109,5 +121,21 @@ describe('platform endpoints, end to end through the real authorisation chain', 
     const result = await executeGetAllShops({} as never, request);
 
     expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+  });
+
+  it.each([['Platform.Owner'], ['Platform.Support'], ['Platform.ReadOnly']])(
+    'lets a workforce operator holding %s read the dashboard attention lists',
+    async (role) => {
+      asToken('platform', [role]);
+      expect((await executeGetDashboardAttention(request)).ok).toBe(true);
+      expect(findUserById).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps a customer-tenant token and a role-less operator out of the dashboard attention lists', async () => {
+    asToken('customer', ['Platform.Owner']);
+    expect(await executeGetDashboardAttention(request)).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    asToken('platform', []);
+    expect(await executeGetDashboardAttention(request)).toMatchObject({ ok: false, code: 'FORBIDDEN' });
   });
 });

@@ -160,6 +160,7 @@ import './functions/usage/getRejectionWatch/index';
 import './functions/systemConfig/getSystemConfig/index';
 import './functions/systemConfig/updateSystemConfig/index';
 import './functions/platform/supportEmail/getPlatformSupportEmail/index';
+import './functions/platform/dashboard/getDashboardAttention/index';
 import './functions/systemConfig/previewAuditLogRetention/index';
 import './functions/systemConfig/getRolePermissions/index';
 import './functions/systemConfig/updateRolePermissions/index';

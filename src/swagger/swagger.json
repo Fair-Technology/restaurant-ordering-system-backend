@@ -1401,6 +1401,47 @@
         }
       }
     },
+    "/platform/dashboard/attention": {
+      "get": {
+        "summary": "Cross-shop attention lists for the superadmin Dashboard (platform staff)",
+        "description": "Three lists: restaurants at 80% or more of their monthly accepted-order limit, restaurants with a failed subscription payment (past_due, including after the grace period), and online restaurants whose Stripe card payments are not set up. Deleted restaurants are excluded; unlimited plans never appear in nearOrderLimit.",
+        "operationId": "getDashboardAttention",
+        "tags": [
+          "Platform"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardAttentionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/platform/legal-identity": {
       "get": {
         "operationId": "getPlatformLegalIdentity",
@@ -12913,6 +12954,93 @@
         ],
         "additionalProperties": false
       },
+      "NearOrderLimitRowDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "acceptedOrderCount": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "warningLevel": {
+            "type": "number",
+            "enum": [
+              80,
+              90,
+              95,
+              100
+            ]
+          }
+        },
+        "required": [
+          "shopId",
+          "name",
+          "acceptedOrderCount",
+          "limit",
+          "warningLevel"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentFailedRowDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "daysLeft": {
+            "type": "number"
+          },
+          "graceEndsAt": {
+            "type": "string"
+          },
+          "droppedForNonPayment": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shopId",
+          "name",
+          "daysLeft",
+          "graceEndsAt",
+          "droppedForNonPayment"
+        ],
+        "additionalProperties": false
+      },
+      "CardPaymentsNotReadyRowDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectOnboardingStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "not_started",
+              "pending"
+            ]
+          }
+        },
+        "required": [
+          "shopId",
+          "name",
+          "connectOnboardingStatus"
+        ],
+        "additionalProperties": false
+      },
       "ProductDto": {
         "type": "object",
         "properties": {
@@ -18189,6 +18317,35 @@
         },
         "required": [
           "imageId"
+        ],
+        "additionalProperties": false
+      },
+      "DashboardAttentionDto": {
+        "type": "object",
+        "properties": {
+          "nearOrderLimit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearOrderLimitRowDto"
+            }
+          },
+          "paymentFailed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentFailedRowDto"
+            }
+          },
+          "cardPaymentsNotReady": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardPaymentsNotReadyRowDto"
+            }
+          }
+        },
+        "required": [
+          "nearOrderLimit",
+          "paymentFailed",
+          "cardPaymentsNotReady"
         ],
         "additionalProperties": false
       },
