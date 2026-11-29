@@ -2210,9 +2210,12 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   global default), `effectiveLimit`, `shopCount`.
 - **Owners page in superadmin (built):** route `owners`, reachable from the
   sidebar nav. Server-paginated, debounced-search table of owners (email/name),
-  showing `maxShops`, `effectiveLimit`, `shopCount`, and an "At limit" badge
-  when `shopCount >= effectiveLimit` (never shown when `effectiveLimit` is
-  unlimited). A compact "Default max shops" control sits above the table and reads and writes the
+  showing one merged "Shop limit" column (`"<limit> (default)"` or
+  `"<limit> (custom)"`, derived from `maxShops`/`effectiveLimit`; the API still
+  returns both fields, only the display is merged), `shopCount`, and an "At
+  limit" badge when `shopCount >= effectiveLimit` (never shown when `effectiveLimit` is
+  unlimited). The owner's raw `userId` is not shown in the row; a "Copy ID"
+  action exposes it on demand. A compact "Default max shops" control sits above the table and reads and writes the
   global default (integer ≥ 1; -1/unlimited is not offered for the global
   default). Per-row "Edit shop limit" dialog offers **Use global default**
   (clears the override, i.e. sends `maxShops: null`), **Unlimited** (`-1`), or
