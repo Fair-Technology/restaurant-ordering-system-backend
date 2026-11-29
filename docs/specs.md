@@ -2949,11 +2949,18 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   whatever the reason the shop is not taking orders (owner pause, monthly
   limit, offline, or a late ASAP attempt refused with `SHOP_CLOSED`), so a
   guest is never told to call a restaurant nobody is answering. Outside opening
-  hours or during a dated closure the notice drops the phone line and says the
-  shop is closed and, when known, when it opens again ("We open again today at
-  11:00.", "...tomorrow at 11:00.", "...on Wednesday at 11:00."), or just the
-  closure's own reason; if no next opening can be worked out it says only that
-  the shop is closed. The quote failing with `SHOP_CLOSED` renders identically
+  hours or during a dated closure the notice drops the phone line and says "The
+  restaurant is closed right now.", then — during an active dated closure — the
+  closure's own reason exactly as the owner typed it (never translated), then,
+  when known, when it opens again ("We open again today at 11:00.",
+  "...tomorrow at 11:00.", "...on Wednesday at 11:00."), using the same
+  next-opening logic as the menu's closed popup (a closure ending inside an
+  opening window, or back-to-back closures). If no next opening can be worked
+  out, the reopening line is simply omitted (the reason, if any, still shows).
+  If the shop is closed per the server but the page's own opening-hours/closure
+  data doesn't show why (e.g. that data says it should currently be open), the
+  notice shows only the fixed first sentence — it does not guess a reason or a
+  reopening time it cannot support. The quote failing with `SHOP_CLOSED` renders identically
   to the order being refused with the same code, so the guest sees the same
   notice whether told right after pressing Pay or after reloading checkout.
   Where the shop still accepts orders for a later time, checkout keeps offering
@@ -2962,7 +2969,7 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   nothing in the backend. The opening-hours popup on the menu page already
   behaved this way; checkout now matches it. The allergy/legal "please call
   before ordering" line is unrelated and unchanged. (Manish, 2026-11-28,
-  t_c8d6729e.)
+  t_c8d6729e; superseded 2026-11-29, t_4286680b — see below.)
 - Closed outside opening hours keeps its own popup, shown once per visit.
 - A dated closure (owner-set, with an optional reason) makes the header status
   pill show the same grey closed state as being outside opening hours, not the
@@ -2985,9 +2992,10 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   can run for weeks and a weekday alone would be ambiguous. If no next opening
   can be worked out, nothing is added: no fallback text. This is storefront-only:
   it uses `openingHours`, `closures` and `timezone`, already on the public shop
-  payload, and changes nothing in the backend. It does not touch the checkout
-  notice, which during a dated closure still shows only the closure's reason
-  (unchanged, out of scope here). (Manish, 2026 11 28, t_5a2e0eb0.)
+  payload, and changes nothing in the backend. It did not touch the checkout
+  notice at the time; the checkout notice was later brought in line with this
+  same reason-then-reopening combination (Manish, 2026-11-29, t_4286680b — see
+  below). (Manish, 2026 11 28, t_5a2e0eb0.)
   Corrected reopening time when a closure ends inside opening hours. (Manish,
   2026-11-28, t_e926c6b9.)
 - The closed popup (dated closure or outside opening hours) no longer ends with
@@ -3010,6 +3018,21 @@ lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
   paused) and both asking for the duration when switched off. The online switch
   is on Settings and the Shops list, and the Shops list asks before taking a
   shop offline.
+- The checkout page's closed notice (both the quote-based box shown when the
+  quote itself succeeds with `openNow: false`, and the after-refusal/reload
+  card shown on a `SHOP_CLOSED` quote or Pay refusal, and the outside-hours
+  card shown while orders are also paused) now all share one combined wording:
+  a fixed "The restaurant is closed right now." sentence, then — for an active
+  dated closure — the closure's own reason exactly as typed, then — using the
+  same next-opening logic as the menu's closed popup — a "We open again
+  today/tomorrow/on <date> at HH:MM." line when one can be worked out. Outside
+  opening hours with no active closure: the same, minus the reason. When the
+  server reports the shop closed but the page's own local opening-hours/closure
+  data doesn't explain why, only the fixed first sentence shows — nothing is
+  guessed. This also fixed a doubled word in the time-picker's timezone note
+  ("Times shown in CET time" → "Times shown in CET."). Storefront-only: uses
+  `openingHours`, `closures` and `timezone` already on the public shop payload;
+  changes nothing in the backend. (Manish, 2026-11-29, t_4286680b.)
 
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
