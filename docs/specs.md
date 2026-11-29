@@ -1701,6 +1701,22 @@ per-restaurant override. No trial: Basic *is* the trial. A trial or a plan
 change can be granted by hand from superadmin with a reason and an expiry (the
 existing `superadmin_override` mechanism).
 
+### Plan card copy (rs-admin)
+
+> Decided 2026-11-29: plan cards list only things the product actually does, and only real
+> differences between plans. The static feature checklist (online ordering, catalog, dashboard,
+> email notifications, basic analytics, custom branding) is now **identical on every plan card**
+> — none of it is plan-gated, so showing it as a paid-only "extra" was false. The only things
+> that differ between plan cards are the dynamic numeric limits (orders/month; staff accounts,
+> currently 5 on every tier so it reads the same everywhere today). "Priority support" was
+> removed outright: it is a business promise, not something the code can verify or enforce.
+>
+> The card text is hardcoded in `rs-admin` (`src/pages/SubscriptionPage.tsx` +
+> `public/locales/{en,de}/common.json`) — there is no superadmin-editable "plan document" or
+> database field for plan feature copy (`Plan` only carries `name`/`limits`/pricing/sortOrder).
+> A future prod update to this copy means shipping a new `rs-admin` deploy, same as any other
+> UI text — there is no separate manual data-fix step in superadmin.
+
 ### Entitlements are data, never plan names
 
 Each plan is a row: numeric limits plus a list of capability keys. Every gated
