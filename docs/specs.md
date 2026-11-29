@@ -3545,6 +3545,16 @@ still loading. A setup source that fails to load is simply not listed.
 - A row whose source failed to load stays visible with its label and "Could not
   load". The all-clear message is never shown while any source has failed.
 
+### Superadmin: Change requests page
+
+One page heading, "Change requests". Below it, two compact sections, "Name" and
+"Address", each with a small sub-heading. A section with pending items shows its
+count ("N pending requests") above its table. A section with none shows a single
+line instead of a table or empty-state box: "No name changes waiting." or "No
+address changes waiting." When both are empty, the sub-headings are dropped and
+the page shows one line under the heading: "No requests waiting." A failed load
+shows the error message only.
+
 ### Branding
 
 **Logo, cover image and one accent colour, with an automatic contrast check**
