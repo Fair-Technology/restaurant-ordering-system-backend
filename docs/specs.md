@@ -1779,6 +1779,16 @@ per-restaurant override. No trial: Basic *is* the trial. A trial or a plan
 change can be granted by hand from superadmin with a reason and an expiry (the
 existing `superadmin_override` mechanism).
 
+> Decided 2026-11-30: the superadmin Subscription page (`/shops/:id/subscription`) opens on one compact
+> summary card, not two always-open forms. The card shows the plan in force with plain-English status
+> ("Free plan", "Active subscription", "Payment past due") and source ("this is the plan's default", "this
+> was manually overridden"), plus any active plan or limit override (who, why, until when) in the same card;
+> nothing is shown for an override that does not exist. Operators visit mostly to check status, so the
+> override forms sit behind **+ Override plan** and **+ Override limit** buttons, each form with a Cancel.
+> Read-only operators see no buttons and no forms; removing an existing limit override is unchanged (write
+> access only). In the limit form, unlimited is an **Unlimited** checkbox, not a typed `-1`; the number field
+> accepts 0 or higher. The API contract is unchanged: unlimited is still `-1` on the wire.
+
 ### Plan card copy (rs-admin)
 
 > Decided 2026-11-29: plan cards list only things the product actually does, and only real
