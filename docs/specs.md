@@ -3161,10 +3161,31 @@ Only the active section's cards render. Cards in each section:
    the red Delete button, plus Cancel).
 
 Save model. Each card keeps its own save button, spinner and inline error, as
-before. There is no page-wide "unsaved changes" bar and no generic
-leave-confirm. The switches for Shop online and Accepting orders act
-immediately with no save step. "Accepting orders" is on = accepting, off =
-paused, same wording as the sidebar status chip.
+before. There is no page-wide "unsaved changes" bar; unsaved state is shown per
+card and guarded on leaving (see "Unsaved changes" below). The switches for
+Shop online and Accepting orders act immediately with no save step.
+"Accepting orders" is on = accepting, off = paused, same wording as the
+sidebar status chip.
+
+Unsaved changes (rs-admin only, decided 2026-11-29; **frontend UX only — no
+backend or API change**, saving itself, its calls and its success/error toasts
+are unchanged):
+
+- **Badge.** Every Settings card or field with its own Save button shows
+  "Not saved yet" (German: "Noch nicht gespeichert") next to that button
+  whenever its value differs from what is saved on the server. It disappears
+  once saved, or if the value is edited back to the saved one.
+- **Leave warning.** While any such field is unsaved, switching Settings tabs
+  in-app, leaving the page by other in-app navigation, reloading, or closing
+  the browser tab first asks for a stay / discard-changes confirmation.
+- **Covers** every Settings section that has Save buttons: Orders (all seven
+  cards), Details (Address), Look (Accent colour, Menu languages), Hours and
+  closures (Opening hours, Closures).
+- **Not covered** (nothing to lose, so no badge and no prompt): controls that
+  save immediately on change — the shop status switches, the Logo and Cover
+  image uploads, the "Show banner" switch, and the Stripe connect/disconnect
+  actions. Also out of scope: loyalty voucher settings and the dish/combo
+  editors, which have their own behaviour.
 
 Tax classes card. Shown in Payments and tax. It lists the shop's active tax
 classes with their rates from the country tax data. When the shop has no active
