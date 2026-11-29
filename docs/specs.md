@@ -150,7 +150,7 @@ already taken, which is the one thing that cannot be undone.
   keeps its own copy. Changing a category, or listing a dish in a second
   category, never re-taxes it. The box is shown in every wizard mode. An amber
   note appears when a chosen category suggests a different class ("Kids suggests
-  Food — 7 %. This dish uses Beverages — 19 %."). The category editor opens in a
+  Food (7% VAT). This dish uses Beverages (19% VAT)."). The category editor opens in a
   drawer over the category list (no separate edit page, no permanent side column)
   and has "Apply to all dishes in this category" for a section that was set wrong.
   Existing dishes got their own copy by a one-off script (61 dishes on dev,
@@ -161,7 +161,9 @@ already taken, which is the one thing that cannot be undone.
   "Getränke" — so a rate change is one dated superadmin row, not every
   restaurant re-tagging every dish (Manish, 2026-10-02). Where the owner picks a
   class (category or dish), the dropdown shows the current rate beside
-  the name, e.g. "Speisen (7 %)". Why: [[german-gastronomy-vat-2026]].
+  the name, e.g. "Speisen (7 % MwSt.)" / "Food (7% VAT)"
+  — the en-dash form "Speisen — 7 %" was dropped 2026-11-29 (Manish) because it
+  read like a minus sign. Why: [[german-gastronomy-vat-2026]].
 - **New category creation requires an explicit tax class (decided 2026-11-27,
   Manish)**: the "New category" dialog no longer preselects the platform default
   tax class. The owner must pick one before the category can be created — a
@@ -178,7 +180,7 @@ already taken, which is the one thing that cannot be undone.
 
 > **Built: 8b (2026-10-09, pushed and deployed to dev); Delivery class always
 > used since 2026-10-13.** The delivery fee is its own invoice line, always at
-> the country's **Delivery** class ("Delivery (19 %)" in Germany) — never
+> the country's **Delivery** class ("Delivery (19% VAT)" in Germany) — never
 > Speisen. The per-shop setting `deliveryFeeTaxClassId` is deprecated and always
 > null; the Settings → Delivery class picker is retired.
 
