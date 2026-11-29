@@ -3272,6 +3272,7 @@ immediately. It is exposed as `branding.defaultHeroImageUrl` /
 `defaultHeroCardImageUrl` (both `null` when not applicable), separate from
 `heroImageUrl`, on `GET /shops/slug/{slug}` and the public shop list. The admin
 `GET /shops/{shopId}` fills the same two fields whenever the shop has no own cover,
+regardless of "Show banner", so Settings → Look can preview what would display.
 
 **Admin Settings → Look UI (2026-11-29, rs-admin, t_9defe702):** the Cover
 Image box in Settings → Look now always shows the exact photo guests see,
@@ -3286,7 +3287,6 @@ Logo and Cover Image uploads now use the same hidden-input-plus-button
 pattern as dish/combo photos ("Add logo"/"Replace logo",
 "Add photo"/"Replace photo") instead of the native "Choose file" control;
 the underlying upload, validation and crop flow is unchanged.
-regardless of "Show banner", so Settings → Look can preview what would display.
 
 **How banner and logo are shown (Manish, 2026-10-10, decided live in the UI;
 merged to `dev` in storefront + admin, not yet pushed):**
