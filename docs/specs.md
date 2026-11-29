@@ -3330,6 +3330,22 @@ declines card (2×4 stat grid plus flag badges). It is now one compact card:
   is unchanged (`src/domain/usage/rejectionStats.ts`: 3+ restaurant declines in the
   last 7 days while the usage warning level is 80% or higher); only the label changed.
 
+**Decline watch page — flagged shops only, plain wording, phone cards (rs-superadmin,
+decided 2026-11-30, walkthrough; frontend only — no backend or API change).** The
+Decline watch page (`RejectionWatchPage.tsx`) now lists only shops with at least one
+rejection flag by default. A small "Show all" checkbox beside the heading shows every
+shop. The rejection-watch endpoint is unchanged and still returns every restaurant;
+the filtering is client-side.
+
+- When nothing needs watching the page says "No restaurant needs watching".
+- The Warning % column is gone. Columns are now Restaurant, Orders this month,
+  Declined (rate and count) and Why.
+- "Why" is the old "Flags" column renamed. It reuses the same plain flag labels as the
+  Shop Usage page's decline badges (`RejectionFlagBadges`: "High decline rate" /
+  "N declines in 7 days while close to the limit"); no new wording was introduced.
+- On phones the table is replaced by stacked cards (no sideways-scrolling table),
+  the same pattern as the Shops and Owners list pages.
+
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
 left nav (232 px on desktop; below `md` the nav becomes a horizontal scrolling
