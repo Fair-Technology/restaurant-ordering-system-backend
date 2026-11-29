@@ -3345,7 +3345,8 @@ Read-only. It feeds the superadmin Dashboard with three cross-shop lists:
   `daysLeft` (0–7) and `graceEndsAt`. A shop stays listed after the grace period
   has run out (`daysLeft` 0, `droppedForNonPayment` true), because status stays
   `past_due` until a billing webhook changes it. Fewest days left first, then name.
-- **`cardPaymentsNotReady`** — restaurants that are switched on (`isPaused === false`)
+- **`cardPaymentsNotReady`** — restaurants that are online — not paused by the owner and not
+  taken offline by the platform (`!isShopOffline(shop)`), not just `isPaused` —
   but whose `stripe.connectOnboardingStatus` is not `complete` (`not_started`,
   `pending`, or no Stripe data → `null`). Every online shop needs Stripe (§8), so
   none are exempt; such a shop is live but cannot take orders. Sorted by name.

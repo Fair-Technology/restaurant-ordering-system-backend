@@ -144,6 +144,13 @@ describe('executeGetDashboardAttention', () => {
         { shopId: 'e', name: 'Shop e', connectOnboardingStatus: 'not_started' },
       ]);
     });
+
+    it('omits a shop forced offline by the platform even when its owner toggle is on', async () => {
+      (findAllShops as any).mockResolvedValue([
+        shop('f', { isPaused: false, offlineBySuperadmin: true, stripe: { connectOnboardingStatus: 'pending' } }),
+      ]);
+      expect((await run()).cardPaymentsNotReady).toEqual([]);
+    });
   });
 
   it('a deleted shop appears in none of the three lists', async () => {
