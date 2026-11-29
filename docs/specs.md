@@ -721,7 +721,9 @@ built (§22).
 
 **Required:** name (per offered language, §12), price, one or more categories,
 allergens, additives, and an available flag. **Optional:** description (defaults
-to empty, so a dish can be created as a name-only draft and filled in later),
+to empty, so a dish can be created as a name-only draft and filled in later; it
+stays optional for the rest of the dish's life, so editing a dish never requires
+filling one in either),
 photo, dietary and spice tags, sizes, extras, availability window, preparation
 time, per-mode availability, sort order. **The dish owns its own tax class**; a
 category's class is only the suggestion for a new dish (§2).
@@ -861,7 +863,9 @@ language's button while that language's description is empty.
 
 - *Basics* — "Complete", or, in orange, "English description missing" (the second
   menu language's name, e.g. "German description missing" in an English-original
-  shop) when that language's description is empty. A shop with one menu language is
+  shop) when that language's description is empty, or, also in orange, "Incomplete"
+  when the name or at least one category is still missing (independent of the
+  description, which never blocks this). A shop with one menu language is
   always "Complete".
 - *Food info* — "Complete" only when allergens **and** additives are each confirmed
   (something selected, or the "none" checkbox ticked); otherwise, in orange,
@@ -877,9 +881,10 @@ language's button while that language's description is empty.
 "Unsaved changes" (orange) while the form differs from what was last saved or a new photo
 is waiting, "All changes saved" (green) otherwise. **Discard** and **Save changes** are
 both `disabled` (not merely faded) until there is an unsaved change. Discard reverts
-every field, and a pending photo, to the last-saved dish. Save changes first checks name,
-description and at least one category (a failure jumps to Basics and says what is
-missing; a missing photo is not one, it never blocks a save), then calls the existing dish update with every field above; a new photo is
+every field, and a pending photo, to the last-saved dish. Save changes first checks name and at
+least one category (a failure jumps to Basics and says what is missing; a missing
+photo is not one, it never blocks a save), then calls the existing dish update with
+every field above; a new photo is
 uploaded after the update succeeds. A failed save leaves the panel open with the edits
 intact. Leaving the page, or closing the panel, with unsaved changes still asks for
 confirmation first. The footer's **Duplicate** button, next to Delete dish, starts a copy; see "Duplicate dish" below.

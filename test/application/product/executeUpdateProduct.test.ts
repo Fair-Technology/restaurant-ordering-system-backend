@@ -242,11 +242,22 @@ describe('executeUpdateProduct name and description', () => {
     expect(updateProduct).not.toHaveBeenCalled();
   });
 
-  it.each(['', 123, null])('rejects the description %j', async (description) => {
+  it.each([123, null])('rejects the description %j', async (description) => {
     const result = await executeUpdateProduct({ productId: 'p1', shopId: 'shop-1', description } as any, {} as any);
 
     expect(result).toEqual({ ok: false, code: 'INVALID_INPUT', error: PRODUCT_DESCRIPTION_ERROR });
     expect(updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('accepts an empty description and stores it as empty', async () => {
+    const result = await executeUpdateProduct(
+      { productId: 'p1', shopId: 'shop-1', description: '' } as any,
+      {} as any,
+    );
+
+    expect(result.ok).toBe(true);
+    expect(updateProduct).toHaveBeenCalledWith(expect.objectContaining({ description: '' }));
+    if (result.ok) expect((result.data as any).description).toBe('');
   });
 
   it('stores a trimmed name and the description', async () => {
