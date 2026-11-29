@@ -641,6 +641,29 @@ component). The Board view already drops the New column entirely while it is emp
 unchanged by this fix) — staff there still get the cue from the same always-visible header sound
 indicator, which is unaffected by which view or page is open.
 
+**Fixed 2026-11-29 (Manish).** Admin Discounts, frontend only — no backend or API change. On phone
+widths both lists (discount codes and issued vouchers) used a plain table wrapped in horizontal
+scroll, so the on/off switch, status, "Valid until" and "Order" columns were hidden off-screen and
+reachable only by scrolling sideways. Below the `sm` breakpoint each row is now one stacked block
+instead: a discount code shows the code and its labelled on/off switch together on top, then
+Discount, Min. order, Valid, Uses, Per customer and Status as labelled rows underneath, in that
+order; an issued voucher shows the code and its status together on top, then Value, Issued, Valid
+until and Order underneath. Desktop and tablet (`sm` and up) keep the original tables unchanged.
+Nothing needs horizontal scrolling at 320px. German strings are unaffected (same i18n keys, just
+relaid out).
+
+**Other admin pages with tables cut off on phones (surveyed, not fixed by this change):**
+- **Activity** (`ActivityPage.tsx`) — the main activity-log table (`min-w-[820px]`) and the nested
+  per-entry "changes" table (`min-w-[420px]`) both force horizontal scroll at 390px/320px; same
+  defect shape as Discounts had. Needs the same stacked-block treatment.
+- **Staff logins**, **Orders list view** — not tables; both already render as flex/card rows, so
+  they are not cut off on phones.
+- **Reports** (byRate table) and **Shop settings** (tax-rates-by-mode table) use plain `w-full`
+  tables with no forced `min-w`, so they shrink instead of forcing a scrollbar — lower risk, worth a
+  visual check but not a confirmed defect.
+- **Products** has a table only inside the JSON bulk-import preview dialog, a desktop-oriented power
+  feature — low priority.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
