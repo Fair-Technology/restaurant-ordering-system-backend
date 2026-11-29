@@ -3277,6 +3277,18 @@ mirrors the shop name-change request.
   `openingHours`, `closures` and `timezone` already on the public shop payload;
   changes nothing in the backend. (Manish, 2026-11-29, t_4286680b.)
 
+**Superadmin Shops row menu** (Manish, 2026-11-30, walkthrough). The All Shops list
+is one compact line per shop with a single "⋯" actions menu — Orders, Subscription,
+Usage, Activity, Address, Auto-pause, then, visually separated, the offline action —
+instead of a row of always-visible links. The Currency and Slug columns are gone (the
+slug shows under the shop name). Orders links to the existing `/shops/{shopId}/orders`
+route, which no row could reach before. When the owner has switched the shop off
+(`isPaused: true`, `offlineBySuperadmin: false`), the superadmin's lock action, formerly
+"Force offline", is now "Block from going online": it stops the owner switching the shop
+back on, it does not take an already-offline shop offline. UI label and dialog copy
+only; same `PATCH` toggling `offlineBySuperadmin`, no API or field change. Read-only
+users and deleted shops (Restore only) see the same menu items as before.
+
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
 left nav (232 px on desktop; below `md` the nav becomes a horizontal scrolling
