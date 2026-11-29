@@ -357,6 +357,15 @@ collection instead. No radius, no map drawing, no driver app, no live tracking.
 >   "Mindestbestellwert 0,00 €" placeholder. A minimum above 0 is always shown. Invoices are
 >   unaffected by either rule.
 > - Built: the shop's delivery-zone activity log entry lists each postcode with its fee and minimum order, not just the postcode, since those are the amounts diners pay.
+> - **The owner's "Add postcode" editor (Settings > Orders > Delivery) validates inline,
+>   decided 2026-11-29.** A new row starts neutral; an error ("Enter a 5-digit postcode." /
+>   duplicate postcode / fee or minimum order above the server's cap — €100.00 fee, €1,000.00
+>   minimum) shows directly under the field once it's blurred invalid or Save is pressed
+>   (the cap errors show as soon as the amount is too high), with a red border and
+>   `aria-invalid`/`aria-describedby`. Save itself is never disabled — pressing it with errors
+>   present saves nothing, reveals every error, and focuses the first invalid field (or the
+>   "Add postcode" button when "Offer delivery" is on with zero postcodes, where the existing
+>   notice turns red).
 > - Why: [[delivery-zones-and-fees]].
 
 ### Dine-in: pay now, table attached
