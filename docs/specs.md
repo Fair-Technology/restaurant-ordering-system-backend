@@ -3384,6 +3384,18 @@ pattern as dish/combo photos ("Add logo"/"Replace logo",
 "Add photo"/"Replace photo") instead of the native "Choose file" control;
 the underlying upload, validation and crop flow is unchanged.
 
+**Admin Settings → Look UI, compact rows (2026-11-30, rs-admin):** Logo, Cover
+image, Accent colour and Menu languages in Settings → Look each render as one
+compact row (`CompactSettingsRow`: thumbnail or swatch, title and one short
+description on the left, controls on the right, wrapping under the title on
+phones) instead of separate header-banded `Section` cards. The logo now saves
+as soon as a file is chosen: the "Upload Logo" button is gone, the file input
+runs the existing upload-URL, blob PUT and set-logo flow on change, and shows
+the saved toast or the upload error. The longer cover advice (3:1, 1920 × 640
+px, only the middle part visible on phones, JPG/PNG/WebP, up to 10 MB) moved
+from the card description into the hint of the crop dialog; the card keeps a
+one-line description. "Not saved yet" badges and the leave-warning are unchanged.
+
 **How banner and logo are shown (Manish, 2026-10-10, decided live in the UI;
 merged to `dev` in storefront + admin, not yet pushed):**
 - **Banner shape — fixed, cropped at upload** (Manish, 2026-10-11; replaces the
