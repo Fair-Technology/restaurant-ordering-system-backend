@@ -865,8 +865,9 @@ language's button while that language's description is empty.
   menu language's name, e.g. "German description missing" in an English-original
   shop) when that language's description is empty, or, also in orange, "Incomplete"
   when the name or at least one category is still missing (independent of the
-  description, which never blocks this). A shop with one menu language is
-  always "Complete".
+  description, which never blocks this). A shop with one menu language has
+  no translation to miss, but can still show "Incomplete" when the name or a
+  category is missing.
 - *Food info* — "Complete" only when allergens **and** additives are each confirmed
   (something selected, or the "none" checkbox ticked); otherwise, in orange,
   "Confirm allergens".
