@@ -2710,6 +2710,15 @@ already set it.
   every `/shops/*` and `/legal/*` path (a rewrite, never a redirect), fetching the
   current HTML shell live — never a baked copy, whose asset hashes would go stale
   and leave diners an unstyled page.
+- **The shell is verified, not just fetched live** (2026-11-29, fixing a dev
+  incident where a deploy's stale CDN edge served an old shell naming an
+  already-removed asset hash): before a freshly-fetched shell is cached or served,
+  every `/assets/*` path it references is confirmed reachable; one that fails
+  verification is never served — fall back to the cached last-good shell only if
+  ITS assets still resolve too, else the existing asset-free fail-open page. A
+  tab already open before a deploy that later needs the lazily-loaded checkout
+  chunk gets one automatic reload if that chunk's hash has gone stale, instead of
+  crashing to a blank page.
 - **`noindex` is derived from the path alone**, on every `/shops/*` and
   `/legal/*` response, unconditionally and before any backend call — so a backend
   outage can never strip it, and the diner's order-page URL (which carries the
