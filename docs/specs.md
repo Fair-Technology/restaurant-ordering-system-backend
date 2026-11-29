@@ -608,6 +608,18 @@ into the button's single accessible description, so screen readers hear it once
 from assistive tech, so it is neither read separately nor duplicates the
 "Action pending — tap to undo" hint.
 
+**Fixed 2026-11-29 (Manish).** Admin Orders, frontend only, header of the order
+detail panel — no backend or API change. The order number and the close button now
+share one line at every width (the close button no longer drops to its own line on
+narrow screens). Under it, a labelled list shows Status, Type ("Art"), Ordered
+("Bestellt") and Accepted ("Angenommen"). Type is plain text for collection and a
+highlighted badge for delivery and table orders. Accepted is omitted when the order
+was never accepted (still waiting, rejected, timed out) and otherwise reads
+"Automatically" or "Manually". The pre-order due time, slot-capacity and
+outside-hours pills are unchanged and still shown below the list, followed by the
+auto-reject / ready countdown. It is one shared component, so this applies
+everywhere the panel is used: live, pre-orders, history and finished today.
+
 ### Today's finished orders
 
 An order leaves the live board the moment it is handed over
