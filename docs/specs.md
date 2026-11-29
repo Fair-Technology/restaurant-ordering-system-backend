@@ -271,6 +271,15 @@ it pre-selects dine-in and hides the question entirely, on the menu and at
 checkout alike. The normal shop link **never offers dine-in** — only a table QR
 can start a table order.
 
+A guest at a table can tap "Not at table n? Collect instead" to switch the order
+to collection. That does **not** forget the table: the session is kept (so it
+survives menu navigation and a reload), a quiet note says "Changed to
+collection. This order is no longer for table n." and a "Back to table n"
+button undoes the switch without rescanning. Undoing never extends the original
+2-hour scan lifetime. The note and the way back disappear on undo, on a placed
+order, when the 2-hour window elapses, or when a new table QR is scanned; if
+the restaurant turns dine-in off, both are hidden.
+
 Outside a table session no mode is chosen yet, so the menu shows every dish
 available in **any** of the restaurant's offered non-table modes (collection
 and/or delivery). A dish unavailable in every offered non-table mode is still
