@@ -6,7 +6,7 @@ import { findStaffAccountById } from '../../../infrastructure/cosmos/staff/Cosmo
 import { AuditActorType } from '../../../domain/audit/AuditEntry';
 import { AUDIT_AREAS, AuditArea, actionsForArea } from '../../../domain/audit/auditAreas';
 import { authorizeShopAction } from '../../_shared/shopAccess';
-import { resolveActorLabels, resolveStaffTargetNames } from '../../_shared/buildAuditEntry';
+import { resolveActorLabels, resolveStaffTargetNames, StaffLookupInfo } from '../../_shared/buildAuditEntry';
 import { GetAuditEntriesRequestDto, GetAuditEntriesResultDto } from './dtos';
 import { ApplicationResult } from '../../_shared/types';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
@@ -84,16 +84,18 @@ export async function executeGetAuditEntries(
       ]),
     ];
     const staffEntries = await Promise.all(
-      staffIds.map(async (id): Promise<[string, string | null]> => {
+      staffIds.map(async (id): Promise<[string, StaffLookupInfo]> => {
         const acc = await findStaffAccountById(request.shopId.trim(), id);
-        return [id, acc && !acc.isDeleted ? (acc.displayName ?? acc.username) : null];
+        if (!acc) return [id, null];
+        if (!acc.isDeleted) return [id, { name: acc.displayName ?? acc.username, deleted: false }];
+        return [id, acc.deletedName ? { name: acc.deletedName, deleted: true } : null];
       }),
     );
     const staff = new Map(staffEntries);
 
     const actorLabels = resolveActorLabels(entries, { owners, staff });
     const actors = Object.entries(resolveActorLabels(distinctActors, { owners, staff }))
-      .map(([key, label]) => ({ key, label }))
+      .map(([key, v]) => ({ key, label: v.label, deleted: v.deleted }))
       .sort((a, b) => a.label.localeCompare(b.label));
     // Staff use cases persist the staff id as entityName; show the name instead (read-time only).
     resolveStaffTargetNames(entries, staff);

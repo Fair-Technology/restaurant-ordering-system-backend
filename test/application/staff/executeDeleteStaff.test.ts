@@ -42,6 +42,7 @@ const staffAccount = {
   passwordHash: 'scrypt$16384$8$1$xxx$yyy',
   isActive: true,
   isDeleted: false,
+  deletedName: null,
   failedLoginCount: 0,
   lockedUntil: null,
   lastLoginAt: null,
@@ -67,10 +68,22 @@ describe('executeDeleteStaff', () => {
       expect.objectContaining({
         username: 'deleted.st-1',
         displayName: null,
+        deletedName: 'Kitchen',
         passwordHash: '',
         isActive: false,
         isDeleted: true,
       }),
+    );
+  });
+
+  it('keeps the username as deletedName when there is no displayName', async () => {
+    (authorizeShopAction as any).mockResolvedValue(ownerAccess);
+    (findStaffAccountById as any).mockResolvedValue({ ...staffAccount, displayName: null, username: 'kitchen' });
+
+    await executeDeleteStaff({ shopId: 'shop-1', staffId: 'st-1' }, {} as any);
+
+    expect(replaceStaffAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ username: 'deleted.st-1', displayName: null, deletedName: 'kitchen' }),
     );
   });
 

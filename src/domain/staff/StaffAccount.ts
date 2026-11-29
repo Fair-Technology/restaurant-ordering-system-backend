@@ -16,6 +16,10 @@ export interface StaffAccount {
 
   isActive: boolean;
   isDeleted: boolean; // soft delete: identity blanked, history kept
+  deletedName: string | null; // the one name the activity log showed at the moment of
+    // deletion (displayName, else username); set only by executeDeleteStaff, cleared only
+    // by a manual GDPR-erasure edit; null for an active account or for a login deleted
+    // before this field existed
 
   failedLoginCount: number;
   lockedUntil: string | null; // ISO; null when not locked

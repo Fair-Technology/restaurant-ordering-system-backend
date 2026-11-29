@@ -67,6 +67,7 @@ export async function executeCreateStaff(
       language: null,
       isActive: true,
       isDeleted: false,
+      deletedName: null,
       failedLoginCount: 0,
       lockedUntil: null,
       lastLoginAt: null,

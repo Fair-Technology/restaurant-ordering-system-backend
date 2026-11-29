@@ -18,6 +18,8 @@ export interface AuditEntry {
   entityType: string;
   entityId: string;
   entityName: string;
+  entityDeleted?: boolean; // read-time only: true when entityName is a deleted staff
+    // login's kept name (or the generic fallback) — set by resolveStaffTargetNames
 
   changes?: AuditChange[];
 }

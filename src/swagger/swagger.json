@@ -9239,6 +9239,9 @@
           "entityName": {
             "type": "string"
           },
+          "entityDeleted": {
+            "type": "boolean"
+          },
           "changes": {
             "type": "array",
             "items": {
@@ -15163,7 +15166,20 @@
           "actorLabels": {
             "type": "object",
             "additionalProperties": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "label",
+                "deleted"
+              ],
+              "additionalProperties": false
             }
           },
           "actors": {
@@ -15176,11 +15192,15 @@
                 },
                 "label": {
                   "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "key",
-                "label"
+                "label",
+                "deleted"
               ],
               "additionalProperties": false
             }

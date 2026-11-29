@@ -40,11 +40,13 @@ export async function executeDeleteStaff(
       return { ok: false, code: 'FORBIDDEN', error: CANNOT_MANAGE_ERROR, errorCode: 'STAFF_MANAGER_RESTRICTED' };
     }
 
+    const keptName = acc.displayName ?? acc.username;
     const now = new Date().toISOString();
     const saved = await replaceStaffAccount({
       ...acc,
       username: `deleted.${acc.id}`,
       displayName: null,
+      deletedName: keptName,
       passwordHash: '',
       isActive: false,
       isDeleted: true,
