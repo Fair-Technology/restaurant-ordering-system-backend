@@ -78,7 +78,7 @@ export async function executeUpdateProduct(
   }
   if (
     request.description !== undefined &&
-    (!isValidProductDescription(request.description) || request.description === '')
+    !isValidProductDescription(request.description)
   ) {
     return { ok: false, code: 'INVALID_INPUT', error: PRODUCT_DESCRIPTION_ERROR };
   }
