@@ -3362,6 +3362,59 @@ disabled after it was `complete`.
 plans, and the default plan — and joins them in memory. There is deliberately no
 per-shop query fan-out, to keep Cosmos serverless cost down.
 
+### Superadmin dashboard: layout and rules
+
+Decided 2026-11-30 (Manish, walkthrough, layout B). The Dashboard has no welcome
+heading and no plan or shop-total cards. It shows a "Needs your attention" list, a
+"Restaurants" box and, only when needed, a "Finish your setup" box. On desktop the
+attention list fills the wider left column and the other two stack in the right
+column. On mobile everything is one column in the order attention list,
+restaurants, setup.
+
+**Needs your attention.** Up to seven rows, always in this order. Each row shows a
+count, a fixed label, optional restaurant names, and a link:
+
+1. **Change request waiting** — non-deleted restaurants with a pending name or
+   address change (the address change wins if both are set). Names listed. Links to
+   the change requests page.
+2. **Content report open** — content reports with status `received` only. Links to
+   content reports.
+3. **Restaurants on Decline watch** — only restaurants with at least one rejection
+   flag. The rejection-watch endpoint returns every restaurant, so a restaurant
+   with no flags does not count. Links to the rejection watch page.
+4. **Close to order limit** — the `nearOrderLimit` list, each shown with its
+   accepted count against its limit. Links to the usage page of the first (most
+   urgent) restaurant.
+5. **Auto-paused after missed orders** — non-deleted restaurants whose orders were
+   auto-paused. Names listed. Links to the shops list.
+6. **Subscription payment failed** — the `paymentFailed` list, each shown with days
+   left (0 shows as "0 days left"). Links to the subscription page of the first
+   restaurant.
+7. **Online, card payments not working** — the `cardPaymentsNotReady` list. Names
+   listed. Links to the shops list.
+
+When a row names several restaurants, the first two are shown and the rest as
+"+N more".
+
+**Restaurants.** Three counts over non-deleted restaurants: Online (not paused by
+the owner and not taken offline by the platform), Offline (either of those), and
+New in the last 30 days. The box links to the shops list.
+
+**Finish your setup.** Lists only what is missing: no default cover image, no
+support email, or incomplete legal details (platform name, operator legal name,
+operator address or operator email empty). Each links to where it is fixed. The
+whole box is hidden when nothing is missing, and it is not shown while its data is
+still loading. A setup source that fails to load is simply not listed.
+
+**Edge cases for the attention list:**
+
+- A row with a count of zero is hidden.
+- When every row is zero, the list says "Nothing needs your attention".
+- While any source is still loading for the first time, the list shows a loading
+  placeholder, never a false zero and never the all-clear message.
+- A row whose source failed to load stays visible with its label and "Could not
+  load". The all-clear message is never shown while any source has failed.
+
 ### Branding
 
 **Logo, cover image and one accent colour, with an automatic contrast check**
