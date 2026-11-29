@@ -3373,6 +3373,26 @@ are unchanged):
   actions. Also out of scope: loyalty voucher settings and the dish/combo
   editors, which have their own behaviour.
 
+Unsaved changes (rs-superadmin, decided 2026-11-30; **frontend UX only — no
+backend or API change**, English only):
+
+- **Pages guarded:** Roles, Edit Plan, Plan Pricing (one guard across all
+  currency rows), Food & Tax Lists and Legal.
+- **Save and badge.** Save is disabled until the form differs from what was
+  loaded, and "Not saved yet" shows next to it while it does. Editing a value
+  back to the original counts as unchanged again.
+- **Leave warning.** While there are unsaved edits, reloading or closing the
+  tab shows the browser's own prompt, and leaving the page in-app (sidebar,
+  back button, any link) shows an in-page "Unsaved changes" dialog with Stay /
+  Discard changes.
+- **Confirm before save** (Roles, Edit Plan, Plan Pricing, Food & Tax Lists
+  only). Save opens a dialog that lists the changes in plain words and states
+  that it applies to every restaurant (or every restaurant on that plan,
+  currency or country). Confirm sends the request; Cancel sends nothing. Legal
+  has no confirm step.
+- **Failed save.** The edits are kept. In the confirm dialog the error shows
+  inside the dialog, which stays open to retry or cancel.
+
 Tax classes card. Shown in Payments and tax. It lists the shop's active tax
 classes with their rates from the country tax data. When the shop has no active
 tax classes, it shows an empty-state note naming the country, with no rates
