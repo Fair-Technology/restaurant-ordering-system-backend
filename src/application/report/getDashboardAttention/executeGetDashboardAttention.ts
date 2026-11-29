@@ -14,6 +14,7 @@ import {
 } from '../../../domain/subscription/entitlements';
 import { currentAcceptedCount, orderLimitStatus } from '../../../domain/usage/orderLimit';
 import { periodKeyFor } from '../../../domain/usage/usagePeriod';
+import { isShopOffline } from '../../../domain/shop/Shop';
 import type { Plan } from '../../../domain/plan/Plan';
 import type { ShopSubscription } from '../../../domain/subscription/ShopSubscription';
 import type { ShopUsage } from '../../../domain/usage/ShopUsage';
@@ -83,7 +84,7 @@ export async function executeGetDashboardAttention(httpRequest: HttpRequest): Pr
       }
 
       const onboarding = shop.stripe?.connectOnboardingStatus;
-      if (shop.isPaused === false && onboarding !== 'complete') {
+      if (!isShopOffline(shop) && onboarding !== 'complete') {
         cardPaymentsNotReady.push({ shopId: shop.id, name: shop.name, connectOnboardingStatus: onboarding ?? null });
       }
     }
