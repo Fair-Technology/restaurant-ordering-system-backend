@@ -2168,7 +2168,9 @@ manager work on the same restaurant in their own languages.
   the same first-sign-in-then-persisted rule above), overriding whatever the previous person on
   that device left active.
 - **Changing it**: either account can change its own language at any time from account settings;
-  the change is saved immediately.
+  the change is saved immediately. The account-settings window closes itself once the save succeeds.
+  If the save fails, the UI reverts to the previously stored language, an error is shown, and the
+  window stays open, so the displayed language and the saved language never disagree.
 
 API shape, implemented end to end:
 - **Owner** (`GET /users/me`, `PATCH /users/me/language`): `language?: 'de' | 'en'` (absent until
