@@ -3400,6 +3400,19 @@ house between businesses.
   consent box at checkout — never sent without it.") is always visible, whether
   loyalty is on or off.
   No change to any validation, limit, or API behaviour — layout and copy only.
+  **Switch takes effect immediately, revised 2026-11-29:** the on/off switch no longer waits
+  for Save. Like the dish and discount-code switches, a click calls `PUT /shops/{shopId}/loyalty`
+  straight away — with just `{ enabled: false }` to turn off, or `{ enabled: true, everyOrders,
+  rewardCents, validDays }` when turning on. The switch is bound to the server value, so a failed
+  request never moves it (the owner sees an error toast), and the status hint beside it can no
+  longer disagree with it. Turning on first checks the three fields in the browser (the same
+  2–20 orders / €1–€50 / 7–365 days ranges the server already enforces); an invalid value blocks
+  the switch and shows inline under that field instead of calling the server. Save now applies
+  only to the three rule values (it never sends `enabled`), and the Save button only appears
+  while loyalty is running, since the fields are hidden otherwise. The server's "counting
+  starts" rule (`since` set only on the off→on transition, never cleared when switched off, per
+  `mergeLoyaltyRule` in `src/domain/promotion/promotions.ts`) was reviewed and is unchanged —
+  this was a frontend-only fix.
 - **Loyalty as emailed single-use vouchers.** No balance, no account: the
   restaurant sets a rule ("every 5th order earns €5 off"), the platform counts
   accepted orders against the customer's email, and when they qualify it emails
