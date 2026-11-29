@@ -2472,7 +2472,15 @@ offer label. The map is read only where the shop's menu offers that language; a
 field the shop has not translated returns the original text, as above.
 
 Platform-owned lists (allergens, additives, tax classes) are translated
-centrally and appear correctly in every offered language.
+centrally; the storefront resolves their displayed names and headings by the
+diner's **page** language (not the shop's menu language) — so an English diner
+at a German-only shop sees English allergen/additive names around the German
+dish names, matching the rest of the English page. A list entry missing a
+translation for that language falls back to its other language, never blank
+(allergen information must never disappear). (fixed 2026-11-30 — previously
+these followed the shop's menu language like dish text, which broke for a
+single-language menu; see rs-backend buildCatalog.ts and rs-storefront
+menuLabels.ts/ProductModal.tsx/ComboModal.tsx)
 
 ### Page language is separate from menu language (built 2026-10-10)
 
@@ -2484,6 +2492,9 @@ language**. They are chosen with one picker but resolved separately:
   shop has. A German-only shop like Ma Pasta shows DE and EN.
 - **Page language** = the diner's choice if it's `de` or `en`, otherwise `en`.
   First visit: the browser language if `de`/`en`, otherwise `en`.
+- **Allergen and additive names follow the page language**, not the menu
+  language (fixed 2026-11-30), independent of which languages the shop's menu
+  offers.
 - **Menu language** = the diner's choice if the shop's menu has it, otherwise
   the shop's original language. So an English diner at a German-only shop sees
   an English page around German dish names. No "menu only in German" hint.

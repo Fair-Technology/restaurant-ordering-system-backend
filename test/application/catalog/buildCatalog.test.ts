@@ -93,7 +93,38 @@ describe('buildCatalog', () => {
     expect(result.language).toBe('de');
     expect(result.categories[0].name).toBe('Getränke');
     expect(result.categories[0].products[0].name).toBe('Apfelschorle');
-    expect(result.categories[0].products[0].additives[0].label).toBe('koffeinhaltig');
+    // Allergen/additive names follow the diner's PAGE language ('fr' -> 'en'), not the menu language (t_15456b4d).
+    expect(result.categories[0].products[0].additives[0].label).toBe('contains caffeine');
+  });
+
+  describe('platform list labels follow the page language', () => {
+    const deShop = { ...shop, menuLanguages: ['de'] as MenuLanguage[] };
+    const withAllergen: Product = { ...p1, allergenIds: ['milk'] };
+    const run = (lang: string | undefined, refs = DE_REFERENCE_LISTS) =>
+      buildCatalog({ shop: deShop, categories: [category], products: [withAllergen], refs, lang, now });
+
+    it('gives English names to an English diner at a German-only shop, menu text stays German', () => {
+      const result = run('en');
+      const product = result.categories[0].products[0];
+      expect(result.language).toBe('de');
+      expect(product.name).toBe('Apfelschorle');
+      expect(product.description).toBe('Hausgemacht');
+      expect(product.allergens).toEqual([{ id: 'milk', label: 'Milk (including lactose)' }]);
+      expect(product.additives).toEqual([{ id: 'caffeine', code: 11, label: 'contains caffeine' }]);
+    });
+
+    it('gives German names when no language was requested', () => {
+      const product = run(undefined).categories[0].products[0];
+      expect(product.allergens).toEqual([{ id: 'milk', label: 'Milch (einschließlich Laktose)' }]);
+      expect(product.additives[0].label).toBe('koffeinhaltig');
+    });
+
+    it('falls back to the other language, never an empty string', () => {
+      const refs = structuredClone(DE_REFERENCE_LISTS);
+      refs.allergens.find((a) => a.id === 'milk')!.labels.en = '';
+      const product = run('en', refs).categories[0].products[0];
+      expect(product.allergens).toEqual([{ id: 'milk', label: 'Milch (einschließlich Laktose)' }]);
+    });
   });
 
   it('hides undeclared dishes', () => {

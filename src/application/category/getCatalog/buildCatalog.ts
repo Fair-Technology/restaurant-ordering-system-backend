@@ -1,8 +1,8 @@
 import { Category, isCategoryLive } from '../../../domain/category/Category';
-import { menuLanguagesOf, localize, resolveMenuLanguage, TranslationMap } from '../../../domain/menu/menuLanguage';
+import { menuLanguagesOf, localize, resolveMenuLanguage, resolvePageLanguage, TranslationMap } from '../../../domain/menu/menuLanguage';
 import { isOnMenu, Product, ProductOption, ProductSchedule, sortByCategoryOrder, sortCategoryProducts } from '../../../domain/product/Product';
 import { DIETARY_TAGS, SPICE_LEVELS, SpiceLevel } from '../../../domain/product/dietary';
-import { MenuLanguage, ReferenceListsDoc } from '../../../domain/reference/ReferenceLists';
+import { LocalizedLabel, MenuLanguage, ReferenceListsDoc } from '../../../domain/reference/ReferenceLists';
 import { activeBasePriceCents } from '../../order/_shared/priceBasket';
 import { Shop } from '../../../domain/shop/Shop';
 import {
@@ -53,6 +53,12 @@ function scheduleHasEnded(schedule: ProductSchedule, timezone: string, now: Date
   return now.toLocaleDateString('en-CA', { timeZone: timezone }) > schedule.endDate;
 }
 
+/** A platform-list label in the wanted language; falls back to the other language, never an empty string. */
+function pickPlatformLabel(labels: LocalizedLabel, lang: MenuLanguage): string {
+  const other: MenuLanguage = lang === 'de' ? 'en' : 'de';
+  return labels[lang]?.trim() || labels[other]?.trim() || labels[lang] || labels[other] || '';
+}
+
 export function buildCatalog(input: {
   shop: Pick<Shop, 'timezone' | 'countryCode'> & { menuLanguages?: MenuLanguage[] };
   categories: Category[];
@@ -68,6 +74,8 @@ export function buildCatalog(input: {
   const languages = menuLanguagesOf(shop);
   const original = languages[0];
   const language = resolveMenuLanguage(lang, languages);
+  // Platform-owned allergen/additive names follow the diner's page language, not the shop's menu languages.
+  const pageLanguage = resolvePageLanguage(lang, original);
   const L = (o: string, tr?: TranslationMap) => localize(o, tr, language, original);
 
   const visible = products.filter((p) => isOnMenu(p) && isWithinSchedule(p.schedule ?? null, shop.timezone, serveTime));
@@ -93,12 +101,12 @@ export function buildCatalog(input: {
   const allergenLabel = (ids: string[] | null): CatalogLabelDto[] =>
     refs.allergens
       .filter((a) => (ids ?? []).includes(a.id))
-      .map((a) => ({ id: a.id, label: a.labels[language] }));
+      .map((a) => ({ id: a.id, label: pickPlatformLabel(a.labels, pageLanguage) }));
 
   const additiveLabel = (ids: string[] | null): CatalogAdditiveDto[] =>
     refs.additives
       .filter((a) => (ids ?? []).includes(a.id))
-      .map((a) => ({ id: a.id, code: a.code, label: a.labels[language] }));
+      .map((a) => ({ id: a.id, code: a.code, label: pickPlatformLabel(a.labels, pageLanguage) }));
 
   const tagLabel = (ids: string[] | undefined): CatalogLabelDto[] =>
     DIETARY_TAGS.filter((t) => (ids ?? []).includes(t.id)).map((t) => ({ id: t.id, label: t.labels[language] }));
