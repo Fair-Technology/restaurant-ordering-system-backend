@@ -93,6 +93,7 @@ export async function executeGetShop(
           ? { logoUrl: null, heroImageUrl: null, accentColor: null, ...shop.branding, ...defaultHero }
           : null,
       pendingNameChange: shop.pendingNameChange ?? null,
+      pendingAddressChange: shop.pendingAddressChange ?? null,
       stripe: shop.stripe
         ? {
             connectAccountId: shop.stripe.connectAccountId ?? null,

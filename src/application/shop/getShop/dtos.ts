@@ -59,6 +59,17 @@ export interface GetShopResultDto {
     requestedBy: string;
     requestedAt: string;
   } | null;
+  pendingAddressChange: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string;
+    requestedAt: string;
+  } | null;
   stripe: {
     connectAccountId: string | null;
     connectOnboardingStatus: 'not_started' | 'pending' | 'complete' | null;

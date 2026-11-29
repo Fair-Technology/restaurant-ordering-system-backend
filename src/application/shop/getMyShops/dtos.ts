@@ -48,6 +48,17 @@ export interface ShopSummaryDto {
     requestedBy: string;
     requestedAt: string;
   } | null;
+  pendingAddressChange: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string;
+    requestedAt: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }

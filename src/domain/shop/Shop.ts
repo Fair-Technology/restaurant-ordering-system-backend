@@ -136,6 +136,19 @@ export interface Shop {
     requestedAt: string; // ISO timestamp
   } | null;
 
+  // Pending address change request (set by owner, cleared on approve/reject)
+  pendingAddressChange?: {
+    requestedAddress: {
+      street: string;
+      city: string;
+      state?: string;
+      postcode: string;
+      country: string;
+    };
+    requestedBy: string; // userId
+    requestedAt: string; // ISO timestamp
+  } | null;
+
   // Stripe Connect (payments onboarding)
   stripe?: {
     connectAccountId?: string | null;

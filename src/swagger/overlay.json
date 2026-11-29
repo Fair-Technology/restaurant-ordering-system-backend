@@ -899,6 +899,27 @@
         "Shops"
       ]
     },
+    "DELETE /shops/{shopId}/address-change-request": {
+      "summary": "Cancel or reject a pending address change request",
+      "description": "Access: the owner who submitted the request, or a superadmin. Optional body { reason } (max 500 characters) is recorded in the audit log. Clears the pending request; the current address stays as it was.",
+      "tags": [
+        "Shops"
+      ]
+    },
+    "POST /shops/{shopId}/address-change-request": {
+      "summary": "Request a change to a locked shop address",
+      "description": "Access: owner (manage_shop). For a shop whose address is already locked (complete); an unlocked address is edited directly via PATCH /shops/{shopId} (409 SHOP_ADDRESS_NOT_LOCKED). One pending request per shop (409 SHOP_ADDRESS_CHANGE_PENDING). The country cannot change (400 SHOP_ADDRESS_COUNTRY_LOCKED). The current address stays live until a superadmin approves.",
+      "tags": [
+        "Shops"
+      ]
+    },
+    "POST /shops/{shopId}/address-change-request/approve": {
+      "summary": "Approve a pending address change request",
+      "description": "Access: superadmin only. Replaces the shop address with the requested one and clears the request. Issued invoices are not affected.",
+      "tags": [
+        "Shops"
+      ]
+    },
     "GET /shops/{shopId}/order-limit": {
       "description": "Access: the restaurant's owner or staff; platform operators (Platform.Owner, Platform.Support, Platform.ReadOnly) may also read. A read never writes.",
       "tags": [

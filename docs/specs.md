@@ -2997,6 +2997,32 @@ subdivisions (code or name, case/diacritic/spacing-insensitive); an old free-tex
 already stored is left alone until it is changed. `GET /shops/{shopId}` (and the shop
 lists) return `addressLocked: boolean` so the UIs can show the fields read-only.
 
+**Address change requests (t_e2f0a949).** Once the address is locked, an owner who needs to
+change it submits a request instead of contacting support; a superadmin approves it. This
+mirrors the shop name-change request.
+
+- `POST /shops/{shopId}/address-change-request` with `{ street, city, state?, postcode, country }`
+  (owner, `manage_shop`). The body is the complete new address. Refused with
+  `409 SHOP_ADDRESS_NOT_LOCKED` while the address is still editable (use `PATCH /shops/{shopId}`),
+  `409 SHOP_ADDRESS_CHANGE_PENDING` if one is already pending (one per shop), and
+  `400 SHOP_ADDRESS_COUNTRY_LOCKED` if `country` differs from the registered one (currency, tax
+  and the Stripe Connect account depend on it; resubmit the same country). Fields are trimmed, at
+  most 200 characters each; `state` is required and checked for countries that need one, exactly
+  as above.
+- The pending request is stored on the shop document as `pendingAddressChange`
+  (`{ requestedAddress, requestedBy, requestedAt }`); there is no new container. The current
+  address stays live until approval. `GET /shops/{shopId}` and the shop lists return
+  `pendingAddressChange` (or `null`) next to `pendingNameChange`.
+- `POST /shops/{shopId}/address-change-request/approve` (superadmin only) replaces the whole
+  address with the requested one and clears the request.
+- `DELETE /shops/{shopId}/address-change-request` with optional `{ reason }` (max 500
+  characters) rejects or cancels it: a superadmin, or the owner who submitted it.
+- Audited as `shop.addressChange.requested` / `.approved` / `.rejected` (the reject entry
+  carries the reason). No email or push notification is sent, as for name changes.
+- Not affected: the legal notice (Impressum) is edited separately and never reads
+  `shop.address`; issued invoices snapshot the seller from the Impressum at issuance and are
+  never rewritten.
+
 **Paused versus offline (Manish, 2026-10-12; built the same day).** Two separate states:
 
 - **Offline** — the shop isn't presented. Set by the owner (Settings → Shop status →

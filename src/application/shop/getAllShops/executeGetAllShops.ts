@@ -45,6 +45,7 @@ export async function executeGetAllShops(
       closures: shop.closures,
       branding: shop.branding ?? null,
       pendingNameChange: shop.pendingNameChange ?? null,
+      pendingAddressChange: shop.pendingAddressChange ?? null,
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     }));
