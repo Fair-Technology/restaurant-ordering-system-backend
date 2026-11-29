@@ -2,6 +2,7 @@ import { HttpRequest } from '@azure/functions';
 import { ContentReport, ContentReportStatus } from '../../../domain/contentReport/ContentReport';
 import { findContentReports } from '../../../infrastructure/cosmos/contentReport/CosmosContentReportRepository';
 import { requirePlatform } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { resolveContentReportDecisionLabels } from '../resolveContentReportDecisionLabels';
 import { ApplicationResult } from '../../_shared/types';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { ListContentReportsRequestDto } from './dtos';
@@ -29,6 +30,7 @@ export async function executeListContentReports(
 
   try {
     const { reports } = await findContentReports(status ? { status } : {}, page, pageSize);
+    await resolveContentReportDecisionLabels(reports);
     return { ok: true, data: reports };
   } catch (error) {
     logServiceFailure('listContentReports', error);

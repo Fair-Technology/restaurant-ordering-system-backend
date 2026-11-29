@@ -1,13 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({ verifySuperAdminToken: vi.fn(async () => 'admin-1') }));
+vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
+  requirePlatformPrincipal: vi.fn(async () => ({ kind: 'entra', userId: 'admin-1', name: 'Ada Admin', email: 'ada@example.com' })),
+}));
+vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
+  upsertPlatformOperator: vi.fn(async () => undefined),
+  findPlatformOperatorById: vi.fn(async () => ({ id: 'platform_operator_admin-1', operatorId: 'admin-1', name: 'Ada Admin', updatedAt: 'x' })),
+}));
 vi.mock('../../../src/infrastructure/cosmos/contentReport/CosmosContentReportRepository', () => ({
   findContentReportById: vi.fn(),
   replaceContentReport: vi.fn(async (r: any) => r),
 }));
 vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn() }));
+vi.mock('../../../src/application/_shared/logServiceFailure', () => ({ logServiceFailure: vi.fn() }));
 
-import { verifySuperAdminToken } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
+import { requirePlatformPrincipal } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
+import { upsertPlatformOperator } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { logServiceFailure } from '../../../src/application/_shared/logServiceFailure';
 import {
   findContentReportById,
   replaceContentReport,
@@ -30,7 +39,7 @@ const REPORT = {
 describe('executeDecideContentReport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (verifySuperAdminToken as any).mockResolvedValue('admin-1');
+    (requirePlatformPrincipal as any).mockResolvedValue({ kind: 'entra', userId: 'admin-1', name: 'Ada Admin', email: 'ada@example.com' });
     (findContentReportById as any).mockResolvedValue({ ...REPORT });
   });
 
@@ -41,8 +50,13 @@ describe('executeDecideContentReport', () => {
     const saved = (replaceContentReport as any).mock.calls[0][0];
     expect(saved.status).toBe('actioned');
     expect(saved.decision).toMatchObject({ decision: 'actioned', reason: 'clearly illegal', decidedBy: 'admin-1' });
+    // the persisted payload carries only the oid; the label is attached after the write
+    expect((replaceContentReport as any).mock.calls[0][0].decision.decidedBy).toBe('admin-1');
     expect(new Date(saved.decision.decidedAt).toISOString()).toBe(saved.decision.decidedAt);
     expect(r).toEqual({ ok: true, data: saved });
+    expect((r as any).data.decision.decidedByLabel).toBe('Ada Admin');
+    expect((r as any).data.decision.decidedByDeleted).toBe(false);
+    expect(upsertPlatformOperator).toHaveBeenCalledWith('admin-1', 'Ada Admin', 'ada@example.com');
     expect(logAudit).toHaveBeenCalledWith({
       shopId: 'shop-1',
       actorType: 'superadmin',
@@ -55,6 +69,20 @@ describe('executeDecideContentReport', () => {
     });
   });
 
+  it('caches the email as the name when the token has no display name', async () => {
+    (requirePlatformPrincipal as any).mockResolvedValueOnce({ kind: 'entra', userId: 'admin-1', email: 'ada@example.com' });
+    await executeDecideContentReport('rep-1', { decision: 'actioned', reason: 'x' }, {} as any);
+    expect(upsertPlatformOperator).toHaveBeenCalledWith('admin-1', 'ada@example.com', 'ada@example.com');
+  });
+
+  it('still records the decision when the operator cache write fails', async () => {
+    (upsertPlatformOperator as any).mockRejectedValueOnce(new Error('cosmos down'));
+    const r = await executeDecideContentReport('rep-1', { decision: 'actioned', reason: 'x' }, {} as any);
+    expect(r.ok).toBe(true);
+    expect(logServiceFailure).toHaveBeenCalledWith('decideContentReport.cacheOperator', expect.any(Error));
+    expect(logAudit).toHaveBeenCalled();
+  });
+
   it('refuses to rewrite an existing decision', async () => {
     (findContentReportById as any).mockResolvedValueOnce({ ...REPORT, status: 'dismissed' });
     const r = await executeDecideContentReport('rep-1', { decision: 'actioned', reason: 'x' }, {} as any);
@@ -64,7 +92,7 @@ describe('executeDecideContentReport', () => {
   });
 
   it('refuses anyone who is not a write-level platform operator', async () => {
-    (verifySuperAdminToken as any).mockResolvedValueOnce(null);
+    (requirePlatformPrincipal as any).mockResolvedValueOnce(null);
     const r = await executeDecideContentReport('rep-1', { decision: 'dismissed', reason: 'x' }, {} as any);
     expect(r).toMatchObject({ ok: false, code: 'FORBIDDEN' });
     expect(findContentReportById).not.toHaveBeenCalled();

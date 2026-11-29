@@ -7,7 +7,9 @@ import {
   findContentReportById,
   replaceContentReport,
 } from '../../../infrastructure/cosmos/contentReport/CosmosContentReportRepository';
-import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { requirePlatformPrincipal } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { upsertPlatformOperator } from '../../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { resolveContentReportDecisionLabels } from '../resolveContentReportDecisionLabels';
 import { logAudit } from '../../_shared/auditHelpers';
 import { ApplicationResult } from '../../_shared/types';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
@@ -41,10 +43,11 @@ export async function executeDecideContentReport(
   }
 
   try {
-    const actorId = await verifySuperAdminToken(httpRequest);
-    if (!actorId) {
+    const principal = await requirePlatformPrincipal(httpRequest, 'write');
+    if (!principal) {
       return { ok: false, code: 'FORBIDDEN', error: 'Superadmin access required' };
     }
+    const actorId = principal.userId;
 
     const report = await findContentReportById(reportId.trim());
     if (!report) return { ok: false, code: 'NOT_FOUND', error: 'Content report not found' };
@@ -64,6 +67,14 @@ export async function executeDecideContentReport(
       },
     });
 
+    // Cache the operator's display identity so the decider can be labelled at read time.
+    // Best-effort: a cache hiccup must never fail the decision itself.
+    try {
+      await upsertPlatformOperator(actorId, principal.name ?? principal.email ?? actorId, principal.email);
+    } catch (error) {
+      logServiceFailure('decideContentReport.cacheOperator', error);
+    }
+
     await logAudit({
       shopId: report.shopId,
       actorType: 'superadmin',
@@ -74,6 +85,8 @@ export async function executeDecideContentReport(
       entityName: report.shopName,
       changes: [{ field: 'status', from: 'received', to: body.decision }],
     });
+
+    await resolveContentReportDecisionLabels([updated]);
 
     return { ok: true, data: updated };
   } catch (error) {

@@ -2891,6 +2891,11 @@ and is the restaurant's own content. This section is only about what a
   `POST /platform/content-reports/{reportId}/decision`, which is audit-logged
   (`content_report.decided`). The suspend switch is the existing
   `POST /shops/{shopId}/superadmin-offline`.
+  The Decision column and detail dialog show the decider by name or email,
+  resolved at read time from a platform-operator cache keyed by Entra oid
+  (a small document in `system_config`, written when a decision is recorded) —
+  never persisted on the content report itself, which keeps only the oid — and
+  show "Deleted account" when the operator identity isn't cached or was erased.
 
 ### Cookies
 

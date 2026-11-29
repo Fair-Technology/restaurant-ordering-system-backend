@@ -9934,6 +9934,12 @@
           },
           "decidedAt": {
             "type": "string"
+          },
+          "decidedByLabel": {
+            "type": "string"
+          },
+          "decidedByDeleted": {
+            "type": "boolean"
           }
         },
         "required": [
