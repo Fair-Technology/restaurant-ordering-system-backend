@@ -2057,8 +2057,9 @@ claim source. Solve at tenant setup; copyshop lost a debugging session to it.
 
 **Owner** (everything, including billing), **Manager** (menu, prices, orders,
 staff, refunds, and **reports by default** via "View reports and takings",
-which Manish can untick in superadmin — not billing), **Staff** (see and accept
-orders, mark ready, turn dishes on/off, and **see full customer details on every
+which Manish can untick in superadmin — not billing), **Staff** (see orders and
+work the kitchen: accept, decline, mark ready, dispatch/hand over, complete, and
+switch busy mode; turn dishes on/off; and **see full customer details on every
 order** — name, email, phone, notes, billing and delivery address, on
 collection, dine-in and delivery orders alike, so staff can call or hand off
 correctly; still no prices, never reports, no refunds). This was decided
