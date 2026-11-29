@@ -13,6 +13,6 @@ export interface GetAuditEntriesResultDto {
   total: number;
   page: number;
   pageSize: number;
-  actorLabels: Record<string, string>;
-  actors: Array<{ key: string; label: string }>;
+  actorLabels: Record<string, { label: string; deleted: boolean }>;
+  actors: Array<{ key: string; label: string; deleted: boolean }>;
 }

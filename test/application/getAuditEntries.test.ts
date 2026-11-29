@@ -52,7 +52,7 @@ const filtersArg = () => vi.mocked(findAuditEntriesByShop).mock.calls[0][3];
 describe('executeGetAuditEntries filters', () => {
   it('no filters: unchanged result, no WHERE additions', async () => {
     const r = await call();
-    expect(r.ok && r.data).toMatchObject({ total: 1, page: 1, pageSize: 20, actorLabels: { 'owner:u1': 'Olive Owner' } });
+    expect(r.ok && r.data).toMatchObject({ total: 1, page: 1, pageSize: 20, actorLabels: { 'owner:u1': { label: 'Olive Owner', deleted: false } } });
     expect(filtersArg()).toEqual({ actions: undefined, actorType: undefined, actorId: undefined });
   });
 
@@ -95,11 +95,32 @@ describe('executeGetAuditEntries filters', () => {
     const r = await call({ actor: 'owner:u1' });
     expect(findDistinctAuditActors).toHaveBeenCalledWith('s1');
     expect(r.ok && r.data.actors).toEqual([
-      { key: 'owner:u1', label: 'Olive Owner' },
-      { key: 'superadmin:sa', label: 'Platform' },
-      { key: 'staff:st1', label: 'Sam' },
+      { key: 'owner:u1', label: 'Olive Owner', deleted: false },
+      { key: 'superadmin:sa', label: 'Platform', deleted: false },
+      { key: 'staff:st1', label: 'Sam', deleted: false },
     ]);
     // page only has the owner, yet the dropdown lists the others
     expect(r.ok && Object.keys(r.data.actorLabels)).toEqual(['owner:u1']);
+  });
+});
+
+describe('executeGetAuditEntries deleted staff names', () => {
+  const staffEntry = (extra: object = {}) =>
+    ({ ...entry, actorType: 'staff', actorId: 'st1', entityType: 'staff', entityId: 'st1', entityName: 'st1', ...extra }) as never;
+
+  it('shows the kept name, flagged deleted, for actor and target', async () => {
+    vi.mocked(findAuditEntriesByShop).mockResolvedValue({ entries: [staffEntry()], total: 1 });
+    vi.mocked(findStaffAccountById).mockResolvedValue({ displayName: null, username: 'deleted.st1', isDeleted: true, deletedName: 'Anna Müller' } as never);
+    const r = await call();
+    expect(r.ok && r.data.actorLabels['staff:st1']).toEqual({ label: 'Anna Müller', deleted: true });
+    expect(r.ok && r.data.entries[0]).toMatchObject({ entityName: 'Anna Müller', entityDeleted: true });
+  });
+
+  it('falls back to the generic label when deleted with no kept name', async () => {
+    vi.mocked(findAuditEntriesByShop).mockResolvedValue({ entries: [staffEntry()], total: 1 });
+    vi.mocked(findStaffAccountById).mockResolvedValue({ displayName: null, username: 'deleted.st1', isDeleted: true, deletedName: null } as never);
+    const r = await call();
+    expect(r.ok && r.data.actorLabels['staff:st1']).toEqual({ label: 'Deleted staff account', deleted: true });
+    expect(r.ok && r.data.entries[0]).toMatchObject({ entityName: 'Deleted staff account', entityDeleted: true });
   });
 });

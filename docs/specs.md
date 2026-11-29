@@ -2368,8 +2368,35 @@ operation has an authorizer or a stated reason for having none.
 **Append-only, permanent, no edit or delete path in any app.** Present in admin
 (the restaurant's own history) and superadmin (everything). Records who, what,
 which restaurant, when. **Entries hold identifiers and actions, never personal
-content** — "user a7f3 refunded order 1042", not names or addresses — so a GDPR
-erasure can blank the identity table while the trail stays intact and true.
+content** — "user a7f3 refunded order 1042", not names or addresses. The one
+exception a reader sees is a deleted staff login: Activity shows
+"<name> (deleted)" ("<name> (gelöscht)" in the German console) instead of the
+raw id, because losing the name made entries unreadable in practice ("Deleted
+staff account" told nobody who acted). The name itself is not in the entry — it
+lives on the soft-deleted `staff_accounts` document in a dedicated `deletedName`
+field, captured once at delete time (displayName, else username), and the
+admin/superadmin read path resolves it per request; the API returns a
+`deleted` flag beside the name so each console adds its own suffix. Deleting the
+row (shop wind-down, "Retention and erasure") erases it along with the rest of
+the account; nothing else ever reads or returns it (not the staff list, not any
+API besides audit).
+
+**An individual erasure request for a deleted staff login's kept name** (the
+person asks the restaurant, or the restaurant asks the platform, to stop showing
+their name even in the internal log): there is no self-service control for this
+— it is a manual step. An operator clears that one account's `deletedName` field
+to `null` (a single-document Cosmos patch; the audit entries and every other
+account field are untouched), after which Activity falls back to "Deleted staff
+account" for that login's history, exactly as it does for a login deleted before
+this feature existed. Record who asked and when outside the system (ticket or
+email thread) since the audit log cannot describe changes to itself.
+
+⚠️ **Open item for Manish:** the privacy notice and the Article 30 record of
+processing ("Processor duties and hosting duties, designed in") need a line
+covering this — the activity log now retains a staff member's name for as long as
+the entries about them are retained (the log is permanent, above), not just for
+the account's active lifetime. Neither document currently says that.
+
 The existing entry's TTL (self-deleting) and `actorEmail`/`actorName` fields
 are removed.
 
@@ -2750,7 +2777,9 @@ and is the restaurant's own content. This section is only about what a
     stops billing and "menu deleted" is not a half-truth. The shop's **staff
     logins are hard-deleted** (`staff_accounts`): usernames and password hashes
     are the last shop-scoped personal data, so they are **erased, not
-    anonymised**; deleting the row (not anonymising in place) is also what frees
+    anonymised** — and that includes the `deletedName` an earlier delete may have
+    kept for the activity log: hard-deleting the row erases it along with
+    everything else; deleting the row (not anonymising in place) is also what frees
     the `/username` unique key. **Commercial records are kept** — promotions,
     `shop_subscriptions` and `shop_usage` are not personal data and the
     wind-down does not touch them. `checkout_sessions` are left alone;
