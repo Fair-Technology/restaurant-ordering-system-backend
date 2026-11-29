@@ -3310,6 +3310,26 @@ back on, it does not take an already-offline shop offline. UI label and dialog c
 only; same `PATCH` toggling `offlineBySuperadmin`, no API or field change. Read-only
 users and deleted shops (Restore only) see the same menu items as before.
 
+**Shop Usage page — one compact card (rs-superadmin, decided 2026-11-30, walkthrough;
+frontend UX only — no backend or API change).** The per-shop Usage page
+(`ShopUsagePage.tsx`) was two tall cards: a counters card (accepted-orders count,
+warning-level %, last-reconciled timestamp, "Reconcile Now" button) and a separate
+declines card (2×4 stat grid plus flag badges). It is now one compact card:
+
+- Heading "Orders this month (<Month YYYY>)", the count (or count/limit), and a plain
+  status line: "Taking orders · N left before ordering pauses", "Ordering paused:
+  monthly limit reached", or "Taking orders · no limit" on unlimited plans.
+- A small grey "Counted just now" / "Counted <timestamp>" line, or an inline error if
+  the reconcile call failed (a failed reconcile never says "Counted just now"), beside
+  a small "Recount" link. Recount needs write access, the same gate as before;
+  read-only operators see no Recount control. The page still auto-reconciles once on
+  load.
+- Decline stats and flags are folded into the same card as one line plus badges. The
+  decline-spike badge states the rule with the real count, e.g. "3 declines in 7 days
+  while close to the limit", instead of the static "Decline spike near limit". The rule
+  is unchanged (`src/domain/usage/rejectionStats.ts`: 3+ restaurant declines in the
+  last 7 days while the usage warning level is 80% or higher); only the label changed.
+
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
 left nav (232 px on desktop; below `md` the nav becomes a horizontal scrolling
