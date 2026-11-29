@@ -21095,12 +21095,35 @@
           },
           "activeCount": {
             "type": "number"
+          },
+          "rolePermissions": {
+            "type": "object",
+            "properties": {
+              "manager": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShopPermission"
+                }
+              },
+              "staff": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShopPermission"
+                }
+              }
+            },
+            "required": [
+              "manager",
+              "staff"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "staff",
           "limit",
-          "activeCount"
+          "activeCount",
+          "rolePermissions"
         ],
         "additionalProperties": false
       },
