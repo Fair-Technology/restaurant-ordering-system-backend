@@ -3335,6 +3335,12 @@ house between businesses.
   optional first and last day, optional total uses, and uses per customer (default
   1). "Create code" and "Cancel" sit in a footer pinned to the bottom of the drawer.
   If the form has unsaved input, closing asks for confirmation before discarding.
+  **Duplicate code, revised 2026-11-29:** a `DISCOUNT_CODE_EXISTS` rejection (or any other
+  server refusal whose `field` is `code`) no longer shows as a corner toast. It renders inline
+  under the Code input instead — "This code already exists. Choose a different one." for the
+  exists case, red border, `aria-invalid`, `aria-describedby` on the message, and focus moved to
+  the input — and stays until the Code field is edited. Every other rejection on this panel (the
+  50-code limit, any non-field-specific error) still shows as a toast.
   **Loyalty vouchers card:** the on/off switch sits in the card header with a one-line
   status ("On, earns €X every N orders." / "Off."), and the fields are hidden while
   off. The consent note ("Vouchers are only emailed to diners who tick an unticked
