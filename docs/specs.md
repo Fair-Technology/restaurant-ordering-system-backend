@@ -1775,6 +1775,16 @@ existing `superadmin_override` mechanism).
 > database field for plan feature copy (`Plan` only carries `name`/`limits`/pricing/sortOrder).
 > A future prod update to this copy means shipping a new `rs-admin` deploy, same as any other
 > UI text — there is no separate manual data-fix step in superadmin.
+>
+> Decided 2026-11-29, joint walkthrough: plan cards are compact and show only the plan name, the
+> "Current Plan" mark, one short description line, the price, orders per month (shown prominently,
+> since it is the real per-plan difference) and the button. The static checklist no longer repeats
+> on every card: it is shown **once** below the cards under "Every plan includes:" /
+> "In jedem Tarif enthalten:", together with a staff-accounts line when every visible plan has
+> the same `STAFF_ACCOUNTS` limit. That line is derived from the live plan data each render
+> (`uniformLimitValue` in `rs-admin`), never hardcoded. If plans ever diverge on that limit (or one
+> lacks it), the shared block drops the line and each card shows its own staff-accounts limit
+> next to orders per month. `ORDERS_PER_MONTH` always stays on the card.
 
 ### Entitlements are data, never plan names
 
