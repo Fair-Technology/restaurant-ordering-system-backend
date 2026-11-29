@@ -3331,6 +3331,36 @@ classes with their rates from the country tax data. When the shop has no active
 tax classes, it shows an empty-state note naming the country, with no rates
 shown.
 
+### Superadmin dashboard: attention endpoint
+
+`GET /api/platform/dashboard/attention` — platform staff only (`requirePlatform`
+at read level, so ReadOnly operators may call it; anyone else gets `FORBIDDEN`).
+Read-only. It feeds the superadmin Dashboard with three cross-shop lists:
+
+- **`nearOrderLimit`** — restaurants at or above 80% of this month's accepted-order
+  limit (month in the shop's own timezone; active limit overrides count). Each row
+  carries `warningLevel` 80/90/95/100. Highest level first, then name. A shop on an
+  unlimited plan never appears (its level is always 0).
+- **`paymentFailed`** — restaurants whose subscription is `past_due`, with
+  `daysLeft` (0–7) and `graceEndsAt`. A shop stays listed after the grace period
+  has run out (`daysLeft` 0, `droppedForNonPayment` true), because status stays
+  `past_due` until a billing webhook changes it. Fewest days left first, then name.
+- **`cardPaymentsNotReady`** — restaurants that are switched on (`isPaused === false`)
+  but whose `stripe.connectOnboardingStatus` is not `complete` (`not_started`,
+  `pending`, or no Stripe data → `null`). Every online shop needs Stripe (§8), so
+  none are exempt; such a shop is live but cannot take orders. Sorted by name.
+
+Deleted restaurants are excluded from all three lists.
+
+**Known limitation.** `connectOnboardingStatus` is sticky: it is never downgraded
+once it reaches `complete` (see "Stripe onboarding status has three states"). So
+`cardPaymentsNotReady` cannot catch a Stripe account that becomes restricted or
+disabled after it was `complete`.
+
+**Cost.** The handler reads each container once — shops, subscriptions, usage,
+plans, and the default plan — and joins them in memory. There is deliberately no
+per-shop query fan-out, to keep Cosmos serverless cost down.
+
 ### Branding
 
 **Logo, cover image and one accent colour, with an automatic contrast check**

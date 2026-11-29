@@ -1120,6 +1120,13 @@
         "Staff"
       ]
     },
+    "GET /platform/dashboard/attention": {
+      "summary": "Cross-shop attention lists for the superadmin Dashboard (platform staff)",
+      "description": "Three lists: restaurants at 80% or more of their monthly accepted-order limit, restaurants with a failed subscription payment (past_due, including after the grace period), and online restaurants whose Stripe card payments are not set up. Deleted restaurants are excluded; unlimited plans never appear in nearOrderLimit.",
+      "tags": [
+        "Platform"
+      ]
+    },
     "GET /usage/rejection-watch": {
       "tags": [
         "Usage"

@@ -48,3 +48,8 @@ export async function findSubscriptionsNeedingTimers(nowIso: string): Promise<Sh
     throw error;
   }
 }
+
+export async function findAllSubscriptions(): Promise<ShopSubscription[]> {
+  const { resources } = await subscriptionContainer.items.query<ShopSubscription>({ query: 'SELECT * FROM c', parameters: [] }).fetchAll();
+  return resources || [];
+}

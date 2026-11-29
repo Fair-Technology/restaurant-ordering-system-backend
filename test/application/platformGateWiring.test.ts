@@ -11,9 +11,18 @@ vi.mock('../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
 }));
 vi.mock('../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
   findAllShopsIncludingDeleted: vi.fn(async () => []),
+  findAllShops: vi.fn(async () => []),
 }));
 vi.mock('../../src/infrastructure/cosmos/plan/CosmosPlanRepository', () => ({
   findPlanById: vi.fn(async () => ({ id: 'p' })),
+  findAllPlans: vi.fn(async () => []),
+  findDefaultPlan: vi.fn(async () => null),
+}));
+vi.mock('../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository', () => ({
+  findAllSubscriptions: vi.fn(async () => []),
+}));
+vi.mock('../../src/infrastructure/cosmos/usage/CosmosUsageRepository', () => ({
+  findAllUsage: vi.fn(async () => []),
 }));
 vi.mock('../../src/infrastructure/cosmos/plan/CosmosPlanPricingRepository', () => ({
   findPricingByPlan: vi.fn(async () => []),
@@ -26,6 +35,7 @@ vi.mock('../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository', (
 
 import { requirePlatform, verifySuperAdminToken } from '../../src/infrastructure/auth/superAdminAuthHelpers';
 import { executeGetAllShops } from '../../src/application/shop/getAllShops/executeGetAllShops';
+import { executeGetDashboardAttention } from '../../src/application/report/getDashboardAttention/executeGetDashboardAttention';
 import { executeGetPlan } from '../../src/application/plan/getPlan/executeGetPlan';
 import { executeUpdateSystemConfig } from '../../src/application/systemConfig/updateSystemConfig/executeUpdateSystemConfig';
 
@@ -40,6 +50,7 @@ describe('platform endpoints route through the shared gate', () => {
   it.each([
     ['getAllShops', () => executeGetAllShops({} as never, http)],
     ['getPlan', () => executeGetPlan('p', http)],
+    ['getDashboardAttention', () => executeGetDashboardAttention(http)],
   ])('%s is allowed for a platform operator', async (_name, call) => {
     vi.mocked(requirePlatform).mockResolvedValue('staff-1');
     const res = await call();
@@ -49,6 +60,7 @@ describe('platform endpoints route through the shared gate', () => {
   it.each([
     ['getAllShops', () => executeGetAllShops({} as never, http)],
     ['getPlan', () => executeGetPlan('p', http)],
+    ['getDashboardAttention', () => executeGetDashboardAttention(http)],
   ])('%s is refused when the gate returns no actor', async (_name, call) => {
     vi.mocked(requirePlatform).mockResolvedValue(null);
     const res = await call();
@@ -75,7 +87,8 @@ describe('platform endpoints route through the shared gate', () => {
     vi.mocked(requirePlatform).mockResolvedValue('ro-1');
     await executeGetAllShops({} as never, http);
     await executeGetPlan('p', http);
-    expect(vi.mocked(requirePlatform).mock.calls.map((c) => c[1])).toEqual(['read', 'read']);
+    await executeGetDashboardAttention(http);
+    expect(vi.mocked(requirePlatform).mock.calls.map((c) => c[1])).toEqual(['read', 'read', 'read']);
   });
 
   it('a write endpoint asks for write level and never accepts a read-level pass', async () => {

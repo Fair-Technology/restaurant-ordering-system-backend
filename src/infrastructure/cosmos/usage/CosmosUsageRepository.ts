@@ -73,3 +73,8 @@ export async function incrementAcceptedOrders(shopId: string, periodKey: string)
   }
   throw new Error('Failed to increment accepted orders after retries');
 }
+
+export async function findAllUsage(): Promise<ShopUsage[]> {
+  const { resources } = await usageContainer.items.query<ShopUsage>({ query: 'SELECT * FROM c', parameters: [] }).fetchAll();
+  return resources || [];
+}
