@@ -12,11 +12,12 @@ vi.mock('../../../src/infrastructure/cosmos/promotion/CosmosPromotionRepository'
   createPromotions: vi.fn(),
   replacePromotionsIfMatch: vi.fn(),
 }));
-vi.mock('../../../src/infrastructure/cosmos/order/CosmosOrderRepository', () => ({ listDiscountUseRows: vi.fn() }));
+vi.mock('../../../src/infrastructure/cosmos/order/CosmosOrderRepository', () => ({ listDiscountUseRows: vi.fn(), findDiscountUseRows: vi.fn() }));
 
 import { logAudit } from '../../../src/application/_shared/auditHelpers';
 import { authorizeShopAction } from '../../../src/application/_shared/shopAccess';
 import { executeCreateDiscountCode } from '../../../src/application/promotion/createDiscountCode/executeCreateDiscountCode';
+import { executeDeleteDiscountCode } from '../../../src/application/promotion/deleteDiscountCode/executeDeleteDiscountCode';
 import { executeGetPromotions } from '../../../src/application/promotion/getPromotions/executeGetPromotions';
 import { executeSetDiscountCodeActive } from '../../../src/application/promotion/setDiscountCodeActive/executeSetDiscountCodeActive';
 import { executeUpdateLoyalty } from '../../../src/application/promotion/updateLoyalty/executeUpdateLoyalty';
@@ -24,8 +25,9 @@ import {
   DISCOUNT_CODE_EXISTS_ERROR,
   DISCOUNT_CODE_LIMIT_ERROR,
   DISCOUNT_CODE_NOT_FOUND_ERROR,
+  DISCOUNT_CODE_USED_ERROR,
 } from '../../../src/domain/promotion/promotions';
-import { listDiscountUseRows } from '../../../src/infrastructure/cosmos/order/CosmosOrderRepository';
+import { findDiscountUseRows, listDiscountUseRows } from '../../../src/infrastructure/cosmos/order/CosmosOrderRepository';
 import {
   createPromotions,
   findPromotions,
@@ -50,6 +52,7 @@ describe('promotion endpoints', () => {
     (createPromotions as any).mockResolvedValue('ok');
     (replacePromotionsIfMatch as any).mockResolvedValue('ok');
     (listDiscountUseRows as any).mockResolvedValue([]);
+    (findDiscountUseRows as any).mockResolvedValue([]);
   });
 
   it('an owner creates a code', async () => {
@@ -175,6 +178,96 @@ describe('promotion endpoints', () => {
     expect(res.ok && res.data).toEqual({
       codes: [],
       loyalty: { enabled: false, everyOrders: 5, rewardCents: 500, validDays: 90, since: null },
+    });
+  });
+
+  describe('deleting a code', () => {
+    const del = () => executeDeleteDiscountCode({ shopId: 'shop-1', codeId: 'code-1', now }, http);
+    const refusedAsUsed = { ok: false, code: 'CONFLICT', errorCode: 'DISCOUNT_CODE_USED', error: DISCOUNT_CODE_USED_ERROR };
+
+    it('removes a code with no uses and audits it', async () => {
+      withDoc(PROMOTIONS);
+      (findPromotions as any).mockResolvedValue({ ...PROMOTIONS, codes: [] });
+      const res = await del();
+      expect(res.ok).toBe(true);
+      expect(findDiscountUseRows).toHaveBeenCalledWith('shop-1', 'WELCOME10');
+      expect(authorizeShopAction).toHaveBeenCalledWith(http, CARD_SHOP, 'manage_shop', {});
+      expect(replacePromotionsIfMatch).toHaveBeenCalledWith(expect.objectContaining({ codes: [] }), 'e1');
+      expect(logAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'promotion.code_delete',
+          entityType: 'shop',
+          entityId: 'shop-1',
+          changes: [{ field: 'code', from: 'WELCOME10', to: null }],
+        }),
+      );
+      if (res.ok) expect(res.data.codes).toEqual([]);
+    });
+
+    it('refuses a code that has been used and leaves the document alone', async () => {
+      withDoc(PROMOTIONS);
+      (findDiscountUseRows as any).mockResolvedValue([{ state: 'COMPLETED', acceptedAt: '2026-10-05T10:00:00Z', customerEmail: 'a@b.de' }]);
+      expect(await del()).toEqual(refusedAsUsed);
+      expect(replacePromotionsIfMatch).not.toHaveBeenCalled();
+      expect(createPromotions).not.toHaveBeenCalled();
+      expect(logAudit).not.toHaveBeenCalled();
+    });
+
+    it('refuses a code held by an unfinished order (placed, not yet accepted)', async () => {
+      withDoc(PROMOTIONS);
+      (findDiscountUseRows as any).mockResolvedValue([{ state: 'PLACED', acceptedAt: null, customerEmail: 'a@b.de' }]);
+      expect(await del()).toEqual(refusedAsUsed);
+      expect(replacePromotionsIfMatch).not.toHaveBeenCalled();
+    });
+
+    it('rejected and cancelled never-accepted orders do not block the delete', async () => {
+      withDoc(PROMOTIONS);
+      (findDiscountUseRows as any).mockResolvedValue([
+        { state: 'REJECTED', acceptedAt: null, customerEmail: 'a@b.de' },
+        { state: 'CANCELLED', customerEmail: 'c@d.de' },
+      ]);
+      expect((await del()).ok).toBe(true);
+      expect(replacePromotionsIfMatch).toHaveBeenCalledWith(expect.objectContaining({ codes: [] }), 'e1');
+    });
+
+    it('an unknown code id is not found', async () => {
+      withDoc(PROMOTIONS);
+      const res = await executeDeleteDiscountCode({ shopId: 'shop-1', codeId: 'nope', now }, http);
+      expect(res).toEqual({ ok: false, code: 'NOT_FOUND', error: DISCOUNT_CODE_NOT_FOUND_ERROR });
+      expect(findDiscountUseRows).not.toHaveBeenCalled();
+      expect(replacePromotionsIfMatch).not.toHaveBeenCalled();
+    });
+
+    it('a code deleted by someone else between the check and the write is not found', async () => {
+      (findPromotionsWithEtag as any)
+        .mockResolvedValueOnce({ doc: PROMOTIONS, etag: 'e1' })
+        .mockResolvedValueOnce({ doc: { ...PROMOTIONS, codes: [] }, etag: 'e2' });
+      expect(await del()).toEqual({ ok: false, code: 'NOT_FOUND', error: DISCOUNT_CODE_NOT_FOUND_ERROR });
+      expect(replacePromotionsIfMatch).not.toHaveBeenCalled();
+    });
+
+    it('only people who manage the shop', async () => {
+      const refusal = { ok: false, code: 'FORBIDDEN', error: 'Forbidden' };
+      (authorizeShopAction as any).mockResolvedValue(refusal);
+      expect(await del()).toEqual(refusal);
+      expect(findPromotionsWithEtag).not.toHaveBeenCalled();
+      expect(replacePromotionsIfMatch).not.toHaveBeenCalled();
+    });
+
+    it('frees a slot in the 50-code limit and the same code can be created again', async () => {
+      const fifty = Array.from({ length: 50 }, (_, i) => ({ ...PROMO_CODE, id: `c${i}`, code: `CODE${i}` }));
+      withDoc({ ...PROMOTIONS, codes: fifty });
+      const res = await executeDeleteDiscountCode({ shopId: 'shop-1', codeId: 'c7', now }, http);
+      expect(res.ok).toBe(true);
+      const written = (replacePromotionsIfMatch as any).mock.calls[0][0];
+      expect(written.codes).toHaveLength(49);
+      withDoc(written);
+      const again = await executeCreateDiscountCode(
+        { shopId: 'shop-1', body: { code: 'code7', kind: 'percent', percent: 10 }, now },
+        http,
+      );
+      expect(again.ok).toBe(true);
+      expect((replacePromotionsIfMatch as any).mock.calls[1][0].codes).toHaveLength(50);
     });
   });
 });

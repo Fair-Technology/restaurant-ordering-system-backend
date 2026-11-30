@@ -6,7 +6,7 @@ export type DiscountCodeKind = 'percent' | 'amount';
 
 export interface DiscountCode {
   id: string; // randomUUID()
-  code: string; // normalised (upper case), unique per restaurant, never reused
+  code: string; // normalised (upper case), unique per restaurant; a deleted code's string becomes available again
   kind: DiscountCodeKind;
   percent: number | null; // 1-100 when kind 'percent', else null
   amountCents: number | null; // 1-10000 when kind 'amount', else null
@@ -66,6 +66,7 @@ export const DISCOUNT_LIMIT_ERROR = 'totalLimit must be 1 to 100000 and perEmail
 export const DISCOUNT_CODE_EXISTS_ERROR = 'This code already exists for this restaurant';
 export const DISCOUNT_CODE_LIMIT_ERROR = 'A restaurant can have at most 50 codes';
 export const DISCOUNT_CODE_NOT_FOUND_ERROR = 'Discount code not found';
+export const DISCOUNT_CODE_USED_ERROR = 'A code that has already been used cannot be deleted.';
 export const DISCOUNT_ACTIVE_ERROR = 'active must be true or false';
 export const LOYALTY_RULE_ERROR = 'everyOrders must be 2 to 20, rewardCents 100 to 5000, validDays 7 to 365, enabled true or false';
 export const PROMOTIONS_CONFLICT_ERROR = 'The discounts were changed at the same time. Please try again.';

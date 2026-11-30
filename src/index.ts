@@ -100,6 +100,7 @@ import './functions/promotion/getPromotions/index';
 import './functions/promotion/createDiscountCode/index';
 import './functions/promotion/getLoyaltyVouchers/index';
 import './functions/promotion/setDiscountCodeActive/index';
+import './functions/promotion/deleteDiscountCode/index';
 import './functions/promotion/updateLoyalty/index';
 
 // Report endpoints
