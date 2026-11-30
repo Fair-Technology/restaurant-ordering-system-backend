@@ -2831,6 +2831,14 @@ its current slug.
     notice cannot be generated), or not agreed to at the current version.
   - No badge on complete/accepted entries, **Invoice details** (optional) or
     **Your data**.
+- **Desktop menu look (t_343dfc8f).** On desktop the Legal menu is one white
+  panel with a soft border and shadow, and a thin horizontal divider between its
+  three groups (on phone it stays a scrolling chip row). Each row shows only the
+  entry title, one line, with the selected row dark (ink background, white
+  text). The status text no longer sits under the title: it surfaces in the
+  section's own heading badge/body on the right, and stays on the nav row as a
+  screen-reader-only description (read after the title and any "Needs action"
+  badge).
 - The page shows **one section at a time** via a left-hand nav (persisted in
   the URL as `?section=`), each item carrying a live status line (e.g.
   "Accepted 12 Jan 2026, version 2", "2 fields missing", "IBAN set"). Invoice
