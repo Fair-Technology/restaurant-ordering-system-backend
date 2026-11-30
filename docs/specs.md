@@ -3783,6 +3783,37 @@ Reject buttons.
 - **No footer, no unsaved-changes warning, no URL.** Approve / Reject are immediate. Closing
   returns focus to the row that opened the panel; Tab stays inside while open, Escape closes.
 
+**Superadmin Cover images — a card opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) Clicking an image card
+(anywhere except a button), or pressing Enter while it is focused, opens that image in the same
+right-hand side panel component the Shops, Owners and Plans lists use. The panel has a single
+view (no section nav). This replaces the per-card Set as default, Rename (inline form) and Delete
+buttons, which are gone: the card is now a plain clickable preview (image, name, and the
+"Default" badge on the default image).
+
+- **Header:** a close (X) button and the image name as the title; no subtitle. The "Default"
+  pill sits at the right when the image is the platform default.
+- **Body:** the image preview (same aspect ratio and object-cover treatment as the card, full
+  width of the panel), a **Name** field (same maximum length and 1-character-minimum rule as
+  before), and **Set as default** — a button on any other image, or the text "This is the
+  platform default." on the default one.
+- **Footer:** **Delete** on the left (same confirmation, and still disabled with the "set another
+  image as the default before deleting this one" tooltip on the default image; the panel closes
+  after a successful delete). On the right, the save status with **Discard** and **Save
+  changes**, for the rename only. Failures (a rename, set-default or the 409 on delete) show the
+  same messages as before, inside the panel, which stays open. **Read-only operators**
+  (`Platform.ReadOnly`) get the preview and a disabled Name field, with no footer and no Set as
+  default or Delete.
+- **Unsaved changes:** a name edited but not saved warns on close (X, Escape, backdrop) and on
+  leaving the page: "You have unsaved changes to this image. Leave without saving?" Set as
+  default and Delete are immediate and are not drafts.
+- **No URL:** the open image is plain page state, not in the address. Closing returns focus to
+  the card that opened the panel; Tab stays inside while open.
+- **The upload flow is unchanged.** "Add an image" (name, file picker, the crop dialog) stays
+  above the grid, because uploading is not an edit of an existing image. A newly uploaded image
+  just appears as a new card; it is not opened automatically (same as Plans after create). The
+  "N / 50 images" count stays in the page header.
+
 **Shop Usage page — one compact card (rs-superadmin, decided 2026-11-30, walkthrough;
 frontend UX only — no backend or API change).** *Amended 2026-11-30 (t_73393cd5): this is
 now the **Usage section of the Shops side panel** (`ShopUsageSection.tsx`), not a standalone
