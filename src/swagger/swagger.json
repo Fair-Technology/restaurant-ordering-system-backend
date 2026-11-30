@@ -14540,6 +14540,12 @@
               },
               "requestedAt": {
                 "type": "string"
+              },
+              "requestedByLabel": {
+                "type": "string"
+              },
+              "requestedByDeleted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -14586,6 +14592,12 @@
               },
               "requestedAt": {
                 "type": "string"
+              },
+              "requestedByLabel": {
+                "type": "string"
+              },
+              "requestedByDeleted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -21879,6 +21891,12 @@
               },
               "requestedAt": {
                 "type": "string"
+              },
+              "requestedByLabel": {
+                "type": "string"
+              },
+              "requestedByDeleted": {
+                "type": "boolean"
               }
             },
             "required": [
