@@ -61,6 +61,14 @@ describe('remove shop logo', () => {
     if (r.ok) expect(r.data.branding?.logoUrl).toBeNull();
   });
 
+  it('leaves logoIncludesName exactly as stored', async () => {
+    vi.mocked(findShopById).mockResolvedValue(makeShop({ logoUrl, heroImageUrl: heroUrl, accentColor: null, logoIncludesName: true }));
+    await executeRemoveShopLogo({ shopId: 'shop-1' } as any, httpRequest);
+    expect(updateShop).toHaveBeenCalledWith(
+      expect.objectContaining({ branding: expect.objectContaining({ logoUrl: null, logoIncludesName: true }) }),
+    );
+  });
+
   it('keeps other branding fields such as showHero', async () => {
     vi.mocked(findShopById).mockResolvedValue(makeShop({ logoUrl, heroImageUrl: heroUrl, accentColor: null, showHero: false }));
     await executeRemoveShopLogo({ shopId: 'shop-1' }, httpRequest);

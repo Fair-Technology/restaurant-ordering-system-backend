@@ -55,6 +55,18 @@ describe('executeGetPublicShops', () => {
     });
   });
 
+  it('exposes logoIncludesName: stored true → true, absent → false, no branding → false', async () => {
+    const shop = (id: string, branding: any): any => ({ ...full, id, slug: id, name: id, branding });
+    mockDefault.mockResolvedValue(LIB);
+    mockFind.mockResolvedValue([
+      shop('a', { logoUrl: 'https://x/l.png', heroImageUrl: null, accentColor: null, logoIncludesName: true }),
+      shop('b', { logoUrl: 'https://x/l.png', heroImageUrl: null, accentColor: null }),
+      shop('c', undefined),
+    ]);
+    const res: any = await executeGetPublicShops();
+    expect(res.data.shops.map((s: any) => s.branding.logoIncludesName)).toEqual([true, false, false]);
+  });
+
   it('returns only public fields', async () => {
     mockFind.mockResolvedValue([full]);
     const res: any = await executeGetPublicShops();
@@ -65,7 +77,7 @@ describe('executeGetPublicShops', () => {
         slug: 'alte-muehle',
         name: 'Alte Mühle',
         address: { city: 'Berlin', postcode: '10115' },
-        branding: { logoUrl: 'https://x/l.png', heroImageUrl: null, accentColor: '#112233', showHero: true, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null },
+        branding: { logoUrl: 'https://x/l.png', heroImageUrl: null, accentColor: '#112233', showHero: true, logoIncludesName: false, defaultHeroImageUrl: null, defaultHeroCardImageUrl: null },
         openingHours: LUNCH_HOURS,
         closures: [],
         timezone: 'Europe/Berlin',

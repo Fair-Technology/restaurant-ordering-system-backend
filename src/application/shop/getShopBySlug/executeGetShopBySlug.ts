@@ -57,7 +57,7 @@ export async function executeGetShopBySlug(
     // No stored branding but a default applies: still hand the storefront an object to carry it.
     const branding =
       shop.branding || defaultHero.defaultHeroImageUrl
-        ? { logoUrl: null, heroImageUrl: null, accentColor: null, ...shop.branding, ...defaultHero }
+        ? { logoUrl: null, heroImageUrl: null, accentColor: null, logoIncludesName: false, ...shop.branding, ...defaultHero }
         : null;
     const modes = orderableModesFor(shop);
     const shopDto: GetShopBySlugResultDto = {

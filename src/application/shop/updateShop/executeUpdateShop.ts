@@ -127,6 +127,9 @@ function validateBranding(branding: unknown): string | null {
   if (b.showHero !== undefined && typeof b.showHero !== 'boolean') {
     return 'branding.showHero must be a boolean';
   }
+  if (b.logoIncludesName !== undefined && typeof b.logoIncludesName !== 'boolean') {
+    return 'branding.logoIncludesName must be a boolean';
+  }
   const accentError = validateAccentColor(b.accentColor);
   if (accentError) return accentError;
   return null;
@@ -358,6 +361,9 @@ export async function executeUpdateShop(
     const heroBefore = shop.branding?.showHero !== false;
     const heroAfter = updatedShop.branding?.showHero !== false;
     if (heroBefore !== heroAfter) changes.push({ field: 'branding.showHero', from: heroBefore, to: heroAfter });
+    const logoNameBefore = shop.branding?.logoIncludesName === true;
+    const logoNameAfter = updatedShop.branding?.logoIncludesName === true;
+    if (logoNameBefore !== logoNameAfter) changes.push({ field: 'branding.logoIncludesName', from: logoNameBefore, to: logoNameAfter });
     // The owner's online/offline switch sends only isPaused; give it its own key so the Activity feed can tell it from a settings save.
     const PAUSE_FIELDS = ['ordersPaused', 'ordersPausedUntil', 'ordersPausedMessage'];
     const action = changes.some((c) => c.field === 'isPaused')

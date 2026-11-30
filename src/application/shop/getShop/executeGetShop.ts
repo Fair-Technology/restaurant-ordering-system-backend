@@ -90,7 +90,7 @@ export async function executeGetShop(
       menuLanguages: menuLanguagesOf(shop),
       branding:
         shop.branding || defaultHero.defaultHeroImageUrl
-          ? { logoUrl: null, heroImageUrl: null, accentColor: null, ...shop.branding, ...defaultHero }
+          ? { logoUrl: null, heroImageUrl: null, accentColor: null, logoIncludesName: false, ...shop.branding, ...defaultHero }
           : null,
       pendingNameChange: shop.pendingNameChange ?? null,
       pendingAddressChange: shop.pendingAddressChange ?? null,

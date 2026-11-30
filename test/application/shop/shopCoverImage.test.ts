@@ -113,7 +113,7 @@ describe('shop cover image', () => {
     vi.mocked(findShopById).mockResolvedValue(makeShop({ branding: null }));
     const r = await executeSetShopCoverImage(setReq, httpRequest);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.data.branding).toEqual({ logoUrl: null, heroImageUrl: newUrl, accentColor: null });
+    if (r.ok) expect(r.data.branding).toEqual({ logoUrl: null, heroImageUrl: newUrl, accentColor: null, logoIncludesName: false });
   });
 
   it('set cover: deletes the previous cover file after saving', async () => {

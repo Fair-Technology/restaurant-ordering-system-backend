@@ -6,6 +6,7 @@ export interface PublicShopBrandingDto extends DefaultHeroFields {
   heroImageUrl: string | null;
   accentColor: string | null;
   showHero: boolean; // stored absent → true
+  logoIncludesName: boolean; // stored absent → false
 }
 
 export interface PublicShopSummaryDto {
