@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({ verifySuperAdminToken: vi.fn(async () => 'admin-1') }));
+vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
+  verifySuperAdminToken: vi.fn(async () => 'admin-1'),
+  requirePlatformPrincipal: vi.fn(async () => ({ userId: 'admin-1', name: undefined, email: undefined })),
+}));
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', () => ({
   getPlatformTerms: vi.fn(),
   savePlatformTerms: vi.fn(async (d: any) => d),
@@ -19,12 +22,13 @@ vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
 }));
 vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
   findPlatformOperatorById: vi.fn(async () => null),
+  upsertPlatformOperator: vi.fn(async () => undefined),
 }));
 vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn(), diffFields: vi.fn(() => []) }));
 
-import { verifySuperAdminToken } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
+import { verifySuperAdminToken, requirePlatformPrincipal } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
 import { getPlatformTerms, savePlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
-import { findPlatformOperatorById } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { findPlatformOperatorById, upsertPlatformOperator } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import { authorizeShopAction } from '../../../src/application/_shared/shopAccess';
 import { findShopById, updateShop } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { logAudit } from '../../../src/application/_shared/auditHelpers';
@@ -42,6 +46,7 @@ const empty = () => structuredClone(DEFAULT_PLATFORM_TERMS);
 beforeEach(() => {
   vi.clearAllMocks();
   (verifySuperAdminToken as any).mockResolvedValue('admin-1');
+  (requirePlatformPrincipal as any).mockResolvedValue({ userId: 'admin-1', name: undefined, email: undefined });
   (getPlatformTerms as any).mockImplementation(async () => empty());
   (savePlatformTerms as any).mockImplementation(async (d: any) => d);
   (findPlatformOperatorById as any).mockImplementation(async () => null);
@@ -150,9 +155,44 @@ describe('executeSavePlatformTermsDraft', () => {
 
 describe('executePublishPlatformTerms', () => {
   it('refuses non-superadmins', async () => {
-    (verifySuperAdminToken as any).mockResolvedValueOnce(null);
+    (requirePlatformPrincipal as any).mockResolvedValueOnce(null);
     expect(await executePublishPlatformTerms({}, {} as any)).toMatchObject({ ok: false, code: 'FORBIDDEN' });
     expect(savePlatformTerms).not.toHaveBeenCalled();
+  });
+
+  it('does not cache anything when the caller is not a superadmin', async () => {
+    (requirePlatformPrincipal as any).mockResolvedValueOnce(null);
+    await executePublishPlatformTerms({}, {} as any);
+    expect(upsertPlatformOperator).not.toHaveBeenCalled();
+  });
+
+  it("caches the publisher's display identity (name ?? email ?? id) after a successful publish", async () => {
+    (getPlatformTerms as any).mockResolvedValueOnce({ ...empty(), draft: { de: LONG_DE, en: '' } });
+    (requirePlatformPrincipal as any).mockResolvedValueOnce({ userId: 'admin-1', name: 'Ada Admin', email: 'ada@x.io' });
+    const r: any = await executePublishPlatformTerms({}, {} as any);
+    expect(r.ok).toBe(true);
+    expect(upsertPlatformOperator).toHaveBeenCalledWith('admin-1', 'Ada Admin', 'ada@x.io');
+  });
+
+  it('falls back to email, then to the id, when the principal has no name', async () => {
+    (getPlatformTerms as any).mockResolvedValueOnce({ ...empty(), draft: { de: LONG_DE, en: '' } });
+    (requirePlatformPrincipal as any).mockResolvedValueOnce({ userId: 'admin-1', name: undefined, email: 'ada@x.io' });
+    await executePublishPlatformTerms({}, {} as any);
+    expect(upsertPlatformOperator).toHaveBeenLastCalledWith('admin-1', 'ada@x.io', 'ada@x.io');
+
+    (getPlatformTerms as any).mockResolvedValueOnce({ ...empty(), draft: { de: LONG_DE, en: '' } });
+    (requirePlatformPrincipal as any).mockResolvedValueOnce({ userId: 'admin-1', name: undefined, email: undefined });
+    await executePublishPlatformTerms({}, {} as any);
+    expect(upsertPlatformOperator).toHaveBeenLastCalledWith('admin-1', 'admin-1', undefined);
+  });
+
+  it('a failed operator-cache upsert does not fail the publish', async () => {
+    (getPlatformTerms as any).mockResolvedValueOnce({ ...empty(), draft: { de: LONG_DE, en: '' } });
+    (upsertPlatformOperator as any).mockRejectedValueOnce(new Error('boom'));
+    const r: any = await executePublishPlatformTerms({}, {} as any);
+    expect(r.ok).toBe(true);
+    const saved = (savePlatformTerms as any).mock.calls[0][0];
+    expect(saved.current.text.de).toBe(LONG_DE);
   });
 
   it('refuses when the German draft is under 50 characters, even with a long English one', async () => {

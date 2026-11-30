@@ -2793,6 +2793,15 @@ its current slug.
   (trimmed); English may stay empty. Both are superadmin-only and audited
   (`platform_terms.draft_save`, `platform_terms.publish`); `GET /api/platform/terms`
   returns draft, current and full history to the superadmin.
+  Publishing (and the content-report decision flow) both cache the acting
+  platform operator's display identity (name ?? email ?? id) in the same
+  `system_config` operator cache keyed by Entra oid, so `GET /api/platform/terms`
+  can resolve `publishedByLabel` for the current version and every entry in
+  `history` at read time — never persisted on the version itself. A
+  publish/decision whose cache write fails still succeeds; the label just falls
+  back to "Platform operator" until any future publish or decision by that same
+  operator populates the cache. Saving a draft does not cache the operator:
+  nothing resolves a label for `updatedBy` today.
   **Until something is first published, nothing changes for any restaurant**
   (`current` is `null`; the go-live criterion counts as met). *Storage:* one more
   singleton document, id `platform_terms`, in the **existing** `system_config`

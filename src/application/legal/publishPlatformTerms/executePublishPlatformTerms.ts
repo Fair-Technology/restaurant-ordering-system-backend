@@ -9,7 +9,8 @@ import {
   PlatformTermsVersion,
   PLATFORM_TERMS_MIN_CHARS,
 } from '../../../domain/legal/platformTerms';
-import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { requirePlatformPrincipal } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { upsertPlatformOperator } from '../../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import { logAudit } from '../../_shared/auditHelpers';
 import { ApplicationResult } from '../../_shared/types';
 import { PlatformTermsAdminDto } from '../dtos';
@@ -21,10 +22,11 @@ export async function executePublishPlatformTerms(
   httpRequest: HttpRequest,
 ): Promise<ApplicationResult<PlatformTermsAdminDto>> {
   try {
-    const adminId = await verifySuperAdminToken(httpRequest);
-    if (!adminId) {
+    const principal = await requirePlatformPrincipal(httpRequest, 'write');
+    if (!principal) {
       return { ok: false, code: 'FORBIDDEN', error: 'Superadmin access required' };
     }
+    const adminId = principal.userId;
 
     const baseline = await getPlatformTerms();
     if (!canPublishPlatformTerms(baseline.draft)) {
@@ -43,6 +45,14 @@ export async function executePublishPlatformTerms(
     };
     const doc: PlatformTerms = { ...baseline, current: version, history: [...baseline.history, version] };
     await savePlatformTerms(doc);
+
+    // Cache the operator's display identity so the publisher can be labelled
+    // at read time. Best-effort: a cache hiccup must never fail the publish.
+    try {
+      await upsertPlatformOperator(adminId, principal.name ?? principal.email ?? adminId, principal.email);
+    } catch (error) {
+      logServiceFailure('publishPlatformTerms.cacheOperator', error);
+    }
 
     await logAudit({
       shopId: 'platform',
