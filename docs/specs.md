@@ -91,6 +91,10 @@ app deploys. A test that needs the real backend running, or that exercises two
 apps together, lives in `rs-e2e`. Never split one test's assertions across two
 repos.
 
+`rs-e2e` covers the storefront header's compact and hamburger-menu states
+(`tests/customer/header-compact-and-menu.spec.mjs`) and the admin
+logo-includes-name toggle (`tests/admin/logo-includes-name.spec.mjs`).
+
 ---
 
 ## 2. Money and tax
