@@ -3996,6 +3996,14 @@ merged to `dev` in storefront + admin, not yet pushed):**
       shorter on phones (centre 3:1 crop, shorter than the old centre 2:1), so the round logo badge
       overlapping its bottom edge covers a noticeably larger fraction of the visible banner height.
       Accepted, not a bug; the badge was deliberately NOT changed (out of scope, separate owner decision).
+    - Logo badge resized on phones (Manish, 2026-11-30, option B of three shown in a walkthrough
+      preview; frontend-engineer, screenshot-verified): below 768px the round logo badge is now
+      52px (was 88px) with a 3px white ring (was 4px) and overlaps the banner by about 12px (was
+      56px); shop name, address and open-status pill still follow below it as before. 768px and
+      wider: unchanged (88px→112px badge via `md:h-28 md:w-28`, 4px ring, 42px overlap). Applies
+      equally to an uploaded logo and to initials, and to the loading-placeholder badge in
+      `SkeletonShopHead`. When the banner is switched off there is no overlap at any width (logo
+      can't collide with the header). The small logo in the top nav bar is unchanged (out of scope).
 - **Dish photos — same approach, 4:3** (same date and status): stored exactly
   **1200 × 900**, min source 800 × 600, cropped in the same crop window with a centre-square
   "Phone list" area; backend refuses others (`PRODUCT_IMAGE_WRONG_SIZE`). The dish popup
