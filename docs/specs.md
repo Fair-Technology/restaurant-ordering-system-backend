@@ -3739,6 +3739,50 @@ still just collapses the form and does not open the new plan's panel.
   returns focus to the row that opened the panel; while open, Tab stays inside the panel and
   Escape closes it (but not while a save confirmation is open).
 
+**Superadmin Content reports — the detail dialog becomes a side panel (rs-superadmin,
+decided 2026-11-30; frontend only — no backend or API change).** (Manish, 2026-11-30.)
+Clicking a report row, or pressing Enter / Space on a focused row, no longer opens a centered
+dialog: it opens the same right-hand side panel component the Shops, Owners and Plans lists
+use. The panel has a single view (no section nav). The content, wording and behaviour are
+those of the old dialog.
+
+- **Header:** a close (X) button, the shop name as the title, the shop slug as the subtitle,
+  and the report's status badge at the right.
+- **Body:** the report details (category, received, reporter, email, content link), the
+  reporter's report text, the decision area (the "Record the platform's decision" form while
+  undecided, else the recorded decision), and the Storefront card with the take-offline /
+  bring-back-online switch. Messages ("Decision recorded.", the 409 "already decided"
+  refresh, the offline confirmation) are unchanged. **Read-only operators**
+  (`Platform.ReadOnly`) see everything but no Record decision or storefront switch.
+- **No footer, no bottom Close button.** "Record decision" stays an inline button in the body
+  because it is a one-shot submit, not a draft; the header X closes the panel.
+- **No unsaved-changes warning** and no URL: the open report is plain page state, not in the
+  address. Closing returns focus to the row that opened the panel; while open, Tab stays inside
+  the panel and Escape closes it.
+
+**Superadmin Change requests — a row opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) See also "Superadmin:
+Change requests page". Clicking a row in either table (or pressing Enter / Space on it)
+opens a side panel for that shop's pending request(s). This replaces the per-row Approve and
+Reject buttons.
+
+- **Sections are per shop.** A **Name** section exists only if the shop has a pending name
+  change, an **Address** section only if it has a pending address change. A shop with both
+  shows both as tabs (status line "Pending"); a shop with one shows a single view with no
+  tabs. The panel opens on the section of the row that was clicked.
+- **Header:** a close (X) button and the shop's current name as the title; no subtitle.
+- **Name:** current name, requested name, requested slug, "Requested By" (the person's name,
+  or "Deleted account"; never the raw user ID) and "Requested At", with **Approve** and
+  **Reject**. **Address:** current and requested address, requested by / at, **Approve** and
+  **Reject**. These send the same four requests as before and show the same failure messages
+  ("Failed to approve name change" etc., or the API's message) inside the panel, which stays
+  open on failure. Both buttons are disabled while a decision is in flight.
+- **Close on success:** after a successful approve or reject the panel closes itself (the
+  request has left the list). **Read-only operators** (`Platform.ReadOnly`) see the details
+  with no Approve / Reject.
+- **No footer, no unsaved-changes warning, no URL.** Approve / Reject are immediate. Closing
+  returns focus to the row that opened the panel; Tab stays inside while open, Escape closes.
+
 **Shop Usage page — one compact card (rs-superadmin, decided 2026-11-30, walkthrough;
 frontend UX only — no backend or API change).** *Amended 2026-11-30 (t_73393cd5): this is
 now the **Usage section of the Shops side panel** (`ShopUsageSection.tsx`), not a standalone
@@ -3977,6 +4021,12 @@ line instead of a table or empty-state box: "No name changes waiting." or "No
 address changes waiting." When both are empty, the sub-headings are dropped and
 the page shows one line under the heading: "No requests waiting." A failed load
 shows the error message only.
+
+*Amended 2026-11-30: the rows are the control. Clicking a row opens a side panel with the
+request's details and its Approve / Reject buttons (see "Superadmin Change requests — a row
+opens a side panel"); the tables no longer carry inline buttons or inline error banners. The
+heading, the "N pending requests" count, and the empty-state wording above are unchanged.
+Frontend only; no backend or API change.*
 
 ### Branding
 
