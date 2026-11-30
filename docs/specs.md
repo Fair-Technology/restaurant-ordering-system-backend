@@ -2780,10 +2780,18 @@ its current slug.
 
 **As built in t_f66b62b5 (admin Legal page redesign):**
 
-- The admin Legal page shows a **go-live summary** at the top: "N of 5 required
-  items complete" (DPA, Impressum, Terms, Withdrawal policy, Privacy notice),
-  with the missing ones linking straight to their section. All complete shows
-  "Ready to go live".
+- The admin Legal page shows **no top-of-page summary card**. Instead, every
+  side-menu entry that needs an owner action carries a small round red "!"
+  badge right after its title, with an accessible name ("Needs action" /
+  "Handlung erforderlich"), so it does not rely on colour alone. Rules:
+  - **DPA**: never accepted, or a newer version needs accepting.
+  - **Platform terms**: something is published and it is not accepted at the
+    current version. Nothing published → no badge.
+  - **Impressum / Terms / Withdrawal policy**: incomplete.
+  - **Privacy notice**: impressum or platform identity incomplete (so the
+    notice cannot be generated), or not agreed to at the current version.
+  - No badge on complete/accepted entries, **Invoice details** (optional) or
+    **Your data**.
 - The page shows **one section at a time** via a left-hand nav (persisted in
   the URL as `?section=`), each item carrying a live status line (e.g.
   "Accepted 12 Jan 2026, version 2", "2 fields missing", "IBAN set"). Invoice
