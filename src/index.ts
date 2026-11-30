@@ -65,6 +65,7 @@ import './functions/order/stripeWebhook/index';
 import './functions/order/stripeConnectWebhook/index';
 import './functions/order/getOrderByPaymentIntent/index';
 import './functions/order/getOrdersByShop/index';
+import './functions/order/searchOrdersByShop/index';
 import './functions/order/realtimeNegotiate/index';
 import './functions/order/pushPublicKey/index';
 import './functions/order/pushSubscribe/index';

@@ -724,6 +724,45 @@ Declined, cancelled and timed-out orders are now included in the Finished-today
 section above (fixed 2026-11-28, 3WW-659) — they are no longer reachable only
 through the day-range picker.
 
+### Search all orders (no match in the current view)
+
+The order search on the Orders screen only looks at what the current view holds
+— the live board or list, the phone layout, pre-orders, Finished-today, or a
+dated range. When it finds nothing anywhere in that view, the screen shows one
+message (not one per column) with a button to search **all** of the shop's
+orders. Clicking it calls `GET /shops/{shopId}/orders/search?q=…`, which ignores
+any date range. Results are listed 20 per page, newest first, with a "load more"
+for the next page; each row shows the order number, the date and the status, and
+opening one shows the normal history detail panel for that order (loaded by id
+from the existing order-detail endpoint). Only the order number, the customer
+name and the customer phone are searched — never table labels, email addresses
+or dish names — and a search needs at least 3 characters. A customer who has
+been erased (GDPR) is no longer found by name or phone, because those fields
+are blanked on the order.
+
+The trade-off is cost: orders are partitioned by `/id` and there is no
+secondary index (and no new container), so the endpoint reads every order the
+shop has ever placed and matches app-side. RU cost grows with the shop's total
+order count, unlike the date-windowed list. For that reason the frontend offers
+the button only after an empty search, never as an always-visible link. Out of
+scope: an always-visible search-all link, search by email or dish, and any
+other date filters.
+**Backend contract (t_77606979).** `GET /api/shops/{shopId}/orders/search`
+(operationId `searchOrdersByShop`); same access as `GET /shops/{shopId}/orders`
+(`view_orders`, platform read allowed; 404 for an unknown shop, 403 for a caller
+outside the shop). Query: `q` (required, trimmed, at least 3 characters, else
+400 `INVALID_INPUT` "q must be at least 3 characters"), `page` (default 1,
+integer ≥ 1), `pageSize` (default 20, integer 1–100). Response:
+`{ query, total, page, pageSize, orders: [{ id, orderRef, createdAt, state,
+displayState }] }`, sorted by `createdAt` descending; no match is
+`total: 0, orders: []`, not an error. A row matches if any of three rules
+holds: (1) order number — the stored `orderRef` and `q` are each stripped of
+every character outside `[A-Za-z0-9]` and upper-cased, then compared for exact
+equality (`abc123`, `ABC-123`, `#ABC123` all find `ABC-123`); (2) customer name
+— case-insensitive substring of the trimmed `q`; (3) customer phone — attempted
+only when the digits of `q` number at least 3, then a substring match of those
+digits in the stored phone's digits.
+
 ### Auto-accept: one switch per restaurant, on by default
 
 **A simple on/off switch, on for every restaurant unless the owner turns it
