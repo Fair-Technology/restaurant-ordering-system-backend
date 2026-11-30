@@ -13,7 +13,7 @@ vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.f
 import { authorizeShopAction } from '../../../src/application/_shared/shopAccess';
 import { logAudit } from '../../../src/application/_shared/auditHelpers';
 import { executeSetBusyMode } from '../../../src/application/order/intake/executeSetBusyMode';
-import { BUSY_MODE_BODY_ERROR } from '../../../src/domain/order/orderErrors';
+import { BUSY_MINUTES_ERROR, BUSY_MODE_BODY_ERROR } from '../../../src/domain/order/orderErrors';
 import { findShopById, patchShopFields } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { CARD_SHOP } from '../../fixtures/orders';
 
@@ -77,6 +77,44 @@ describe('executeSetBusyMode', () => {
     const res = await executeSetBusyMode({ shopId: 'shop-1', on: 'yes' }, http, { now });
     expect(res).toEqual({ ok: false, code: 'INVALID_INPUT', error: BUSY_MODE_BODY_ERROR });
     expect(findShopById).not.toHaveBeenCalled();
+  });
+
+  it('a typed delay is this busy period only', async () => {
+    const res = await executeSetBusyMode({ shopId: 'shop-1', on: true, minutes: 45 }, http, { now });
+    expect(patchShopFields).toHaveBeenCalledWith('shop-1', {
+      busyMode: { extraMinutes: 45, serviceDate: '2026-10-05', startedAt: '2026-10-05T10:05:00.000Z' },
+      updatedAt: '2026-10-05T10:05:00.000Z',
+    });
+    expect(res.ok && res.data.extraMinutes).toBe(45);
+    expect(logAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ changes: [{ field: 'busyMinutes', from: 0, to: 45 }] }),
+    );
+  });
+
+  it('a typed delay replaces the Settings default, never adds to it', async () => {
+    (findShopById as any).mockResolvedValue({ ...CARD_SHOP, orderSettings: { busyExtraMinutes: 35 } });
+    const res = await executeSetBusyMode({ shopId: 'shop-1', on: true, minutes: 20 }, http, { now });
+    expect(res.ok && res.data.extraMinutes).toBe(20);
+    expect((patchShopFields as any).mock.calls[0][1].busyMode.extraMinutes).toBe(20);
+  });
+
+  it.each([4, 121, 0, 20.5, 'abc', null, NaN])('refuses a typed delay of %s', async (minutes) => {
+    const res = await executeSetBusyMode({ shopId: 'shop-1', on: true, minutes: minutes as any }, http, { now });
+    expect(res).toEqual({
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: BUSY_MINUTES_ERROR,
+      errorCode: 'BUSY_MINUTES_INVALID',
+      field: 'minutes',
+    });
+    expect(patchShopFields).not.toHaveBeenCalled();
+  });
+
+  it('ignores minutes when switching off', async () => {
+    (findShopById as any).mockResolvedValue({ ...CARD_SHOP, busyMode: BUSY_ON });
+    const res = await executeSetBusyMode({ shopId: 'shop-1', on: false, minutes: 999 }, http, { now });
+    expect(patchShopFields).toHaveBeenCalledWith('shop-1', { busyMode: null, updatedAt: '2026-10-05T10:05:00.000Z' });
+    expect(res.ok).toBe(true);
   });
 
   it("uses the board's permission and refuses others", async () => {

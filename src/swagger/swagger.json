@@ -3290,6 +3290,7 @@
     },
     "/shops/{shopId}/busy-mode": {
       "put": {
+        "description": "Switches busy mode on or off. When switching on, the optional `minutes` (whole number, 5-120) is this busy period's kitchen delay and replaces any earlier value; omitted, the Settings default (`busyExtraMinutes`) is used. The Settings default is never changed. `minutes` is ignored when switching off.",
         "operationId": "setBusyMode",
         "tags": [
           "Shops"
@@ -3313,8 +3314,16 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "on": {}
-                }
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "minutes": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "on"
+                ]
               }
             }
           }
@@ -17992,6 +18001,25 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "SetBusyModeRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "minutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shopId",
+          "on"
         ],
         "additionalProperties": false
       },

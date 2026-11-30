@@ -895,7 +895,8 @@
     "PUT /shops/{shopId}/busy-mode": {
       "tags": [
         "Shops"
-      ]
+      ],
+      "description": "Switches busy mode on or off. When switching on, the optional `minutes` (whole number, 5-120) is this busy period's kitchen delay and replaces any earlier value; omitted, the Settings default (`busyExtraMinutes`) is used. The Settings default is never changed. `minutes` is ignored when switching off."
     },
     "POST /shops/{shopId}/customer-erasure": {
       "tags": [

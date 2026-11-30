@@ -542,6 +542,18 @@ for that time would be priced with. Omitting it behaves exactly as before.
 >   ends at 00:00 and carries straight on into the next day has no last-orders
 >   cut-off at midnight.
 > - Capacity caps per slot were built later, in slice 8c-2 (see above).
+> - **Confirmation with a typed kitchen delay (Manish, 2026-11-30):** switching busy
+>   mode ON now asks staff to confirm first — "Switch busy mode on?", a Kitchen
+>   delay field prefilled with the Settings default, and a live line showing the
+>   promised times this will give each way of ordering the shop offers. The typed
+>   number is this busy period's delay only: it replaces any earlier value and
+>   never changes the Settings default. The button then reads "Busy · +<N> min".
+>   Switching OFF stays a single press, no confirmation. Changing the delay while
+>   already busy is off-then-on with the new number. Still ends at 04:00
+>   restaurant time. Old clients that send no number keep using the Settings
+>   default. `PUT /shops/{shopId}/busy-mode` accepts an optional `minutes` (same
+>   5-120 range as Settings' busyExtraMinutes, validated server-side). The dialog
+>   itself is admin-UI work (rs-admin), tracked separately.
 
 ---
 
@@ -822,7 +834,7 @@ An order waiting for staff (auto-accept off) that nobody touches:
 
 A **per-restaurant default per fulfilment mode** (20 / 45 / 20 min for
 collection / delivery / table unless the owner changes it; 5–120 min, set in
-Settings → "Kitchen timing" since 8a), plus busy mode, plus staff adjustment at
+Settings → "Kitchen timing" since 8a), plus busy mode (its delay defaults to the Settings value but may be typed per busy period), plus staff adjustment at
 Accept. Per-item preparation times are
 captured on each dish but **do not yet drive the estimate** — that waits until
 there is real data to check them against.

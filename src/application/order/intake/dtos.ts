@@ -21,6 +21,12 @@ export interface OrderQueueDto {
   ordersPause: OrdersPauseFields; // the pause as in force now, so the board notices an automatic pause
 }
 
+export interface SetBusyModeRequestDto {
+  shopId: string;
+  on: boolean;
+  minutes?: number; // this busy period's delay (5-120). Omitted = the Settings default (old clients). Ignored when on is false.
+}
+
 export interface AcceptOrderBody {
   prepMinutes?: number; // absent → effectivePrepMinutes(shop, order.fulfilmentMode, now)
 }
