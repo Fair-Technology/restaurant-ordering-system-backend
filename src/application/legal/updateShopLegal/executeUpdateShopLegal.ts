@@ -1,6 +1,7 @@
 import { HttpRequest } from '@azure/functions';
 import { findShopById, updateShop } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { ImpressumFieldKey, StoredImpressum, validateImpressumInput } from '../../../domain/legal/impressum';
 import {
   LEGAL_TEXT_MAX_CHARS,
@@ -122,10 +123,10 @@ export async function executeUpdateShopLegal(
       changes.push({ field: kind, from: old?.revision ?? null, to: next?.revision ?? null });
     }
 
-    const identity = await getPlatformLegalIdentity();
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
     const isOwner = access.actor.actorType === 'owner';
     if (changes.length === 0 && legal.impressum === current.impressum) {
-      return { ok: true, data: toShopLegalSettingsDto(shop, identity, isOwner) };
+      return { ok: true, data: toShopLegalSettingsDto(shop, identity, platformTerms, isOwner) };
     }
 
     const saved = await updateShop({ ...shop, legal, updatedAt: nowIso });
@@ -139,7 +140,7 @@ export async function executeUpdateShopLegal(
       changes,
     });
 
-    return { ok: true, data: toShopLegalSettingsDto(saved, identity, isOwner) };
+    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, isOwner) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

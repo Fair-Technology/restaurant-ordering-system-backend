@@ -8,6 +8,10 @@ vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
   findShopById: vi.fn(),
   updateShop: vi.fn(async (s: any) => s),
 }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', async () => {
+  const { DEFAULT_PLATFORM_TERMS } = await import('../../../src/domain/legal/platformTerms');
+  return { getPlatformTerms: vi.fn(async () => structuredClone(DEFAULT_PLATFORM_TERMS)), savePlatformTerms: vi.fn() };
+});
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', async () => {
   const { COMPLETE_IDENTITY } = await import('../../fixtures/legal');
   return { getPlatformLegalIdentity: vi.fn(async () => COMPLETE_IDENTITY) };

@@ -1,6 +1,7 @@
 import { HttpRequest } from '@azure/functions';
 import { findShopById, updateShop } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { CURRENT_DPA, DPA_CHANGED_ERROR } from '../../../domain/legal/platformDocuments';
 import { DpaAcceptance } from '../../../domain/shop/Shop';
 import { logAudit } from '../../_shared/auditHelpers';
@@ -58,7 +59,8 @@ export async function executeAcceptDpa(
       changes: [{ field: 'dpaVersion', from: shop.dpaAcceptance?.version ?? null, to: input.version }],
     });
 
-    return { ok: true, data: toShopLegalSettingsDto(saved, await getPlatformLegalIdentity(), true) };
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, true) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

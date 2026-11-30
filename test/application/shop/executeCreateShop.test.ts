@@ -29,12 +29,18 @@ vi.mock('../../../src/infrastructure/cosmos/plan/CosmosPlanRepository', () => ({
 vi.mock('../../../src/infrastructure/cosmos/optionGroup/CosmosShopOptionGroupRepository', () => ({
   createShopOptionGroup: vi.fn(async (g: any) => g),
 }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', async () => {
+  const { DEFAULT_PLATFORM_TERMS } = await import('../../../src/domain/legal/platformTerms');
+  return { getPlatformTerms: vi.fn(async () => structuredClone(DEFAULT_PLATFORM_TERMS)) };
+});
 vi.mock('../../../src/application/_shared/logServiceFailure', () => ({ logServiceFailure: vi.fn() }));
 
 import { createShopOptionGroup } from '../../../src/infrastructure/cosmos/optionGroup/CosmosShopOptionGroupRepository';
 import { logServiceFailure } from '../../../src/application/_shared/logServiceFailure';
 import { createShop as createShopInRepo, isSlugReservedByAnother } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { CURRENT_DPA } from '../../../src/domain/legal/platformDocuments';
+import { getPlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
+import { PUBLISHED_TERMS, PUBLISHED_VERSION } from '../../fixtures/legal';
 import { executeCreateShop } from '../../../src/application/shop/createShop/executeCreateShop';
 
 function baseRequest(overrides: any = {}) {
@@ -281,5 +287,56 @@ describe('executeCreateShop default option-group seeding', () => {
     const result = await executeCreateShop(baseRequest(), {} as any);
     expect(result.ok).toBe(true);
     expect(logServiceFailure).toHaveBeenCalledWith('seedDefaultOptionGroups', expect.any(Error));
+  });
+});
+
+describe('executeCreateShop platform terms acceptance', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (createShopInRepo as any).mockImplementation(async (s: any) => s);
+  });
+
+  it('records acceptance when the current version is sent', async () => {
+    (getPlatformTerms as any).mockResolvedValueOnce(PUBLISHED_TERMS);
+
+    const result = await executeCreateShop(baseRequest({ acceptPlatformTermsVersion: PUBLISHED_VERSION.version }), {} as any);
+
+    expect(result.ok).toBe(true);
+    const created = (createShopInRepo as any).mock.calls[0][0];
+    expect(created.platformTermsAcceptance).toMatchObject({
+      version: PUBLISHED_VERSION.version,
+      acceptedByUserId: 'user-1',
+      shopNameAtAcceptance: 'Pizzeria Napoli',
+    });
+    expect(created.platformTermsAcceptanceHistory).toEqual([created.platformTermsAcceptance]);
+  });
+
+  it('rejects a stale version', async () => {
+    (getPlatformTerms as any).mockResolvedValueOnce(PUBLISHED_TERMS);
+
+    const result = await executeCreateShop(baseRequest({ acceptPlatformTermsVersion: 'stale' }), {} as any);
+
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: 'The platform terms and conditions have changed — reload and accept the current version',
+      errorCode: 'SHOP_PLATFORM_TERMS_VERSION_CHANGED',
+    });
+    expect(createShopInRepo).not.toHaveBeenCalled();
+  });
+
+  it('rejects any version while nothing is published', async () => {
+    const result = await executeCreateShop(baseRequest({ acceptPlatformTermsVersion: 'anything' }), {} as any);
+
+    expect(result).toMatchObject({ ok: false, errorCode: 'SHOP_PLATFORM_TERMS_VERSION_CHANGED' });
+    expect(createShopInRepo).not.toHaveBeenCalled();
+  });
+
+  it('leaves acceptance empty when no version is sent (and does not read the terms)', async () => {
+    await executeCreateShop(baseRequest(), {} as any);
+
+    expect(createShopInRepo).toHaveBeenCalledWith(
+      expect.objectContaining({ platformTermsAcceptance: null, platformTermsAcceptanceHistory: [] }),
+    );
   });
 });

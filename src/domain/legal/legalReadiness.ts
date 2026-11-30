@@ -2,10 +2,11 @@ import { Shop } from '../shop/Shop';
 import { isImpressumComplete } from './impressum';
 import { isLegalTextPublished, legalOf } from './legalTexts';
 import { CURRENT_DPA } from './platformDocuments';
+import { isPlatformTermsPublished, PlatformTerms } from './platformTerms';
 import { PRIVACY_TEMPLATE_VERSION } from './privacyNotice';
 import { isPlatformIdentityComplete, PlatformLegalIdentity } from './PlatformLegalIdentity';
 
-export type LegalCriterionKey = 'dpa_accepted' | 'impressum' | 'terms' | 'withdrawal' | 'privacy_notice';
+export type LegalCriterionKey = 'dpa_accepted' | 'impressum' | 'terms' | 'withdrawal' | 'privacy_notice' | 'platform_terms_accepted';
 
 export const LEGAL_CRITERION_DESCRIPTIONS: Record<LegalCriterionKey, string> = {
   dpa_accepted: 'Data processing agreement accepted (current version)',
@@ -13,6 +14,7 @@ export const LEGAL_CRITERION_DESCRIPTIONS: Record<LegalCriterionKey, string> = {
   terms: 'Terms and conditions are published',
   withdrawal: 'Withdrawal policy is published',
   privacy_notice: 'Privacy notice is generated and agreed by the owner (current wording version)',
+  platform_terms_accepted: 'Platform terms and conditions accepted (current version)',
 };
 
 export const LEGAL_GO_LIVE_ERRORS: Record<LegalCriterionKey, string> = {
@@ -21,11 +23,13 @@ export const LEGAL_GO_LIVE_ERRORS: Record<LegalCriterionKey, string> = {
   terms: 'Publish your terms and conditions before going live',
   withdrawal: 'Publish your withdrawal policy before going live',
   privacy_notice: 'Read and agree to the privacy notice before going live',
+  platform_terms_accepted: 'Accept the platform terms and conditions before going live',
 };
 
 export function legalCriteria(
   shop: Shop,
   identity: PlatformLegalIdentity,
+  platformTerms: PlatformTerms,
 ): Array<{ key: LegalCriterionKey; met: boolean; description: string }> {
   const legal = legalOf(shop);
   const impressumComplete = isImpressumComplete(legal.impressum);
@@ -38,6 +42,9 @@ export function legalCriteria(
       impressumComplete &&
       isPlatformIdentityComplete(identity) &&
       shop.privacyNoticeAcceptance?.version === PRIVACY_TEMPLATE_VERSION,
+    platform_terms_accepted:
+      !isPlatformTermsPublished(platformTerms) ||
+      shop.platformTermsAcceptance?.version === platformTerms.current?.version,
   };
   return (Object.keys(LEGAL_CRITERION_DESCRIPTIONS) as LegalCriterionKey[]).map((key) => ({
     key,

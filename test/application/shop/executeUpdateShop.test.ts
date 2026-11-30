@@ -14,6 +14,10 @@ vi.mock('../../../src/infrastructure/cosmos/product/CosmosProductRepository', ()
 vi.mock('../../../src/infrastructure/cosmos/category/CosmosCategoryRepository', () => ({
   findCategoriesByShopId: vi.fn(async () => []),
 }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', async () => {
+  const { DEFAULT_PLATFORM_TERMS } = await import('../../../src/domain/legal/platformTerms');
+  return { getPlatformTerms: vi.fn(async () => structuredClone(DEFAULT_PLATFORM_TERMS)), savePlatformTerms: vi.fn() };
+});
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', async () => {
   const { COMPLETE_IDENTITY } = await import('../../fixtures/legal');
   return { getPlatformLegalIdentity: vi.fn(async () => COMPLETE_IDENTITY) };
@@ -33,7 +37,9 @@ import { authorizeShopAction } from '../../../src/application/_shared/shopAccess
 import { findShopById, updateShop } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { findProductsByShopId } from '../../../src/infrastructure/cosmos/product/CosmosProductRepository';
 import { findCategoriesByShopId } from '../../../src/infrastructure/cosmos/category/CosmosCategoryRepository';
-import { ACCEPTED_DPA, ACCEPTED_PRIVACY, COMPLETE_LEGAL } from '../../fixtures/legal';
+import { ACCEPTED_DPA, ACCEPTED_PRIVACY, ACCEPTED_TERMS, COMPLETE_LEGAL, PUBLISHED_TERMS } from '../../fixtures/legal';
+import { DEFAULT_PLATFORM_TERMS } from '../../../src/domain/legal/platformTerms';
+import { getPlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { GO_LIVE_TAX_ID_ERROR } from '../../../src/domain/order/orderErrors';
 import { diffFields } from '../../../src/application/_shared/auditHelpers';
 import { executeUpdateShop } from '../../../src/application/shop/updateShop/executeUpdateShop';
@@ -860,5 +866,86 @@ describe('executeUpdateShop address lock', () => {
     }[cc];
     const ok = await executeUpdateShop({ shopId: 'shop-1', address: { state: good } } as any, {} as any);
     expect(ok.ok).toBe(true);
+  });
+});
+
+describe('executeUpdateShop go-live: platform terms', () => {
+  const unpublished = async () => structuredClone(DEFAULT_PLATFORM_TERMS);
+  function readyShop(overrides: any = {}) {
+    return makeShop({
+      name: 'Pizzeria',
+      address: { street: 'Main St 1', city: 'Berlin', state: 'Berlin', postcode: '10115', country: 'Germany' },
+      branding: { logoUrl: 'https://cdn.example.com/logo.png', heroImageUrl: null, accentColor: null },
+      openingHours: { mon: [{ open: '09:00', close: '17:00' }] },
+      stripe: { connectAccountId: 'acct_1', connectOnboardingStatus: 'complete' },
+      legal: COMPLETE_LEGAL,
+      dpaAcceptance: ACCEPTED_DPA,
+      privacyNoticeAcceptance: ACCEPTED_PRIVACY,
+      ...overrides,
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getPlatformTerms as any).mockImplementation(unpublished);
+    (authorizeShopAction as any).mockResolvedValue(ownerAccess);
+    (updateShop as any).mockImplementation(async (s: any) => s);
+    (findProductsByShopId as any).mockResolvedValue([
+      { isAvailable: true, isDeleted: false, allergenIds: [], additiveIds: [] },
+    ]);
+    (findCategoriesByShopId as any).mockResolvedValue([{ isDeleted: false }]);
+  });
+
+  it('blocks a not-yet-live shop from going live until the published terms are accepted', async () => {
+    (findShopById as any).mockResolvedValue(readyShop());
+    (getPlatformTerms as any).mockResolvedValueOnce(PUBLISHED_TERMS);
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: 'Accept the platform terms and conditions before going live',
+      errorCode: 'GO_LIVE_PLATFORM_TERMS_REQUIRED',
+    });
+    expect(updateShop).not.toHaveBeenCalled();
+  });
+
+  it('blocks when only an outdated version was accepted', async () => {
+    (findShopById as any).mockResolvedValue(
+      readyShop({ platformTermsAcceptance: { ...ACCEPTED_TERMS, version: 'older' } }),
+    );
+    (getPlatformTerms as any).mockResolvedValueOnce(PUBLISHED_TERMS);
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+
+    expect(result).toMatchObject({ ok: false, errorCode: 'GO_LIVE_PLATFORM_TERMS_REQUIRED' });
+  });
+
+  it('goes live once the current version is accepted', async () => {
+    (findShopById as any).mockResolvedValue(readyShop({ platformTermsAcceptance: ACCEPTED_TERMS }));
+    (getPlatformTerms as any).mockResolvedValueOnce(PUBLISHED_TERMS);
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('goes live without acceptance while nothing has been published', async () => {
+    (findShopById as any).mockResolvedValue(readyShop());
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('never knocks an already-live shop offline: resending isPaused:false still passes after a new version', async () => {
+    (findShopById as any).mockResolvedValue(readyShop({ isPaused: false }));
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+
+    expect(result.ok).toBe(true);
+    expect(updateShop).toHaveBeenCalledWith(expect.objectContaining({ isPaused: false }));
   });
 });

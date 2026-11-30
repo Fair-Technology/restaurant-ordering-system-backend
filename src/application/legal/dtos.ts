@@ -8,7 +8,7 @@ import { InvoiceDoc } from '../../domain/invoice/invoice';
 import { Order } from '../../domain/order/Order';
 import { Product } from '../../domain/product/Product';
 import { MenuLanguage } from '../../domain/reference/ReferenceLists';
-import { DpaAcceptance, PrivacyNoticeAcceptance, Shop } from '../../domain/shop/Shop';
+import { DpaAcceptance, PlatformTermsAcceptance, PrivacyNoticeAcceptance, Shop } from '../../domain/shop/Shop';
 
 export interface LegalTextDto {
   text: string;
@@ -22,9 +22,12 @@ export interface ShopLegalSettingsDto {
   withdrawal: LegalTextDto | null;
   privacyAddition: LegalTextDto | null;
   missingImpressumFields: ImpressumFieldKey[];
-  completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean };
+  completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean;
+    platformTermsAccepted: boolean;
+  };
   dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
   privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
+  platformTerms: { currentVersion: string | null; accepted: PlatformTermsAcceptance | null };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string; // private Steuernummer for invoices; '' when unset
@@ -42,6 +45,28 @@ export interface UpdateShopLegalBody {
 
 export interface AcceptDpaBody {
   version: string;
+}
+
+export interface AcceptPlatformTermsBody {
+  version: string;
+}
+
+export interface PlatformTermsVersionDto {
+  version: string;
+  text: Record<LegalLanguage, string>;
+  publishedAt: string;
+  publishedBy: string;
+}
+
+/** `null` = nothing published yet. */
+export type PlatformTermsDocumentDto = PlatformTermsVersionDto | null;
+
+export interface PlatformTermsAdminDto {
+  draft: Record<LegalLanguage, string>;
+  current: PlatformTermsVersionDto | null;
+  history: PlatformTermsVersionDto[];
+  updatedAt: string | null;
+  updatedBy: string | null;
 }
 
 export interface AcceptPrivacyNoticeBody {

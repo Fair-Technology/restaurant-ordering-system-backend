@@ -1,3 +1,4 @@
+import { DEFAULT_PLATFORM_TERMS, PlatformTerms, PlatformTermsVersion } from '../../src/domain/legal/platformTerms';
 import { ImpressumFields } from '../../src/domain/legal/impressum';
 import { InvoiceLegalExtras, ShopLegal } from '../../src/domain/legal/legalTexts';
 import { CURRENT_DPA } from '../../src/domain/legal/platformDocuments';
@@ -60,4 +61,25 @@ export const COMPLETE_IDENTITY: PlatformLegalIdentity = {
     address: '1 Example St, Sydney NSW 2000, Australia',
     email: 'legal@fair.example',
   },
+};
+
+export const PUBLISHED_VERSION: PlatformTermsVersion = {
+  version: 'terms-v1',
+  text: { de: 'D'.repeat(60), en: '' },
+  publishedAt: '2026-11-01T00:00:00Z',
+  publishedBy: 'admin-1',
+};
+
+/** A platform_terms document with one published version. */
+export const PUBLISHED_TERMS: PlatformTerms = {
+  ...DEFAULT_PLATFORM_TERMS,
+  current: PUBLISHED_VERSION,
+  history: [PUBLISHED_VERSION],
+};
+
+export const ACCEPTED_TERMS = {
+  version: PUBLISHED_VERSION.version,
+  acceptedAt: '2026-11-02T00:00:00Z',
+  acceptedByUserId: 'u1',
+  shopNameAtAcceptance: 'Pizzeria',
 };

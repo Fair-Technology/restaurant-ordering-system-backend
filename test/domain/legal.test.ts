@@ -14,7 +14,8 @@ import {
 } from '../../src/domain/legal/PlatformLegalIdentity';
 import { anonymiseOrder } from '../../src/domain/legal/erasure';
 import { ADDRESS, DELIVERY_ADDRESS } from '../fixtures/orders';
-import { ACCEPTED_DPA, ACCEPTED_PRIVACY, COMPLETE_GMBH, COMPLETE_IDENTITY, COMPLETE_INVOICE_EXTRAS, COMPLETE_LEGAL } from '../fixtures/legal';
+import { ACCEPTED_DPA, ACCEPTED_PRIVACY, ACCEPTED_TERMS, COMPLETE_GMBH, COMPLETE_IDENTITY, COMPLETE_INVOICE_EXTRAS, COMPLETE_LEGAL, PUBLISHED_VERSION } from '../fixtures/legal';
+import { DEFAULT_PLATFORM_TERMS } from '../../src/domain/legal/platformTerms';
 
 const L1 = COMPLETE_LEGAL.terms!;
 
@@ -138,24 +139,39 @@ describe('platform identity', () => {
 });
 
 describe('legal readiness', () => {
+  it('platform_terms_accepted: met while unpublished; once published needs the current version', () => {
+    const met = (shop: any, terms: any) =>
+      legalCriteria(shop, COMPLETE_IDENTITY, terms).find((c) => c.key === 'platform_terms_accepted')!.met;
+    const published = { ...DEFAULT_PLATFORM_TERMS, current: PUBLISHED_VERSION, history: [PUBLISHED_VERSION] };
+    expect(met({ id: 's' }, DEFAULT_PLATFORM_TERMS)).toBe(true);
+    expect(met({ id: 's' }, published)).toBe(false);
+    expect(met({ id: 's', platformTermsAcceptance: { ...ACCEPTED_TERMS, version: 'old' } }, published)).toBe(false);
+    expect(met({ id: 's', platformTermsAcceptance: ACCEPTED_TERMS }, published)).toBe(true);
+  });
+
+  it('platform terms never gate checkout (isLegalPackComplete ignores them)', () => {
+    expect(isLegalPackComplete({ legal: COMPLETE_LEGAL, dpaAcceptance: ACCEPTED_DPA } as any)).toBe(true);
+  });
+
   it('legal criteria all unmet for an empty shop', () => {
-    expect(legalCriteria({ id: 's' } as any, DEFAULT_PLATFORM_LEGAL_IDENTITY).map((c) => [c.key, c.met])).toEqual([
+    expect(legalCriteria({ id: 's' } as any, DEFAULT_PLATFORM_LEGAL_IDENTITY, DEFAULT_PLATFORM_TERMS).map((c) => [c.key, c.met])).toEqual([
       ['dpa_accepted', false],
       ['impressum', false],
       ['terms', false],
       ['withdrawal', false],
       ['privacy_notice', false],
+      ['platform_terms_accepted', true], // nothing published → nothing to accept
     ]);
   });
 
   it('legal criteria all met', () => {
     const shop = { legal: COMPLETE_LEGAL, dpaAcceptance: ACCEPTED_DPA, privacyNoticeAcceptance: ACCEPTED_PRIVACY } as any;
-    expect(legalCriteria(shop, COMPLETE_IDENTITY).every((c) => c.met)).toBe(true);
+    expect(legalCriteria(shop, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS).every((c) => c.met)).toBe(true);
   });
 
   it('privacy_notice criterion needs impressum, platform identity and the current agreed version', () => {
     const met = (shop: any, identity = COMPLETE_IDENTITY) =>
-      legalCriteria(shop, identity).find((c) => c.key === 'privacy_notice')!.met;
+      legalCriteria(shop, identity, DEFAULT_PLATFORM_TERMS).find((c) => c.key === 'privacy_notice')!.met;
     const base = { legal: COMPLETE_LEGAL, privacyNoticeAcceptance: ACCEPTED_PRIVACY } as any;
     expect(met(base)).toBe(true);
     expect(met({ ...base, privacyNoticeAcceptance: null })).toBe(false);
@@ -179,7 +195,7 @@ describe('legal readiness', () => {
 
   it('dpa criterion needs the current version', () => {
     const shop = { legal: COMPLETE_LEGAL, dpaAcceptance: { ...ACCEPTED_DPA, version: '2025-01-01' } } as any;
-    expect(legalCriteria(shop, COMPLETE_IDENTITY).find((c) => c.key === 'dpa_accepted')!.met).toBe(false);
+    expect(legalCriteria(shop, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS).find((c) => c.key === 'dpa_accepted')!.met).toBe(false);
     expect(isLegalPackComplete(shop)).toBe(true);
   });
 
@@ -296,7 +312,9 @@ describe('invoice legal extras', () => {
     expect(isImpressumComplete(shopB.legal.impressum)).toBe(isImpressumComplete(shopA.legal.impressum));
     expect(missingImpressumFields(shopB.legal.impressum)).toEqual(missingImpressumFields(shopA.legal.impressum));
     expect(missingImpressumFields(before)).toEqual(['registerNumber']);
-    expect(legalCriteria(shopB, COMPLETE_IDENTITY)).toEqual(legalCriteria(shopA, COMPLETE_IDENTITY));
+    expect(legalCriteria(shopB, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS)).toEqual(
+      legalCriteria(shopA, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS),
+    );
     expect(isLegalPackComplete(shopB)).toBe(isLegalPackComplete(shopA));
   });
 });

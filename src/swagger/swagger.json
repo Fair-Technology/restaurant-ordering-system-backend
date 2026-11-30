@@ -312,6 +312,54 @@
         }
       }
     },
+    "/legal/platform-terms": {
+      "get": {
+        "description": "Access: anonymous. The platform terms and conditions for restaurants: the current published version, or the version given by `?version=`. `data` is `null` (still 200) when nothing has been published yet; 404 for an unknown version. Never returns the draft.",
+        "operationId": "getPlatformTermsDocument",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/orders": {
       "post": {
         "summary": "Create an order and initiate payment",
@@ -1757,6 +1805,137 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetPlatformSupportEmailResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/terms": {
+      "get": {
+        "description": "Access: platform operators with write access. The draft, the current published version and every published version.",
+        "operationId": "getPlatformTermsAdmin",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/terms/draft": {
+      "put": {
+        "description": "Access: platform operators with write access. Saves the draft (`de` required, `en` optional, at most 20,000 characters each, no minimum). Does not change the published version.",
+        "operationId": "savePlatformTermsDraft",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/platform/terms/publish": {
+      "post": {
+        "description": "Access: platform operators with write access. Publishes the draft as a new immutable version (German text at least 50 characters; English may be empty) and makes it current. No body.",
+        "operationId": "publishPlatformTerms",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTermsAdminDto"
                 }
               }
             }
@@ -6778,6 +6957,75 @@
         }
       }
     },
+    "/shops/{shopId}/platform-terms-acceptance": {
+      "post": {
+        "description": "Access: the restaurant's owner only. Accepts the current published platform terms; `version` must equal the current version.",
+        "operationId": "acceptPlatformTerms",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopLegalSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/privacy-notice-acceptance": {
       "post": {
         "operationId": "acceptPrivacyNotice",
@@ -10227,6 +10475,30 @@
         ],
         "additionalProperties": false
       },
+      "PlatformTermsAcceptance": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          },
+          "acceptedByUserId": {
+            "type": "string"
+          },
+          "shopNameAtAcceptance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "acceptedAt",
+          "acceptedByUserId",
+          "shopNameAtAcceptance"
+        ],
+        "additionalProperties": false
+      },
       "InvoiceLegalExtras": {
         "type": "object",
         "properties": {
@@ -11742,6 +12014,43 @@
           "name",
           "purpose",
           "location"
+        ],
+        "additionalProperties": false
+      },
+      "PlatformTermsVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "text": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "publishedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "text",
+          "publishedAt",
+          "publishedBy"
         ],
         "additionalProperties": false
       },
@@ -16304,6 +16613,9 @@
               },
               "privacyNotice": {
                 "type": "boolean"
+              },
+              "platformTermsAccepted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -16311,7 +16623,8 @@
               "impressum",
               "terms",
               "withdrawal",
-              "privacyNotice"
+              "privacyNotice",
+              "platformTermsAccepted"
             ],
             "additionalProperties": false
           },
@@ -16365,6 +16678,28 @@
             ],
             "additionalProperties": false
           },
+          "platformTerms": {
+            "type": "object",
+            "properties": {
+              "currentVersion": {
+                "type": "string",
+                "nullable": true
+              },
+              "accepted": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlatformTermsAcceptance"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "currentVersion",
+              "accepted"
+            ],
+            "additionalProperties": false
+          },
           "platformIdentityComplete": {
             "type": "boolean"
           },
@@ -16392,6 +16727,7 @@
           "completeness",
           "dpa",
           "privacyNotice",
+          "platformTerms",
           "platformIdentityComplete",
           "callerIsOwner",
           "taxNumber",
@@ -16842,6 +17178,65 @@
           "updatedBy"
         ],
         "additionalProperties": false
+      },
+      "PlatformTermsAdminDto": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "current": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTermsVersionDto"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformTermsVersionDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "draft",
+          "current",
+          "history",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "additionalProperties": false
+      },
+      "PlatformTermsDocumentDto": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PlatformTermsVersionDto"
+          }
+        ],
+        "nullable": true
       },
       "PublicLegalPackDto": {
         "type": "object",
@@ -20127,6 +20522,9 @@
             "$ref": "#/components/schemas/MenuLanguage"
           },
           "acceptDpaVersion": {
+            "type": "string"
+          },
+          "acceptPlatformTermsVersion": {
             "type": "string"
           }
         },

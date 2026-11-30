@@ -21,6 +21,8 @@ import { isOnMenu } from '../../../domain/product/Product';
 import { legalCriteria } from '../../../domain/legal/legalReadiness';
 import { hasInvoiceTaxId } from '../../../domain/legal/legalTexts';
 import { PlatformLegalIdentity } from '../../../domain/legal/PlatformLegalIdentity';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
+import { PlatformTerms } from '../../../domain/legal/platformTerms';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
@@ -29,6 +31,7 @@ function buildCriteria(
   hasProducts: boolean,
   hasCategories: boolean,
   identity: PlatformLegalIdentity,
+  platformTerms: PlatformTerms,
 ): GoLiveCriterion[] {
   const addressComplete = isShopAddressComplete(shop.address, shop.countryCode);
 
@@ -76,7 +79,7 @@ function buildCriteria(
       met: hasOpeningHours,
       description: 'Opening hours are configured for at least one day',
     },
-    ...legalCriteria(shop, identity),
+    ...legalCriteria(shop, identity, platformTerms),
     {
       key: 'invoice_tax_id',
       met: taxIdOk,
@@ -132,17 +135,18 @@ export async function executeGetGoLiveStatus(
       }
     }
 
-    const [products, categories, identity] = await Promise.all([
+    const [products, categories, identity, platformTerms] = await Promise.all([
       findProductsByShopId(shop.id),
       findCategoriesByShopId(shop.id),
       getPlatformLegalIdentity(),
+      getPlatformTerms(),
     ]);
 
     const hasProducts = products.some((p) => isOnMenu(p));
     const hasAnyProducts = products.some((p) => !p.isDeleted);
     const hasCategories = categories.some((c) => !c.isDeleted);
 
-    const criteria = buildCriteria(shop, hasProducts, hasCategories, identity);
+    const criteria = buildCriteria(shop, hasProducts, hasCategories, identity, platformTerms);
     const allMet = criteria.every((c) => c.met);
 
     return { ok: true, data: { allMet, criteria, hasAnyProducts } };
