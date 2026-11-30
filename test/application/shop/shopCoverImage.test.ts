@@ -216,10 +216,10 @@ describe('shop cover image', () => {
   describe('exact pixel size', () => {
     const oldCover = BASE + 'shops/shop-1/branding/old.jpg';
 
-    it('normalises the uploaded blob to 1920 x 640 and stores the result', async () => {
+    it('normalises the uploaded blob to 1920 x 384 and stores the result', async () => {
       const r = await executeSetShopCoverImage(setReq, httpRequest);
       expect(r.ok).toBe(true);
-      expect(normalizeImage).toHaveBeenCalledWith(expect.anything(), { width: 1920, height: 640 }, { width: 1200, height: 400 }, 'jpg');
+      expect(normalizeImage).toHaveBeenCalledWith(expect.anything(), { width: 1920, height: 384 }, { width: 1200, height: 240 }, 'jpg');
       expect(uploadBlob).toHaveBeenCalledWith('shops/shop-1/branding/img-1.jpg', Buffer.from('norm'), 'image/jpeg');
     });
 
@@ -227,7 +227,7 @@ describe('shop cover image', () => {
       vi.mocked(findShopById).mockResolvedValue(withHero(oldCover));
       vi.mocked(normalizeImage).mockResolvedValue({ status: 'too_small' });
       const r = await executeSetShopCoverImage(setReq, httpRequest);
-      expect(r).toMatchObject({ ok: false, code: 'COVER_IMAGE_WRONG_SIZE', error: 'Cover image source must be at least 1200 x 400 px', errorCode: 'COVER_IMAGE_WRONG_SIZE' });
+      expect(r).toMatchObject({ ok: false, code: 'COVER_IMAGE_WRONG_SIZE', error: 'Cover image source must be at least 1200 x 240 px', errorCode: 'COVER_IMAGE_WRONG_SIZE' });
       expect(deleteBlob).toHaveBeenCalledTimes(1);
       expect(deleteBlob).toHaveBeenCalledWith('shops/shop-1/branding/img-1.jpg');
       expect(updateShop).not.toHaveBeenCalled();

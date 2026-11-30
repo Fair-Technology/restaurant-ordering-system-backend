@@ -28,7 +28,7 @@ function storageError(statusCode: number): Error {
 beforeEach(() => vi.clearAllMocks());
 
 describe('downloadBlobRange', () => {
-  // A plain 1920 x 640 crop can be ~55 KB, shorter than the 64 KB first range. Azure then
+  // A cropped cover image blob can be ~55 KB, shorter than the 64 KB first range. Azure then
   // answers with what the file has; that must come back, not an error (it used to be a 500).
   it('returns the whole file when it is shorter than the range asked for', async () => {
     const file = Buffer.alloc(55_970, 7);
