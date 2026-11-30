@@ -53,11 +53,11 @@ describe('executeListContentReports', () => {
     expect(await executeListContentReports({}, {} as any)).toEqual({ ok: true, data: reports });
   });
 
-  it('labels a decider with no cached operator record as "Deleted account"', async () => {
+  it('labels a decider with no cached operator record as "Platform operator"', async () => {
     const reports = [{ id: 'r1', decision: { decidedBy: 'gone-oid' } }];
     (findContentReports as any).mockResolvedValueOnce({ reports, total: 1 });
     const r: any = await executeListContentReports({}, {} as any);
-    expect(r.data[0].decision).toMatchObject({ decidedBy: 'gone-oid', decidedByLabel: 'Deleted account', decidedByDeleted: true });
+    expect(r.data[0].decision).toMatchObject({ decidedBy: 'gone-oid', decidedByLabel: 'Platform operator', decidedByDeleted: false });
   });
 
   it('labels a decider with a cached operator record by name', async () => {

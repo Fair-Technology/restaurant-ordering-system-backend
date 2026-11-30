@@ -1,7 +1,7 @@
 import { ContentReport } from '../../domain/contentReport/ContentReport';
 import { findPlatformOperatorById } from '../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 
-export const DELETED_PLATFORM_OPERATOR_LABEL = 'Deleted account';
+export const UNRESOLVED_PLATFORM_OPERATOR_LABEL = 'Platform operator';
 
 /** Mutates each report's `decision` in place with a read-time-only label. Never persisted. */
 export async function resolveContentReportDecisionLabels(reports: ContentReport[]): Promise<void> {
@@ -17,7 +17,8 @@ export async function resolveContentReportDecisionLabels(reports: ContentReport[
   for (const r of reports) {
     if (!r.decision) continue;
     const label = labels.get(r.decision.decidedBy);
-    r.decision.decidedByLabel = label ?? DELETED_PLATFORM_OPERATOR_LABEL;
-    r.decision.decidedByDeleted = !label;
+    r.decision.decidedByLabel = label ?? UNRESOLVED_PLATFORM_OPERATOR_LABEL;
+    // Always false: decidedBy is a platform-operator Entra oid, never a deletable user; kept only for API compatibility.
+    r.decision.decidedByDeleted = false;
   }
 }

@@ -7,7 +7,7 @@ vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOpera
 import { findPlatformOperatorById } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import {
   resolveContentReportDecisionLabels,
-  DELETED_PLATFORM_OPERATOR_LABEL,
+  UNRESOLVED_PLATFORM_OPERATOR_LABEL,
 } from '../../../src/application/contentReport/resolveContentReportDecisionLabels';
 
 const withDecision = (decidedBy: string): any => ({ id: `r-${decidedBy}`, decision: { decidedBy } });
@@ -29,12 +29,12 @@ describe('resolveContentReportDecisionLabels', () => {
     expect(r.decision.decidedByLabel).toBe('a@x.com');
   });
 
-  it('labels an unknown operator as deleted', async () => {
+  it("labels an unresolved operator as 'Platform operator'", async () => {
     (findPlatformOperatorById as any).mockResolvedValue(null);
     const r = withDecision('o1');
     await resolveContentReportDecisionLabels([r]);
-    expect(r.decision).toMatchObject({ decidedByLabel: DELETED_PLATFORM_OPERATOR_LABEL, decidedByDeleted: true });
-    expect(DELETED_PLATFORM_OPERATOR_LABEL).toBe('Deleted account');
+    expect(r.decision).toMatchObject({ decidedByLabel: UNRESOLVED_PLATFORM_OPERATOR_LABEL, decidedByDeleted: false });
+    expect(UNRESOLVED_PLATFORM_OPERATOR_LABEL).toBe('Platform operator');
   });
 
   it('looks each distinct id up once', async () => {

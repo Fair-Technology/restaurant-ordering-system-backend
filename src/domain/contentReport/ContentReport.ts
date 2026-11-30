@@ -31,7 +31,7 @@ export interface ContentReportDecision {
   decidedBy: string; // platform operator id (Entra oid)
   decidedAt: string; // ISO
   decidedByLabel?: string; // resolved at read time (see resolveContentReportDecisionLabels); never persisted
-  decidedByDeleted?: boolean; // true when the operator identity is gone; label is "Deleted account"
+  decidedByDeleted?: boolean; // ALWAYS false: decidedBy is a platform-operator Entra oid, never a deletable user account; kept for API compatibility. An unresolved (not-yet-cached) operator id is labelled "Platform operator", not "Deleted account".
 }
 
 export interface ContentReport {
