@@ -3010,7 +3010,9 @@ and is the restaurant's own content. This section is only about what a
   resolved at read time from a platform-operator cache keyed by Entra oid
   (a small document in `system_config`, written when a decision is recorded) —
   never persisted on the content report itself, which keeps only the oid — and
-  show "Deleted account" when the operator identity isn't cached or was erased.
+  show "Platform operator" (never "Deleted account" — the id is always a
+  platform-operator Entra oid, never a deletable user account) when the operator
+  identity isn't cached yet.
 
 ### Cookies
 
