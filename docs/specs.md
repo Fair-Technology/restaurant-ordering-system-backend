@@ -3641,6 +3641,179 @@ panel: full-screen below 640 px, a fixed wide panel above it.
 an already-offline shop offline. UI label and dialog copy only; same `PATCH` toggling
 `offlineBySuperadmin`. Unchanged by the panel.)
 
+**Superadmin Shop panel — Orders is a fifth section (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) *This supersedes the
+Shops-list entry above where it says the panel has four sections and that `/shops/:id/orders`
+stays its own page.* The shop's order list is no longer a standalone page; it is the
+**Orders** section of the Shops side panel, after Details, Subscription, Usage and Activity.
+
+- **Section:** the former Orders page's content moved into the panel unchanged (same
+  `GET` orders request, "N orders total" line, status badges, mobile cards and desktop
+  table, pagination, empty and error states), without a page heading or "← Back to Shops"
+  link of its own: the panel header already names the shop. Its nav status line is
+  "N orders" (the total), "—" if the count failed to load, "Loading…" while it is loading.
+- **Links:** `/shops/:id/orders` redirects to `/shops?shop=<id>&section=orders`, like the
+  Subscription, Usage and Activity links. The sidebar's shop-scoped **Orders** item opens the
+  panel on that section (it is enabled while a shop panel is open; greyed out otherwise, as
+  before) and shows as current only while the Orders section is showing. "View orders" in
+  Details switches to the Orders section inside the open panel, without closing it.
+- **Unsaved changes:** switching to Orders is a section switch, so it asks the same
+  "You have unsaved changes to this shop. Leave without saving?" as the other sections.
+
+**Superadmin Owners list — a row opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) The Owners list keeps its
+compact table (cards on a phone), but the row itself is now the control, as on the Shops
+list: clicking it, or pressing Enter while it is focused, opens that owner in the same
+right-hand side panel component the Shops list uses. This replaces the per-row "Edit shop
+limit" button and its centered dialog, and the per-row "Copy ID" button; both capabilities
+now live in the panel. The "Default max shops" setting stays above the list and is not part
+of the panel. The panel has a single view (no section nav).
+
+- **Header:** a close (X) button, the owner's name (else email, else user ID) as the title,
+  the email as the subtitle (nothing if there is none), and a **Copy ID** button at the
+  right that copies the owner's user ID.
+- **Body:** a read-only summary (shop count, with the "At limit" badge when it applies, and
+  the current limit, e.g. "3 (default)") above the shop-limit editor: three choices — **Use
+  global default**, **Unlimited**, **Custom** (a whole number of 1 or more). Wording and
+  rules are those of the old dialog: "Global default is currently N shops. This owner has M
+  shops."; an invalid custom value shows "Enter a whole number of 1 or more."; a resulting
+  limit below the owner's current shop count shows an amber "This is below the owner's current
+  N shops. Existing shops are unaffected; only creating new shops is blocked." Saving sends
+  the same request as before (`maxShops`: `null` for the default, `-1` for unlimited, or the
+  number).
+- **Footer:** a saved / unsaved status, **Discard** and **Save changes** (both disabled until
+  something changed). Saving keeps the panel open and shows "All changes saved"; a failure
+  shows the API's message and keeps what was typed. **Read-only operators**
+  (`Platform.ReadOnly`) can open the panel and Copy ID, but there is no footer and the choices
+  are disabled.
+- **Unsaved changes:** closing the panel or opening another owner while the limit has unsaved
+  edits asks "You have unsaved changes to this owner's shop limit. Leave without saving?"
+  first; so do the browser's back button and closing or reloading the tab.
+- **URL:** the open owner is in the address: `/owners?owner=<userId>`, so deep links and
+  back / forward work. The owner is looked up in the list page that is loaded, as there is no
+  owner-by-id request: a link to an owner who is not on the current page or search shows
+  "Owner not found in the current list…" in the panel, with a way to close it. Opening or
+  closing the panel never changes the list's search text or page. Closing returns focus to
+  the row that opened the panel; while open, Tab stays inside the panel and Escape closes it.
+
+**Superadmin Plans list — a row opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) The Plans list keeps its
+table, but the row itself is now the control, as on the Shops and Owners lists: clicking it,
+or pressing Enter while it is focused, opens that plan in the same right-hand side panel
+component. This replaces the per-row "Edit" and "Pricing" links and the two standalone pages
+behind them (Edit Plan, Plan Pricing); their content now lives in the panel as two sections.
+"+ New Plan" and its create form stay on the list page, exactly as before; creating a plan
+still just collapses the form and does not open the new plan's panel.
+
+- **Header:** a close (X) button, the plan name as the title and its internal key (e.g.
+  "pro") as the subtitle. No status pill: plans have no online / offline state.
+- **Details** (status line under the nav label: **Visible** or **Hidden**): the old Edit
+  Plan form unchanged — name, internal key (read-only), "Visible in plan selector", sort
+  order, and the limits list (add / remove / edit rows), with the same validation. The footer
+  has the saved / unsaved status, **Discard** (resets to the last saved values) and **Save
+  changes**. Save does not send anything directly: it opens the same "Save plan changes?"
+  confirmation as before, listing the changes in plain words with "This changes the <plan>
+  plan for every restaurant subscribed to it."; Confirm sends the request, Cancel sends
+  nothing, and a failure shows the API's message and keeps the edits. **Read-only operators**
+  (`Platform.ReadOnly`) can open the panel, but there is no footer and the fields are
+  disabled.
+- **Pricing** (status line: **N of 6 configured**, counting the currencies that have a saved
+  price; **Free** on the default plan): the old Plan Pricing page unchanged — one row per
+  currency (EUR, AUD, USD, GBP, NZD, CAD), each with its own Edit / Save and its own
+  "Save <currency> pricing?" confirmation. Free-plan rows stay locked at 0. There is no page
+  heading or breadcrumb of its own (the panel header already names the plan) and no panel
+  footer, because each row saves itself inline. If the pricing request fails the section
+  shows "Failed to load pricing." with Retry rather than a list of empty rows.
+- **Unsaved changes:** one guard covers both sections (unsaved Details edits, or any pricing
+  row with unsaved edits). Closing the panel, opening another plan, switching section, and the
+  browser's back button ask "You have unsaved changes to this plan. Leave without saving?"
+  first; so do closing or reloading the tab. Leaving Details for Pricing after confirming
+  discards the Details edits.
+- **URL:** the open plan and section are in the address: `/plans?plan=<id>&section=details`
+  or `section=pricing` (a missing or unknown section opens Details), so deep links and back /
+  forward work. The plan is fetched by its id, not taken from the list. An unknown plan shows
+  "Plan not found" in the panel, and a load failure shows "Failed to load plan" with Retry;
+  both have a way back to the list. The old `/plans/:id` and `/plans/:id/pricing` links
+  redirect to `/plans?plan=<id>&section=details` and `…&section=pricing`. Opening or closing
+  the panel never changes the list page's own state (e.g. a half-typed new plan). Closing
+  returns focus to the row that opened the panel; while open, Tab stays inside the panel and
+  Escape closes it (but not while a save confirmation is open).
+
+**Superadmin Content reports — the detail dialog becomes a side panel (rs-superadmin,
+decided 2026-11-30; frontend only — no backend or API change).** (Manish, 2026-11-30.)
+Clicking a report row, or pressing Enter / Space on a focused row, no longer opens a centered
+dialog: it opens the same right-hand side panel component the Shops, Owners and Plans lists
+use. The panel has a single view (no section nav). The content, wording and behaviour are
+those of the old dialog.
+
+- **Header:** a close (X) button, the shop name as the title, the shop slug as the subtitle,
+  and the report's status badge at the right.
+- **Body:** the report details (category, received, reporter, email, content link), the
+  reporter's report text, the decision area (the "Record the platform's decision" form while
+  undecided, else the recorded decision), and the Storefront card with the take-offline /
+  bring-back-online switch. Messages ("Decision recorded.", the 409 "already decided"
+  refresh, the offline confirmation) are unchanged. **Read-only operators**
+  (`Platform.ReadOnly`) see everything but no Record decision or storefront switch.
+- **No footer, no bottom Close button.** "Record decision" stays an inline button in the body
+  because it is a one-shot submit, not a draft; the header X closes the panel.
+- **No unsaved-changes warning** and no URL: the open report is plain page state, not in the
+  address. Closing returns focus to the row that opened the panel; while open, Tab stays inside
+  the panel and Escape closes it.
+
+**Superadmin Change requests — a row opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) See also "Superadmin:
+Change requests page". Clicking a row in either table (or pressing Enter / Space on it)
+opens a side panel for that shop's pending request(s). This replaces the per-row Approve and
+Reject buttons.
+
+- **Sections are per shop.** A **Name** section exists only if the shop has a pending name
+  change, an **Address** section only if it has a pending address change. A shop with both
+  shows both as tabs (status line "Pending"); a shop with one shows a single view with no
+  tabs. The panel opens on the section of the row that was clicked.
+- **Header:** a close (X) button and the shop's current name as the title; no subtitle.
+- **Name:** current name, requested name, requested slug, "Requested By" (the person's name,
+  or "Deleted account"; never the raw user ID) and "Requested At", with **Approve** and
+  **Reject**. **Address:** current and requested address, requested by / at, **Approve** and
+  **Reject**. These send the same four requests as before and show the same failure messages
+  ("Failed to approve name change" etc., or the API's message) inside the panel, which stays
+  open on failure. Both buttons are disabled while a decision is in flight.
+- **Close on success:** after a successful approve or reject the panel closes itself (the
+  request has left the list). **Read-only operators** (`Platform.ReadOnly`) see the details
+  with no Approve / Reject.
+- **No footer, no unsaved-changes warning, no URL.** Approve / Reject are immediate. Closing
+  returns focus to the row that opened the panel; Tab stays inside while open, Escape closes.
+
+**Superadmin Cover images — a card opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) Clicking an image card
+(anywhere except a button), or pressing Enter while it is focused, opens that image in the same
+right-hand side panel component the Shops, Owners and Plans lists use. The panel has a single
+view (no section nav). This replaces the per-card Set as default, Rename (inline form) and Delete
+buttons, which are gone: the card is now a plain clickable preview (image, name, and the
+"Default" badge on the default image).
+
+- **Header:** a close (X) button and the image name as the title; no subtitle. The "Default"
+  pill sits at the right when the image is the platform default.
+- **Body:** the image preview (same aspect ratio and object-cover treatment as the card, full
+  width of the panel), a **Name** field (same maximum length and 1-character-minimum rule as
+  before), and **Set as default** — a button on any other image, or the text "This is the
+  platform default." on the default one.
+- **Footer:** **Delete** on the left (same confirmation, and still disabled with the "set another
+  image as the default before deleting this one" tooltip on the default image; the panel closes
+  after a successful delete). On the right, the save status with **Discard** and **Save
+  changes**, for the rename only. Failures (a rename, set-default or the 409 on delete) show the
+  same messages as before, inside the panel, which stays open. **Read-only operators**
+  (`Platform.ReadOnly`) get the preview and a disabled Name field, with no footer and no Set as
+  default or Delete.
+- **Unsaved changes:** a name edited but not saved warns on close (X, Escape, backdrop) and on
+  leaving the page: "You have unsaved changes to this image. Leave without saving?" Set as
+  default and Delete are immediate and are not drafts.
+- **No URL:** the open image is plain page state, not in the address. Closing returns focus to
+  the card that opened the panel; Tab stays inside while open.
+- **The upload flow is unchanged.** "Add an image" (name, file picker, the crop dialog) stays
+  above the grid, because uploading is not an edit of an existing image. A newly uploaded image
+  just appears as a new card; it is not opened automatically (same as Plans after create). The
+  "N / 50 images" count stays in the page header.
+
 **Shop Usage page — one compact card (rs-superadmin, decided 2026-11-30, walkthrough;
 frontend UX only — no backend or API change).** *Amended 2026-11-30 (t_73393cd5): this is
 now the **Usage section of the Shops side panel** (`ShopUsageSection.tsx`), not a standalone
@@ -3756,7 +3929,9 @@ Unsaved changes (rs-superadmin, decided 2026-11-30; **frontend UX only — no
 backend or API change**, English only):
 
 - **Pages guarded:** Roles, Edit Plan, Plan Pricing (one guard across all
-  currency rows), Food & Tax Lists and Legal.
+  currency rows), Food & Tax Lists and Legal. *(Edit Plan and Plan Pricing are
+  now the Details and Pricing sections of the Plans side panel, with one guard
+  for both; see "Superadmin Plans list — a row opens a side panel".)*
 - **Save and badge.** Save is disabled until the form differs from what was
   loaded, and "Not saved yet" shows next to it while it does. Editing a value
   back to the original counts as unchanged again.
@@ -3877,6 +4052,12 @@ line instead of a table or empty-state box: "No name changes waiting." or "No
 address changes waiting." When both are empty, the sub-headings are dropped and
 the page shows one line under the heading: "No requests waiting." A failed load
 shows the error message only.
+
+*Amended 2026-11-30: the rows are the control. Clicking a row opens a side panel with the
+request's details and its Approve / Reject buttons (see "Superadmin Change requests — a row
+opens a side panel"); the tables no longer carry inline buttons or inline error banners. The
+heading, the "N pending requests" count, and the empty-state wording above are unchanged.
+Frontend only; no backend or API change.*
 
 ### Branding
 
