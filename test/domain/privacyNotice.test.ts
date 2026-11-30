@@ -36,10 +36,10 @@ describe('buildPrivacyNotice', () => {
     expect(en).toContain('eight years');
   });
 
-  it('is marked draft', () => {
+  it('is published, not draft', () => {
     const n = buildPrivacyNotice(base);
-    expect(n.isDraft).toBe(true);
-    expect(n.templateVersion).toBe('2026-11-24-draft');
+    expect(n.isDraft).toBe(false);
+    expect(n.templateVersion).toBe('2026-11-30');
   });
 
   it("includes the restaurant's own addition last", () => {
@@ -64,12 +64,13 @@ describe('buildPrivacyNotice', () => {
   });
 });
 
-describe('DPA draft', () => {
-  it('has 14 sections in both languages, starting with the placeholder', () => {
-    expect(CURRENT_DPA.isDraft).toBe(true);
+describe('DPA current version', () => {
+  it('is published with 14 sections in both languages and no placeholder paragraphs', () => {
+    expect(CURRENT_DPA.isDraft).toBe(false);
     for (const lang of ['de', 'en'] as const) {
       expect(CURRENT_DPA.sections[lang]).toHaveLength(14);
-      expect(CURRENT_DPA.sections[lang][0].paragraphs[0]).toMatch(/^\[(Platzhalter|Placeholder)/);
+      for (const s of CURRENT_DPA.sections[lang])
+        for (const para of s.paragraphs) expect(para).not.toMatch(/^\[(Platzhalter|Placeholder)/);
     }
   });
 

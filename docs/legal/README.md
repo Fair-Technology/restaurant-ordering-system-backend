@@ -11,9 +11,9 @@ Everything the platform writes as legal wording lives in code, so a change is on
 
 ## Draft status
 
-All platform-written wording is a placeholder marked "DRAFT – not reviewed by a lawyer". `isDraft: true` on a document makes the admin and storefront show it as a draft. Nothing here is lawyer-approved yet.
+The DPA's real text (version `2026-11-30`) and the privacy notice (`PRIVACY_TEMPLATE_VERSION = '2026-11-30'`) are published with `isDraft: false` / `PRIVACY_IS_DRAFT = false`. Manish made that call on 2026-11-30, ahead of formal lawyer sign-off, and will confirm the wording with his lawyer afterwards. The two earlier DPA versions (`2026-10-01-draft`, `2026-10-13-draft`) stay in `DPA_VERSIONS` as frozen history, still containing placeholder clauses, for owners who accepted them.
 
-Sign-off: Manish reviews Claude's draft wording. Privacy notice: set `PRIVACY_IS_DRAFT = false` and drop `-draft` from `PRIVACY_TEMPLATE_VERSION`; diners accept nothing, so no one is asked again. DPA: it cannot leave draft while any clause starts with the placeholder; a non-draft DPA is a new appended version with `isDraft: false`, which owners accept once.
+The draft mechanism still exists: `isDraft: true` on a document (or `PRIVACY_IS_DRAFT = true`) makes the admin and storefront show it as a draft. A DPA that leaves draft is a new appended version with `isDraft: false`, which owners accept once; the privacy notice needs no acceptance from diners, so no one is asked again.
 
 ## Publishing a new DPA version
 
