@@ -3218,11 +3218,17 @@ declared". For `has_products`, the "Set up" link follows it: with
 `hasAnyProducts` false it opens the Dishes page with `?addProduct=1`, which
 opens the Add-dish drawer directly; with it true the link opens the plain
 Dishes list, unchanged, since the fix is then to activate or complete an
-existing dish. This applies everywhere the checklist is shown. The footer shows how many items are
-still open, with "Switch shop online". The latter is disabled while
+existing dish. This applies everywhere the checklist is shown. What the footer offers depends
+on whether the shop is already live. For an Offline shop it shows how many items
+are still open, with "Switch shop online". The button is disabled while
 anything is open; once everything is met it makes the same update as the
 fast path (`isPaused: false`), and on failure it shows an inline error and
-stays on the page so the owner can retry.
+stays on the page so the owner can retry. For a shop that is already Online or
+Paused (rs-admin, 2026-11-30) the page never offers "Switch shop online": the
+header's lead text says "Everything is done. Your shop is online." (or, while
+orders are paused, that the shop is online and orders are paused), and if
+criteria are still open it says the shop stays online and lists what is
+needed before the next switch-on, with no button at all.
 
 **The sidebar Shop status entry (rs-admin, 2026-11-27).** The sidebar shows one
 "Shop status" control under the shop switcher, replacing the earlier pair of
