@@ -3927,8 +3927,24 @@ house between businesses.
   page with a filterable code table, search, and a drawer for new codes. The page
   header spans the full content width and carries a "New code" button. It is
   disabled once the shop has 50 codes, with the reason "You've reached the limit of
-  50 codes." There is no delete, so the page never says that switching a code off
-  makes room.
+  50 codes."
+  **Deleting a code (backend built 2026-11-30, `DELETE /api/shops/{shopId}/discount-codes/{codeId}`;
+  the admin UI is a follow-up):** each code with 0 uses shows a delete action. Clicking it asks
+  "Delete code {CODE}? This can't be undone." (DE: "Code {CODE} löschen? Das kann nicht rückgängig
+  gemacht werden."). A used code shows only the on/off switch; the delete action is absent, with a
+  short reason available (tooltip or disabled-state copy). The server is the gate, not the page: a
+  used code is refused with 409 `DISCOUNT_CODE_USED`, and the permission is `manage_shop`, as for
+  creating. "Used" is the same definition as the Uses column and checkout (any order carrying the
+  code except one that ended REJECTED or CANCELLED without being accepted), so an unfinished order
+  holding the code also blocks the delete. The count is taken fresh at delete time, not from the page
+  as loaded; a code used between page load and the click is refused with that error, and an id that
+  is already gone (for example deleted by someone else) gives 404. The page refreshes its list on
+  either refusal. Deleting frees its slot in the 50-code limit at once, and the code text may be used
+  again in a new code (which gets a new id). **Decision, open checkout:** a code deleted while a
+  guest has it applied in an unfinished checkout is refused at the final order step exactly like an
+  unknown code (`resolveDiscount` looks the code up in the live list); the order does not go through
+  with the deleted code's discount, and the discount is not silently dropped. Loyalty vouchers are
+  unaffected. Editing a code, deleting a used code and bulk delete do not exist.
   **Discount codes card:** title, a green "N active codes" count, and a right-aligned
   "N of 50 codes" count, then the helper line. Below it, status filter chips with
   live counts (All / Active / Not started / Expired or used up / Off) and a "Search

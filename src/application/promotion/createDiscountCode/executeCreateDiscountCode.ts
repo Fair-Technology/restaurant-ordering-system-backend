@@ -14,7 +14,7 @@ import { mutatePromotions } from '../mutatePromotions';
 import type { PromotionsDto } from '../dtos';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
-/** Adds a discount code. Codes cannot be edited or deleted afterwards: switch one off and make a new one. */
+/** Adds a discount code. Codes cannot be edited afterwards. One that was never used can be deleted; a used one can only be switched off. */
 export async function executeCreateDiscountCode(
   input: { shopId: string; body?: Record<string, unknown>; now?: Date },
   httpRequest: HttpRequest,

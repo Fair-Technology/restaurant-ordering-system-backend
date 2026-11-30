@@ -39,6 +39,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
 
   'promotion.code_create': discounts,
   'promotion.code_update': discounts,
+  'promotion.code_delete': discounts,
   'promotion.loyalty_update': discounts,
 
   'staff.create': staff,

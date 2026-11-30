@@ -879,6 +879,14 @@
         "Promotions"
       ]
     },
+    "DELETE /shops/{shopId}/discount-codes/{codeId}": {
+      "tags": [
+        "Promotions"
+      ],
+      "operationId": "deleteDiscountCode",
+      "summary": "Delete a discount code that was never used",
+      "description": "Removes a discount code entirely. Only a code with zero uses can be deleted; \"used\" is counted fresh at delete time (every order carrying the code except one that ended REJECTED or CANCELLED without being accepted). Needs the same permission as creating codes (manage_shop). Frees a slot in the 50-code limit at once, and the code string can be created again afterwards (with a new id). The deletion is audited (promotion.code_delete). Returns the updated promotions list. 409 DISCOUNT_CODE_USED if the code has already been used (switch it off instead); 404 if the id does not exist, including when a concurrent request deleted it first."
+    },
     "POST /shops/{shopId}/dpa-acceptance": {
       "tags": [
         "Legal"

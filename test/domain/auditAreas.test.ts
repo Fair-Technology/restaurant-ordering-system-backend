@@ -57,6 +57,6 @@ describe('audit areas', () => {
   it('actionsForArea partitions the map', () => {
     const all = AUDIT_AREAS.flatMap((a) => actionsForArea(a));
     expect(all.sort()).toEqual(Object.keys(AUDIT_ACTION_AREAS).sort());
-    expect(actionsForArea('discounts')).toEqual(['promotion.code_create', 'promotion.code_update', 'promotion.loyalty_update']);
+    expect(actionsForArea('discounts')).toEqual(['promotion.code_create', 'promotion.code_update', 'promotion.code_delete', 'promotion.loyalty_update']);
   });
 });

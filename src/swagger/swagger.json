@@ -4716,6 +4716,63 @@
       }
     },
     "/shops/{shopId}/discount-codes/{codeId}": {
+      "delete": {
+        "summary": "Delete a discount code that was never used",
+        "description": "Removes a discount code entirely. Only a code with zero uses can be deleted; \"used\" is counted fresh at delete time (every order carrying the code except one that ended REJECTED or CANCELLED without being accepted). Needs the same permission as creating codes (manage_shop). Frees a slot in the 50-code limit at once, and the code string can be created again afterwards (with a new id). The deletion is audited (promotion.code_delete). Returns the updated promotions list. 409 DISCOUNT_CODE_USED if the code has already been used (switch it off instead); 404 if the id does not exist, including when a concurrent request deleted it first.",
+        "operationId": "deleteDiscountCode",
+        "tags": [
+          "Promotions"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "codeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
       "patch": {
         "operationId": "setDiscountCodeActive",
         "tags": [
