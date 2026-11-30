@@ -3866,6 +3866,14 @@ own" (`shops.coverImageNote`) when the shop has no own cover, but switches to
 the shorter "Your photo stays saved even if you hide the banner"
 (`shops.coverImageNoteOwn`, no mention of a default) once the shop has set its
 own cover photo.
+Cover image preview fix (2026-11-30): the preview always shows the full banner
+image, uncovered, at `w-36 sm:w-44`, and its aspect ratio follows the shared
+cover ratio constant (`COVER_IMAGE_RULE.aspect`) instead of a hard-coded value.
+"Default photo" (localized, `shops.coverDefaultLabel`) is now plain text next to
+the row title, not drawn over the picture, and only shows when the image shown
+is a platform/bundled default (never once the shop has its own cover). The
+"banner switched off" pill stays as a small overlay on the preview; that
+intentional indicator is unchanged.
 
 **How banner and logo are shown (Manish, 2026-10-10, decided live in the UI;
 merged to `dev` in storefront + admin, not yet pushed):**
