@@ -2258,6 +2258,18 @@ from the start, everyone defaulting to full access, so an invited helper can be
 restricted later without a rewrite. **Impersonating an owner is not offered**
 (parked, §22). A per-owner `maxShops` override set here is durable: it survives the owner's own sign-ins and audited actions, not just the moment it was set.
 
+- **Superadmin look and navigation (decided 2026-11-30):** the console uses rs-admin's
+  design language: self-hosted Roboto, flat white bordered cards (no glass/blur), pill
+  buttons, bordered inputs, an eyebrow + title + one-line description on every page, and
+  the same compact sidebar rows. Colours stay superadmin's own: a flat pale-blue page
+  (`#f0f4ff`), dark-indigo text, indigo accent. Never rs-admin's warm neutrals or black
+  buttons. The sidebar is grouped: **Dashboard** (top, no label); **Restaurants** (Shops,
+  Owners, Orders, Change Requests); **Watch** (Decline watch, Content reports);
+  **Platform** (Plans, Roles, Food & tax lists, Legal, Cover images); **Settings** on its
+  own line after the groups; then, at the bottom, **Account** and **Sign out**. Orders
+  stays disabled until a shop is open. Routes and permissions are unchanged. **Account**
+  is a read-only row showing who is signed in (the signed-in email); there is no account
+  editing.
 - **Owners API (built):** `GET /platform/owners` (read level; any platform
   role) lists restaurant owners, paginated (`page` default 1, `pageSize` default
   20, max 100) and searchable by email or name. Owners with zero shops are
