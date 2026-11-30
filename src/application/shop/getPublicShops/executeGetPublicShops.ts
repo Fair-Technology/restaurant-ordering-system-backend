@@ -20,9 +20,9 @@ export function toPublicShopSummary(shop: Shop, now: Date, defaultImage: CoverLi
       postcode: shop.address?.postcode?.trim() || null,
     },
     branding: b
-      ? { logoUrl: b.logoUrl ?? null, heroImageUrl: b.heroImageUrl ?? null, accentColor: b.accentColor ?? null, showHero: b.showHero !== false, ...defaultHeroFieldsFor(b, defaultImage) }
+      ? { logoUrl: b.logoUrl ?? null, heroImageUrl: b.heroImageUrl ?? null, accentColor: b.accentColor ?? null, showHero: b.showHero !== false, logoIncludesName: b.logoIncludesName === true, ...defaultHeroFieldsFor(b, defaultImage) }
       : defaultImage
-        ? { logoUrl: null, heroImageUrl: null, accentColor: null, showHero: true, ...defaultHeroFieldsFor(null, defaultImage) }
+        ? { logoUrl: null, heroImageUrl: null, accentColor: null, showHero: true, logoIncludesName: false, ...defaultHeroFieldsFor(null, defaultImage) }
         : null,
     openingHours: shop.openingHours ?? {},
     closures: shop.closures ?? [],

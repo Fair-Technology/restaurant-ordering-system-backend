@@ -138,6 +138,56 @@ describe('executeUpdateShop banner switch', () => {
   });
 });
 
+describe('executeUpdateShop logoIncludesName', () => {
+  const branding = { logoUrl: 'https://cdn.example.com/l.png', heroImageUrl: null, accentColor: null };
+  const auditChanges = () => (logAudit as any).mock.calls[0][0].changes as any[];
+  const logoNameLines = () => auditChanges().filter((c) => c.field === 'branding.logoIncludesName');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authorizeShopAction as any).mockResolvedValue(ownerAccess);
+    (updateShop as any).mockImplementation(async (s: any) => s);
+  });
+
+  it('refuses a non-boolean value', async () => {
+    (findShopById as any).mockResolvedValue(makeShop({ branding }));
+    const result = await executeUpdateShop({ shopId: 'shop-1', branding: { ...branding, logoIncludesName: 'yes' } } as any, {} as any);
+    expect(result).toEqual({ ok: false, code: 'INVALID_INPUT', error: 'branding.logoIncludesName must be a boolean' });
+    expect(updateShop).not.toHaveBeenCalled();
+  });
+
+  it('persists true and logs false → true', async () => {
+    (findShopById as any).mockResolvedValue(makeShop({ branding }));
+    const result = await executeUpdateShop({ shopId: 'shop-1', branding: { ...branding, logoIncludesName: true } } as any, {} as any);
+    expect(result.ok).toBe(true);
+    expect(updateShop).toHaveBeenCalledWith(expect.objectContaining({ branding: { ...branding, logoIncludesName: true } }));
+    expect(logoNameLines()).toEqual([{ field: 'branding.logoIncludesName', from: false, to: true }]);
+    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'shop.update' }));
+  });
+
+  it('logs true → false when turned back off', async () => {
+    (findShopById as any).mockResolvedValue(makeShop({ branding: { ...branding, logoIncludesName: true } }));
+    await executeUpdateShop({ shopId: 'shop-1', branding: { ...branding, logoIncludesName: false } } as any, {} as any);
+    expect(logoNameLines()).toEqual([{ field: 'branding.logoIncludesName', from: true, to: false }]);
+  });
+
+  it('logs nothing about it when unchanged (absent equals false)', async () => {
+    (findShopById as any).mockResolvedValue(makeShop({ branding }));
+    await executeUpdateShop({ shopId: 'shop-1', branding: { ...branding, accentColor: '#112233' } } as any, {} as any);
+    expect(logoNameLines()).toEqual([]);
+    (logAudit as any).mockClear();
+    await executeUpdateShop({ shopId: 'shop-1', branding: { ...branding, logoIncludesName: false } } as any, {} as any);
+    expect(logoNameLines()).toEqual([]);
+  });
+
+  it('does not reset it when the logo is removed', async () => {
+    (findShopById as any).mockResolvedValue(makeShop({ branding: { ...branding, logoIncludesName: true } }));
+    await executeUpdateShop({ shopId: 'shop-1', branding: { ...branding, logoUrl: null, logoIncludesName: true } } as any, {} as any);
+    expect(updateShop).toHaveBeenCalledWith(expect.objectContaining({ branding: expect.objectContaining({ logoUrl: null, logoIncludesName: true }) }));
+    expect(logoNameLines()).toEqual([]);
+  });
+});
+
 describe('executeUpdateShop audit action key', () => {
   beforeEach(() => {
     vi.clearAllMocks();

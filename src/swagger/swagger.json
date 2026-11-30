@@ -13917,6 +13917,9 @@
           },
           "showHero": {
             "type": "boolean"
+          },
+          "logoIncludesName": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -14587,6 +14590,9 @@
           },
           "showHero": {
             "type": "boolean"
+          },
+          "logoIncludesName": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -14594,6 +14600,7 @@
           "defaultHeroCardImageUrl",
           "defaultHeroImageUrl",
           "heroImageUrl",
+          "logoIncludesName",
           "logoUrl",
           "showHero"
         ],
@@ -20650,6 +20657,9 @@
               },
               "showHero": {
                 "type": "boolean"
+              },
+              "logoIncludesName": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -21084,6 +21094,9 @@
                 "nullable": true
               },
               "showHero": {
+                "type": "boolean"
+              },
+              "logoIncludesName": {
                 "type": "boolean"
               }
             },

@@ -3643,6 +3643,17 @@ pattern as dish/combo photos ("Add logo"/"Replace logo",
 "Add photo"/"Replace photo") instead of the native "Choose file" control;
 the underlying upload, validation and crop flow is unchanged.
 
+**Logo includes name (2026-11-30, t_125a1e82):** `ShopBranding.logoIncludesName`
+is an optional boolean saying the uploaded logo image already contains the
+restaurant name, so the storefront top bar can skip rendering the name beside it.
+Stored absent → `false` (not ticked) — the opposite of `showHero`; the effective
+value is always `branding?.logoIncludesName === true`. It is set through the
+`branding` object of `PATCH /shops/{shopId}` and must be a boolean. Changes are
+audit-logged under `shop.update` as `branding.logoIncludesName` (`from`/`to`).
+Removing or replacing the logo never touches it. It is exposed as
+`branding.logoIncludesName` on `GET /shops/public`, `GET /shops/slug/{slug}` and
+the admin `GET /shops/{shopId}`.
+
 **Admin Settings → Look UI, compact rows (2026-11-30, rs-admin):** Logo, Cover
 image, Accent colour and Menu languages in Settings → Look each render as one
 compact row (`CompactSettingsRow`: thumbnail or swatch, title and one short

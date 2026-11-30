@@ -73,7 +73,7 @@ export async function executeUseLibraryCoverImageForShop(
     const oldUrl = shop.branding?.heroImageUrl ?? null;
     const result = await updateShopInRepo({
       ...shop,
-      branding: { ...(shop.branding ?? { logoUrl: null, heroImageUrl: null, accentColor: null }), heroImageUrl: destUrl },
+      branding: { ...(shop.branding ?? { logoUrl: null, heroImageUrl: null, accentColor: null, logoIncludesName: false }), heroImageUrl: destUrl },
       updatedAt: new Date().toISOString(),
     });
 

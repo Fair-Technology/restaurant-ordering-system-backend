@@ -70,7 +70,7 @@ export async function executeSetShopLogo(
     }
 
     const updatedBranding = {
-      ...(shop.branding ?? { logoUrl: null, heroImageUrl: null, accentColor: null }),
+      ...(shop.branding ?? { logoUrl: null, heroImageUrl: null, accentColor: null, logoIncludesName: false }),
       logoUrl: request.url,
     };
 

@@ -9,6 +9,8 @@ export interface ShopBranding {
   accentColor: string | null;
   /** Whether the shop page shows its banner at all. Missing means on; the uploaded picture is kept while off. */
   showHero?: boolean;
+  // Whether the uploaded logo image already contains the restaurant name. Missing means false (not ticked).
+  logoIncludesName?: boolean;
 }
 
 export type ShopRoleKey = 'owner' | 'manager' | 'staff';

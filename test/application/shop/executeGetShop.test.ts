@@ -101,3 +101,24 @@ describe('executeGetShop platform default banner (admin preview)', () => {
     expect(await run({ logoUrl: null, accentColor: null, heroImageUrl: null })).toMatchObject({ defaultHeroImageUrl: null, defaultHeroCardImageUrl: null });
   });
 });
+
+describe('executeGetShop logoIncludesName', () => {
+  const run = async (branding: any) => {
+    (findShopById as any).mockResolvedValue({ ...CARD_SHOP, branding });
+    const r: any = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    return r.data.branding;
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authenticate as any).mockResolvedValue({ kind: 'staff', shopId: CARD_SHOP.id });
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role: 'owner' }, permissions: [] });
+    (getSystemConfig as any).mockResolvedValue({ id: 'global' });
+    (getDefaultCoverLibraryImage as any).mockResolvedValue(null);
+  });
+  it('returns the stored value, even with no logo', async () => {
+    expect(await run({ logoUrl: null, accentColor: null, heroImageUrl: null, logoIncludesName: true })).toMatchObject({ logoIncludesName: true });
+  });
+  it('absent on a stored branding object stays absent (reads as false)', async () => {
+    expect((await run({ logoUrl: null, accentColor: null, heroImageUrl: null })).logoIncludesName).not.toBe(true);
+  });
+});
