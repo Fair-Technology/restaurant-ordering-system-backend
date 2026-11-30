@@ -4157,6 +4157,12 @@ promote job rebuilds the tagged commit under the production environment's
 variables.** Every variable a front-end reads must also be mapped in its
 workflow's build step, or it silently becomes `undefined`.
 
+The dev build also guards container creation: `npm test` fails if
+`infra/main.bicep` gains a Cosmos container that is not yet recorded in
+`infra/live-containers.json`, so a container cannot reach a deploy before
+someone has created it by hand. See `infra/README.md` ("Adding a container:
+container first, always") for the procedure.
+
 ### Dev-only test-clock routes
 
 The backend exposes `POST /platform/test-clock/...` routes that advance the

@@ -155,8 +155,12 @@ Release order for any change that adds a container:
      --query "resource.partitionKey.paths" -o tsv
    ```
 
-4. **Then deploy the code**, and probe the read path that uses the container.
-5. **Add the name to the container list in [AGENTS.md](../AGENTS.md)** so the
+4. **Add the container's name to `infra/live-containers.json`.** CI fails the
+   build (`npm test`, which gates the dev deploy) if `main.bicep` lists a
+   container that is not in this file yet — this is what step 1's merge alone
+   does not protect against.
+5. **Then deploy the code**, and probe the read path that uses the container.
+6. **Add the name to the container list in [AGENTS.md](../AGENTS.md)** so the
    next reader does not have to diff bicep against the live account.
 
 ## Order emails and timer
