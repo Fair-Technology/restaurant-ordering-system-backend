@@ -13,7 +13,7 @@ app.http('setBusyMode', {
     try {
       const body = await readJsonObject(request);
       if (!body) return { status: 400, jsonBody: { error: BODY_NOT_OBJECT_ERROR } };
-      return mapResultToHttp(await executeSetBusyMode({ shopId: request.params.shopId, on: body.on }, request));
+      return mapResultToHttp(await executeSetBusyMode({ shopId: request.params.shopId, on: body.on as boolean, minutes: body.minutes as number | undefined }, request));
     } catch (error) {
       return internalServerError('setBusyMode', error);
     }
