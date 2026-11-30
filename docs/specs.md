@@ -3641,6 +3641,61 @@ panel: full-screen below 640 px, a fixed wide panel above it.
 an already-offline shop offline. UI label and dialog copy only; same `PATCH` toggling
 `offlineBySuperadmin`. Unchanged by the panel.)
 
+**Superadmin Shop panel — Orders is a fifth section (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) *This supersedes the
+Shops-list entry above where it says the panel has four sections and that `/shops/:id/orders`
+stays its own page.* The shop's order list is no longer a standalone page; it is the
+**Orders** section of the Shops side panel, after Details, Subscription, Usage and Activity.
+
+- **Section:** the former Orders page's content moved into the panel unchanged (same
+  `GET` orders request, "N orders total" line, status badges, mobile cards and desktop
+  table, pagination, empty and error states), without a page heading or "← Back to Shops"
+  link of its own: the panel header already names the shop. Its nav status line is
+  "N orders" (the total), "—" if the count failed to load, "Loading…" while it is loading.
+- **Links:** `/shops/:id/orders` redirects to `/shops?shop=<id>&section=orders`, like the
+  Subscription, Usage and Activity links. The sidebar's shop-scoped **Orders** item opens the
+  panel on that section (it is enabled while a shop panel is open; greyed out otherwise, as
+  before) and shows as current only while the Orders section is showing. "View orders" in
+  Details switches to the Orders section inside the open panel, without closing it.
+- **Unsaved changes:** switching to Orders is a section switch, so it asks the same
+  "You have unsaved changes to this shop. Leave without saving?" as the other sections.
+
+**Superadmin Owners list — a row opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30.) The Owners list keeps its
+compact table (cards on a phone), but the row itself is now the control, as on the Shops
+list: clicking it, or pressing Enter while it is focused, opens that owner in the same
+right-hand side panel component the Shops list uses. This replaces the per-row "Edit shop
+limit" button and its centered dialog, and the per-row "Copy ID" button; both capabilities
+now live in the panel. The "Default max shops" setting stays above the list and is not part
+of the panel. The panel has a single view (no section nav).
+
+- **Header:** a close (X) button, the owner's name (else email, else user ID) as the title,
+  the email as the subtitle (nothing if there is none), and a **Copy ID** button at the
+  right that copies the owner's user ID.
+- **Body:** a read-only summary (shop count, with the "At limit" badge when it applies, and
+  the current limit, e.g. "3 (default)") above the shop-limit editor: three choices — **Use
+  global default**, **Unlimited**, **Custom** (a whole number of 1 or more). Wording and
+  rules are those of the old dialog: "Global default is currently N shops. This owner has M
+  shops."; an invalid custom value shows "Enter a whole number of 1 or more."; a resulting
+  limit below the owner's current shop count shows an amber "This is below the owner's current
+  N shops. Existing shops are unaffected; only creating new shops is blocked." Saving sends
+  the same request as before (`maxShops`: `null` for the default, `-1` for unlimited, or the
+  number).
+- **Footer:** a saved / unsaved status, **Discard** and **Save changes** (both disabled until
+  something changed). Saving keeps the panel open and shows "All changes saved"; a failure
+  shows the API's message and keeps what was typed. **Read-only operators**
+  (`Platform.ReadOnly`) can open the panel and Copy ID, but there is no footer and the choices
+  are disabled.
+- **Unsaved changes:** closing the panel or opening another owner while the limit has unsaved
+  edits asks "You have unsaved changes to this owner's shop limit. Leave without saving?"
+  first; so do the browser's back button and closing or reloading the tab.
+- **URL:** the open owner is in the address: `/owners?owner=<userId>`, so deep links and
+  back / forward work. The owner is looked up in the list page that is loaded, as there is no
+  owner-by-id request: a link to an owner who is not on the current page or search shows
+  "Owner not found in the current list…" in the panel, with a way to close it. Opening or
+  closing the panel never changes the list's search text or page. Closing returns focus to
+  the row that opened the panel; while open, Tab stays inside the panel and Escape closes it.
+
 **Shop Usage page — one compact card (rs-superadmin, decided 2026-11-30, walkthrough;
 frontend UX only — no backend or API change).** *Amended 2026-11-30 (t_73393cd5): this is
 now the **Usage section of the Shops side panel** (`ShopUsageSection.tsx`), not a standalone
