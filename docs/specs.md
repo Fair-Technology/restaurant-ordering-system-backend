@@ -2592,6 +2592,27 @@ region's language. Further languages are future work and not part of this rule.
   fixed bilingual strings keyed on the invoice's language, not from these
   reference-list labels.
 
+### Country is a drop-down of supported countries (decided 2026-11-30)
+
+The Country field on the superadmin Food & Tax Lists editor (`rs-superadmin`
+`ReferenceListsPage.tsx`) was previously free text accepting any two letters
+(default `DE`), which let an operator type something that reads like a language
+code rather than a country (e.g. "EN") and save reference data under it by
+mistake. It is now a labelled drop-down ("Country") showing country name + code,
+e.g. "Germany (DE)", sourced from the same list of countries a restaurant can be
+opened in that `rs-admin` uses when creating a restaurant (`rs-admin`'s
+`OPENED_COUNTRIES`, today just Germany). `rs-superadmin` mirrors that list
+locally as `SUPPORTED_COUNTRIES` (code + label only) since the two repos share
+no package — the same pattern already used for `ORIGINAL_LANGUAGE_COUNTRIES`
+across `rs-backend` and `rs-admin`. Default remains Germany; with a single entry
+the control still renders as a drop-down, not a plain label. Switching country
+with unsaved edits still prompts the existing unsaved-changes dialog.
+
+**Audit finding (2026-11-30, dev Cosmos `system_config`, read-only):** the only
+stored reference-list document is `reference_lists:DE` (`countryCode` `DE`). No
+document exists under a country code outside DE, so no data was saved under a
+non-country code such as "EN" before this fix. Nothing was deleted or modified.
+
 ---
 
 ## 14. Global readiness
