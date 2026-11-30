@@ -31,7 +31,7 @@ describe('executeGetPublicLegalPack', () => {
     expect(r.ok).toBe(true);
     expect(r.data.impressum.lines[0]).toEqual({ label: 'Anbieter', value: 'Ma Pasta GmbH' });
     expect(r.data.terms.revision).toBe(1);
-    expect(r.data.privacyNotice.isDraft).toBe(true);
+    expect(r.data.privacyNotice.isDraft).toBe(false);
     expect(r.data.seller).toEqual({ legalName: 'Ma Pasta GmbH', phone: '069 1234567' });
   });
 
@@ -99,7 +99,7 @@ describe('executeGetPublicLegalPack', () => {
       id: 's', slug: 'p', name: 'Pizzeria', countryCode: 'DE', isPaused: false, legal: COMPLETE_LEGAL,
     });
     const r: any = await executeGetPublicLegalPack({ slug: 'p', lang: 'de' });
-    expect(r.data.privacyNotice.isDraft).toBe(true);
+    expect(r.data.privacyNotice.isDraft).toBe(false);
   });
 
   it('unsupported language falls back to German for a DE shop', async () => {
@@ -119,7 +119,7 @@ describe('executeGetDpaDocument', () => {
   it('returns the current agreement when no version is given', async () => {
     const r: any = await executeGetDpaDocument({});
     expect(r.ok).toBe(true);
-    expect(r.data.isDraft).toBe(true);
+    expect(r.data.isDraft).toBe(false);
   });
 
   it('unknown version is NOT_FOUND', async () => {

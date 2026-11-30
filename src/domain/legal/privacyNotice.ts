@@ -2,10 +2,10 @@ import { ImpressumFields, LegalLanguage } from './impressum';
 import { PlatformLegalIdentity } from './PlatformLegalIdentity';
 import { LegalSection, STRIPE_PRIVACY_URL, SUB_PROCESSORS } from './platformDocuments';
 
-export const PRIVACY_TEMPLATE_VERSION = '2026-11-24-draft';
+export const PRIVACY_TEMPLATE_VERSION = '2026-11-30';
 export const PRIVACY_NOTICE_CHANGED_ERROR =
   'The privacy notice wording has changed — reload and agree to the current version';
-export const PRIVACY_IS_DRAFT = true; // flip to false (and drop '-draft' from the version) once Manish approves
+export const PRIVACY_IS_DRAFT = false; // set false 2026-11-30 (Manish, ahead of formal lawyer sign-off — see docs/legal/README.md)
 
 export interface PrivacyNotice {
   templateVersion: string;
@@ -13,7 +13,7 @@ export interface PrivacyNotice {
   sections: LegalSection[];
 }
 
-/** Draft wording by Claude, reviewed by Manish before `PRIVACY_IS_DRAFT` is set to false. */
+/** Wording drafted by Claude, published 2026-11-30 by Manish (`PRIVACY_IS_DRAFT = false`); lawyer confirmation is still pending separately. */
 export function buildPrivacyNotice(input: {
   lang: LegalLanguage;
   impressum: ImpressumFields;

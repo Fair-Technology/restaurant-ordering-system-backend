@@ -15,6 +15,7 @@ import {
 import { anonymiseOrder } from '../../src/domain/legal/erasure';
 import { ADDRESS, DELIVERY_ADDRESS } from '../fixtures/orders';
 import { ACCEPTED_DPA, ACCEPTED_PRIVACY, ACCEPTED_TERMS, COMPLETE_GMBH, COMPLETE_IDENTITY, COMPLETE_INVOICE_EXTRAS, COMPLETE_LEGAL, PUBLISHED_VERSION } from '../fixtures/legal';
+import { CURRENT_DPA } from '../../src/domain/legal/platformDocuments';
 import { DEFAULT_PLATFORM_TERMS } from '../../src/domain/legal/platformTerms';
 
 const L1 = COMPLETE_LEGAL.terms!;
@@ -197,6 +198,20 @@ describe('legal readiness', () => {
     const shop = { legal: COMPLETE_LEGAL, dpaAcceptance: { ...ACCEPTED_DPA, version: '2025-01-01' } } as any;
     expect(legalCriteria(shop, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS).find((c) => c.key === 'dpa_accepted')!.met).toBe(false);
     expect(isLegalPackComplete(shop)).toBe(true);
+  });
+
+  it('a live shop that accepted the previous DPA keeps running; go-live asks again only after a pause', () => {
+    const shop = {
+      legal: COMPLETE_LEGAL,
+      isPaused: false,
+      dpaAcceptance: { ...ACCEPTED_DPA, version: '2026-10-13-draft' },
+      privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: '2026-11-24-draft' },
+    } as any;
+    expect(CURRENT_DPA.version).toBe('2026-11-30');
+    expect(legalCriteria(shop, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS).find((c) => c.key === 'dpa_accepted')!.met).toBe(false);
+    expect(isLegalPackComplete(shop)).toBe(true);
+    expect(canPublishPrivacyNotice(shop, COMPLETE_IDENTITY)).toBe(true);
+    expect(canPublishPrivacyNotice({ ...shop, isPaused: true }, COMPLETE_IDENTITY)).toBe(false);
   });
 
   it('checkout pack needs a DPA acceptance, impressum, terms and withdrawal each', () => {

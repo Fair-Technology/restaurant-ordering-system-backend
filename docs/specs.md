@@ -2773,8 +2773,8 @@ its current slug.
   restaurant's diner privacy notice (the platform is only processor there).
   The superadmin fills in the platform identity; until then no privacy notice
   can be generated, so no restaurant can go live.
-- All platform-written wording (DPA, privacy template, guidance) is marked
-  **draft — not lawyer-reviewed** until the lawyer hour.
+- Platform-written wording (DPA, privacy template, guidance): Manish removed the
+  draft marking on 2026-11-30, ahead of lawyer sign-off; he will confirm the wording with his lawyer afterwards.
 - Owner-only **export** (JSON + German-Excel CSVs, no order notes) and
   **erasure** (anonymise, keep amounts; refused while an order is open).
 
@@ -2962,8 +2962,8 @@ and is the restaurant's own content. This section is only about what a
 - **Security:** encryption at rest and in transit, access control, a breach
   procedure with the 72-hour clock, instructions-only handling written into the
   DPA.
-- **Two obligations written now, not at go-live** (both still **draft — not
-  lawyer-reviewed**, owner Manish):
+- **Two obligations written now, not at go-live** (draft marking removed 2026-11-30 by
+  Manish, ahead of lawyer sign-off; owner Manish):
   - **Breach procedure.** As processor the platform must tell each affected
     restaurant "without undue delay"; the restaurant, as controller, has 72 hours
     from becoming aware to notify its data-protection authority, so every hour

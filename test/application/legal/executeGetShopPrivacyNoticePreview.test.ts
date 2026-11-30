@@ -40,7 +40,7 @@ describe('executeGetShopPrivacyNoticePreview', () => {
     const r: any = await executeGetShopPrivacyNoticePreview({ shopId: 's' }, {} as any);
     expect(r.data).toEqual({
       templateVersion: PRIVACY_TEMPLATE_VERSION,
-      isDraft: true,
+      isDraft: false,
       available: false,
       sections: { de: [], en: [] },
     });

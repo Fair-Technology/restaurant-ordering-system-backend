@@ -42,7 +42,7 @@ describe('legal wording', () => {
     expect(de).toContain('Karte, Apple Pay oder Google Pay');
     expect(en).toContain('card, Apple Pay or Google Pay');
     expect(CURRENT_DPA.sections.en[13].heading).toBe('Payments (Stripe)');
-    expect(CURRENT_DPA.sections.de[13].paragraphs[1]).toContain(
+    expect(CURRENT_DPA.sections.de[13].paragraphs[0]).toContain(
       'Karte, Apple Pay oder Google Pay',
     );
   });
@@ -91,11 +91,11 @@ describe('legal wording', () => {
       expect(all('en')).toContain(t);
   });
 
-  it('privacy notice version bumped and still draft', () => {
-    expect(PRIVACY_TEMPLATE_VERSION).toBe('2026-11-24-draft');
-    expect(notice('de').isDraft).toBe(true);
-    expect(notice('en').isDraft).toBe(true);
-    expect(PRIVACY_IS_DRAFT).toBe(true);
+  it('privacy notice is published (no longer draft) at version 2026-11-30', () => {
+    expect(PRIVACY_TEMPLATE_VERSION).toBe('2026-11-30');
+    expect(notice('de').isDraft).toBe(false);
+    expect(notice('en').isDraft).toBe(false);
+    expect(PRIVACY_IS_DRAFT).toBe(false);
   });
 
   it('DE and EN have the same shape', () => {
@@ -115,10 +115,22 @@ describe('legal wording', () => {
     expect(DPA_VERSIONS.map((d) => d.version)).toEqual([
       '2026-10-01-draft',
       '2026-10-13-draft',
+      '2026-11-30',
     ]);
-    expect(CURRENT_DPA).toBe(DPA_VERSIONS[1]);
-    expect(CURRENT_DPA.isDraft).toBe(true);
-    expect(CURRENT_DPA.publishedAt).toBe('2026-10-13');
+    expect(CURRENT_DPA).toBe(DPA_VERSIONS[2]);
+    expect(CURRENT_DPA.isDraft).toBe(false);
+    expect(CURRENT_DPA.publishedAt).toBe('2026-11-30');
+  });
+
+  it('DPA: current version has no placeholder text; the frozen drafts still do', () => {
+    const text = (d: (typeof DPA_VERSIONS)[number]) =>
+      JSON.stringify([d.sections.de, d.sections.en]);
+    expect(text(CURRENT_DPA)).not.toContain('[Placeholder');
+    expect(text(CURRENT_DPA)).not.toContain('[Platzhalter');
+    for (const d of [DPA_VERSIONS[0], DPA_VERSIONS[1]]) {
+      expect(text(d)).toContain('[Placeholder');
+      expect(text(d)).toContain('[Platzhalter');
+    }
   });
 
   it('DPA 2026-10-01 text is unchanged', () => {
@@ -139,13 +151,18 @@ describe('legal wording', () => {
 
   it('DPA clause 14 names card, Apple Pay and Google Pay', () => {
     expect(CURRENT_DPA.sections.de[13].heading).toBe('Zahlungen (Stripe)');
-    expect(CURRENT_DPA.sections.en[13].paragraphs[1]).toContain(
-      'card, Apple Pay or Google Pay',
-    );
-    expect(CURRENT_DPA.sections.en[13].heading).toBe('Payments (Stripe)');
-    expect(CURRENT_DPA.sections.de[13].paragraphs[1]).toContain(
-      'Karte, Apple Pay oder Google Pay',
-    );
+    expect(CURRENT_DPA.sections.en[13]).toEqual({
+      heading: 'Payments (Stripe)',
+      paragraphs: [
+        "Stripe is an independent controller for the payment data of diners who pay by card, Apple Pay or Google Pay. It is not a sub-processor of the Platform. Card and payment details go directly from the diner's browser to Stripe and do not pass through the Platform.",
+      ],
+    });
+    expect(CURRENT_DPA.sections.de[13]).toEqual({
+      heading: 'Zahlungen (Stripe)',
+      paragraphs: [
+        'Stripe ist für die Zahlungsdaten der Gäste, die per Karte, Apple Pay oder Google Pay bezahlen, ein eigenständiger Verantwortlicher. Stripe ist kein Unterauftragsverarbeiter der Plattform. Karten- und Zahlungsdaten gehen direkt vom Browser des Gastes an Stripe und laufen nicht über die Plattform.',
+      ],
+    });
   });
 
   it('diners can pay by card only (Apple Pay and Google Pay ride on card)', () => {
