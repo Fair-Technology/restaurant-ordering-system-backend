@@ -52,6 +52,8 @@ export interface ShopSummaryDto {
     requestedSlug: string;
     requestedBy: string;
     requestedAt: string;
+    requestedByLabel?: string;
+    requestedByDeleted?: boolean;
   } | null;
   pendingAddressChange: {
     requestedAddress: {
@@ -63,6 +65,8 @@ export interface ShopSummaryDto {
     };
     requestedBy: string;
     requestedAt: string;
+    requestedByLabel?: string;
+    requestedByDeleted?: boolean;
   } | null;
   createdAt: string;
   updatedAt: string;

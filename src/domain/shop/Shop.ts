@@ -150,6 +150,8 @@ export interface Shop {
     requestedSlug: string;
     requestedBy: string; // userId
     requestedAt: string; // ISO timestamp
+    requestedByLabel?: string; // read-time only, resolved from requestedBy; never persisted
+    requestedByDeleted?: boolean; // read-time only; true when the requesting user no longer exists; never persisted
   } | null;
 
   // Pending address change request (set by owner, cleared on approve/reject)
@@ -163,6 +165,8 @@ export interface Shop {
     };
     requestedBy: string; // userId
     requestedAt: string; // ISO timestamp
+    requestedByLabel?: string; // read-time only, resolved from requestedBy; never persisted
+    requestedByDeleted?: boolean; // read-time only; true when the requesting user no longer exists; never persisted
   } | null;
 
   // Stripe Connect (payments onboarding)

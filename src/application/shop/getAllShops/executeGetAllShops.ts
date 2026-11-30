@@ -6,6 +6,7 @@ import { findAllShopsIncludingDeleted } from '../../../infrastructure/cosmos/sho
 import { GetAllShopsRequestDto, GetAllShopsResultDto, ShopSummaryDto } from './dtos';
 import { ApplicationResult } from '../../_shared/types';
 import { requirePlatform } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { resolveShopChangeRequestLabels } from '../resolveShopChangeRequestLabels';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
 export async function executeGetAllShops(
@@ -20,6 +21,7 @@ export async function executeGetAllShops(
     }
 
     const shops = await findAllShopsIncludingDeleted();
+    await resolveShopChangeRequestLabels(shops);
 
     const shopDtos: ShopSummaryDto[] = shops.map((shop) => ({
       id: shop.id,
@@ -44,8 +46,25 @@ export async function executeGetAllShops(
       openingHours: shop.openingHours,
       closures: shop.closures,
       branding: shop.branding ?? null,
-      pendingNameChange: shop.pendingNameChange ?? null,
-      pendingAddressChange: shop.pendingAddressChange ?? null,
+      pendingNameChange: shop.pendingNameChange
+        ? {
+            requestedName: shop.pendingNameChange.requestedName,
+            requestedSlug: shop.pendingNameChange.requestedSlug,
+            requestedBy: shop.pendingNameChange.requestedBy,
+            requestedAt: shop.pendingNameChange.requestedAt,
+            requestedByLabel: shop.pendingNameChange.requestedByLabel,
+            requestedByDeleted: shop.pendingNameChange.requestedByDeleted,
+          }
+        : null,
+      pendingAddressChange: shop.pendingAddressChange
+        ? {
+            requestedAddress: shop.pendingAddressChange.requestedAddress,
+            requestedBy: shop.pendingAddressChange.requestedBy,
+            requestedAt: shop.pendingAddressChange.requestedAt,
+            requestedByLabel: shop.pendingAddressChange.requestedByLabel,
+            requestedByDeleted: shop.pendingAddressChange.requestedByDeleted,
+          }
+        : null,
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     }));
