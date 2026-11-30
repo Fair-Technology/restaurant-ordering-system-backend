@@ -2403,6 +2403,8 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
 
 Settings read and write the same `GET` / `PATCH platform/config` endpoints as before; only their page moved. Settings are read-only for superadmin users without write permission.
 
+**Settings and Roles & Permissions share the Legal page's content width** (decided 2026-11-30, superadmin walkthrough). On wide screens the Settings card and the Roles & Permissions table (with its Save button) are capped at the same max width as the Legal page's content column (720px), left-aligned under the page heading instead of stretching across the window. Phone widths are unchanged. List pages (Shops, Owners, Plans, etc.) are unaffected and stay full width.
+
 **Who counts as platform staff is decided by where the identity comes from.**
 The API trusts two token issuers and they mean different things: the **customer
 tenant** (Entra External ID) signs in restaurant owners and grants normal
