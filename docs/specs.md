@@ -2890,6 +2890,36 @@ its current slug.
   the customer's email again in an inline panel before the anonymise button
   enables, replacing the old `window.confirm`.
 
+**As built in t_0f96e7fb (superadmin Legal page redesign):**
+
+- The superadmin Legal page (`/platform-legal`) now also shows **one section at
+  a time** via a left-hand nav, persisted in the URL as `?section=`, mirroring
+  the rs-admin pattern above (a separate component in a separate repo, not
+  shared code). There are two groups: **"Your company"** (section `identity`,
+  "Operator details" — the default, shown with no `?section=` or an
+  unrecognised one) and **"For restaurants"** (section `terms`, "Terms and
+  conditions"; section `data`, "Data processing").
+- **Operator details** is the "Platform and operator" card and the "EU
+  representative" card together, saved by one Save button. **Terms and
+  conditions** is the existing draft / publish / published-versions UI for
+  restaurants' platform terms. **Data processing** is the current
+  data-processing-agreement version/draft badge plus the sub-processors table
+  (desktop) / list (phone). Content is unchanged; each is now its own section.
+- **Desktop menu look**: one bordered white panel with group headings and a
+  divider between the two groups, the selected row styled like the main
+  sidebar's own selected nav item. On phone the nav collapses to a
+  horizontally scrolling row of pills with no group headings, as in the rs-admin
+  equivalent. Postal/representative addresses stay free text and wrap onto
+  multiple lines (never truncated).
+- **Leaving a section with unsaved changes warns**, using the same dialog as
+  leaving the page (identity form or terms draft dirty): switching sections is
+  treated like navigating away. Publish's own confirmation step inside Terms
+  and conditions is unchanged.
+- A load failure in one section's data does not blank the other sections or
+  the nav; each section's query/error state is scoped to that section.
+- Out of scope / unchanged: wording and legal texts, what is saved, and all
+  backend behaviour and endpoints.
+
 ### Manish is a processor, not a controller — except for owners
 
 Manish is based in Australia with no EU establishment and wants no controller
