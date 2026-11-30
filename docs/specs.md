@@ -1834,7 +1834,9 @@ per-restaurant override. No trial: Basic *is* the trial. A trial or a plan
 change can be granted by hand from superadmin with a reason and an expiry (the
 existing `superadmin_override` mechanism).
 
-> Decided 2026-11-30: the superadmin Subscription page (`/shops/:id/subscription`) opens on one compact
+> Decided 2026-11-30 (amended same day, t_73393cd5: this page is now the **Subscription section of the Shops
+> side panel**, with no page heading of its own; `/shops/:id/subscription` redirects to the panel; the content
+> below is unchanged): the superadmin Subscription page opens on one compact
 > summary card, not two always-open forms. The card shows the plan in force with plain-English status
 > ("Free plan", "Active subscription", "Payment past due") and source ("this is the plan's default", "this
 > was manually overridden"), plus any active plan or limit override (who, why, until when) in the same card;
@@ -2502,7 +2504,8 @@ The existing entry's TTL (self-deleting) and `actorEmail`/`actorName` fields
 are removed.
 
 The admin Activity page can filter the log by **area** and by **who** (actor),
-server-side. The superadmin per-shop Activity Log filters by **area** the same
+server-side. The superadmin per-shop Activity Log (now the **Activity section of the Shops side panel**, t_73393cd5;
+`/shops/:id/activity` redirects to it) filters by **area** the same
 way (`GET /shops/{shopId}/audit?area=...`); it has no actor filter yet. Filters
 combine, `total` and pagination reflect the filtered set, and with no filter the result is identical to before. The area is derived from
 the action rather than stored on the entry, so it cannot drift from the entries
@@ -3578,21 +3581,70 @@ mirrors the shop name-change request.
   `openingHours`, `closures` and `timezone` already on the public shop payload;
   changes nothing in the backend. (Manish, 2026-11-29, t_4286680b.)
 
-**Superadmin Shops row menu** (Manish, 2026-11-30, walkthrough). The All Shops list
-is one compact line per shop with a single "⋯" actions menu — Orders, Subscription,
-Usage, Activity, Address, Auto-pause, then, visually separated, the offline action —
-instead of a row of always-visible links. The Currency and Slug columns are gone (the
-slug shows under the shop name). Orders links to the existing `/shops/{shopId}/orders`
-route, which no row could reach before. When the owner has switched the shop off
-(`isPaused: true`, `offlineBySuperadmin: false`), the superadmin's lock action, formerly
-"Force offline", is now "Block from going online": it stops the owner switching the shop
-back on, it does not take an already-offline shop offline. UI label and dialog copy
-only; same `PATCH` toggling `offlineBySuperadmin`, no API or field change. Read-only
-users and deleted shops (Restore only) see the same menu items as before.
+**Superadmin Shops list — a row opens a side panel (rs-superadmin, decided 2026-11-30;
+frontend only — no backend or API change).** (Manish, 2026-11-30, walkthrough, t_73393cd5.)
+This replaces the earlier "⋯ row menu" (Orders, Subscription, Usage, Activity, Address,
+Auto-pause, offline action), which is gone for every shop. The All Shops list is still one
+compact line per shop (no Currency or Slug column; the slug shows under the name), but the
+row itself is the control: clicking it, or pressing Enter while it is focused, opens that
+shop in a panel sliding in from the right. The panel is modelled on the owner app's Dishes
+panel: full-screen below 640 px, a fixed wide panel above it.
+
+- **Header:** a close (X) button, the shop name as the title (long names truncate), "slug ·
+  Created <date>" as the subtitle, and the status pill at the top right ("Online", "Offline
+  (owner)" or "Offline (platform)", plus "Deleted" for a deleted shop).
+- **Sections:** a nav down the left (a row of pills under the header on a phone) with four
+  sections, each with a one-line status under its label: **Details** (the city, or "—"),
+  **Subscription** (plan and status, e.g. "Basic · Free plan"), **Usage** ("25 of 30 orders",
+  or "N orders" on an unlimited plan) and **Activity** ("Last: <date, time>" or "No activity
+  yet"). The panel always opens on Details.
+- **Details:** street, postcode, city, state / region (only for countries with a state list,
+  as before), the read-only country, the auto-pause-after-missed-orders select (Off, 1 to 10,
+  same wording as the old dialog) and a "View orders" link to the separate Orders page. One
+  **Save changes** saves both: the address (`PATCH /shops/{id}`) and the auto-pause limit
+  (`PUT /shops/{id}/missed-orders-pause`) stay two calls, and only the part that changed is
+  sent. Validation is unchanged (street, postcode, city, and state where it applies are
+  required). If one call fails and the other succeeds, the panel says which was saved and
+  which was not; what saved stays saved, what failed stays typed (and unsaved) so Save can be
+  retried. A failed save never clears what the operator typed.
+- **Subscription, Usage, Activity:** the content of the former standalone pages, moved into
+  the panel unchanged (same requests, wording, Recount, the one-time recount on opening
+  Usage, the Activity type filter), without a page heading or breadcrumb of their own.
+- **Footer** (one row, also on a phone; "Save changes" never wraps): the offline action on
+  the left ("Take offline", "Block from going online" or "Bring back online", opening the
+  same confirmation dialogs as before), then a saved / unsaved status, **Discard** and
+  **Save changes** (both disabled until something changed).
+- **Deleted shops** open the same panel, read-only: Details fields are disabled and the
+  footer holds only **Restore** (same confirmation as before; after a successful restore the
+  panel closes). No Discard, Save changes or offline action.
+- **Read-only operators** (`Platform.ReadOnly`) can open and read everything, but the panel
+  has no Save, Discard, offline action or Restore, and the fields are disabled.
+- **Unsaved changes:** closing the panel, switching section, opening another shop and the
+  browser's back button each ask "You have unsaved changes to this shop. Leave without
+  saving?" first; so does closing or reloading the tab.
+- **URL:** the open shop and section are in the address: `/shops?shop=<id>&section=details|
+  subscription|usage|activity`. The old `/shops/:id/subscription`, `/usage` and `/activity`
+  links redirect to it (Dashboard and Decline watch links point straight at it), so they open
+  the Shops list with the panel on that section. `/shops/:id/orders` is unchanged and stays
+  its own page. An unknown or unloadable shop id shows "Shop not found" (or "Failed to load
+  shop") in the panel with a way back to the list.
+- **List state:** the shop is fetched by id, so a shop that is not on the list's current page
+  or search still opens, and opening or closing the panel never changes the list's search
+  text or page. Closing returns focus to the row that opened the panel; while open, Tab stays
+  inside the panel and Escape closes it.
+
+(Earlier, same day: when the owner has switched the shop off — `isPaused: true`,
+`offlineBySuperadmin: false` — the superadmin's lock action, formerly "Force offline", is
+"Block from going online": it stops the owner switching the shop back on, it does not take
+an already-offline shop offline. UI label and dialog copy only; same `PATCH` toggling
+`offlineBySuperadmin`. Unchanged by the panel.)
 
 **Shop Usage page — one compact card (rs-superadmin, decided 2026-11-30, walkthrough;
-frontend UX only — no backend or API change).** The per-shop Usage page
-(`ShopUsagePage.tsx`) was two tall cards: a counters card (accepted-orders count,
+frontend UX only — no backend or API change).** *Amended 2026-11-30 (t_73393cd5): this is
+now the **Usage section of the Shops side panel** (`ShopUsageSection.tsx`), not a standalone
+page with its own "Usage — <shop>" heading and "← All Shops" button; the card below is
+unchanged, and `/shops/:id/usage` redirects to the panel (see "Superadmin Shops list — a row
+opens a side panel").* The per-shop Usage view was two tall cards: a counters card (accepted-orders count,
 warning-level %, last-reconciled timestamp, "Reconcile Now" button) and a separate
 declines card (2×4 stat grid plus flag badges). It is now one compact card:
 
@@ -3602,8 +3654,8 @@ declines card (2×4 stat grid plus flag badges). It is now one compact card:
 - A small grey "Counted just now" / "Counted <timestamp>" line, or an inline error if
   the reconcile call failed (a failed reconcile never says "Counted just now"), beside
   a small "Recount" link. Recount needs write access, the same gate as before;
-  read-only operators see no Recount control. The page still auto-reconciles once on
-  load.
+  read-only operators see no Recount control. The section still auto-reconciles once when
+  it opens.
 - Decline stats and flags are folded into the same card as one line plus badges. The
   decline-spike badge states the rule with the real count, e.g. "3 declines in 7 days
   while close to the limit", instead of the static "Decline spike near limit". The rule
@@ -3621,7 +3673,7 @@ the filtering is client-side.
 - The Warning % column is gone. Columns are now Restaurant, Orders this month,
   Declined (rate and count) and Why.
 - "Why" is the old "Flags" column renamed. It reuses the same plain flag labels as the
-  Shop Usage page's decline badges (`RejectionFlagBadges`: "High decline rate" /
+  Shop Usage section's decline badges (`RejectionFlagBadges`: "High decline rate" /
   "N declines in 7 days while close to the limit"); no new wording was introduced.
 - On phones the table is replaced by stacked cards (no sideways-scrolling table),
   the same pattern as the Shops and Owners list pages.
