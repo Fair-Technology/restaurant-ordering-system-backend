@@ -2366,7 +2366,7 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   system-config container as its own singleton document (id `cover_image_library`),
   not folded into the `global` config doc, and the files live under
   `platform/cover-library/`, never under a shop. Images are held to the shop-cover
-  rules (1920 × 640, card 960 × 320). Every change is audited — actions
+  rules (1920 × 384, card 960 × 192). Every change is audited — actions
   `platform.cover_image.register`, `.rename` and `.delete`, actor type superadmin,
   shop `platform`, entityType `coverImageLibrary`; an unchanged rename writes no entry.
 - **Platform default cover (built, 2026-11-29):** superadmin picks one library
@@ -3877,19 +3877,18 @@ intentional indicator is unchanged.
 
 **How banner and logo are shown (Manish, 2026-10-10, decided live in the UI;
 merged to `dev` in storefront + admin, not yet pushed):**
-- **Banner shape — fixed, cropped at upload** (Manish, 2026-10-11; replaces the
-  2026-10-10 "always whole, blurred sides" rule; merged to `dev` in backend,
-  admin and storefront, not yet pushed):
-  - Stored size exactly **1920 × 640 (3:1)**. The owner crops in admin before upload, in a
-    crop window with a fixed 3:1 frame, zoom, keyboard moves, desktop and phone previews, and
-    the centre 2:1 dimmed-outside "Visible on phones" area. Sources under 1200 × 400 refused.
+- **Banner shape — fixed, cropped at upload** (Manish, 2026-11-30; replaces the
+  2026-10-11 3:1 decision, which itself replaced the 2026-10-10 "always whole, blurred sides" rule):
+  - Stored size exactly **1920 × 384 (5:1)**. The owner crops in admin before upload, in a
+    crop window with a fixed 5:1 frame, zoom, keyboard moves, desktop and phone previews, and
+    the centre 3:1 dimmed-outside "Visible on phones" area. Sources under 1200 × 240 refused.
     Only the cropped JPEG is uploaded.
   - The backend normalises the upload to exactly this size (§6) and refuses a
     source below the minimum (`COVER_IMAGE_WRONG_SIZE`), deleting the upload and
     keeping the old cover.
-  - Storefront: 2:1 full width on phones, 3:1 from tablet width up, at most page-content
+  - Storefront: 3:1 full width on phones, 5:1 from tablet width up, at most page-content
     width, picture fills the box (cropped centre). No blurred backdrop. Old covers of other
-    shapes still fill the box, centre-cropped; no migration.
+    shapes (including old 1920 × 640 covers) still fill the box, centre-cropped; no migration.
 - **Dish photos — same approach, 4:3** (same date and status): stored exactly
   **1200 × 900**, min source 800 × 600, cropped in the same crop window with a centre-square
   "Phone list" area; backend refuses others (`PRODUCT_IMAGE_WRONG_SIZE`). The dish popup

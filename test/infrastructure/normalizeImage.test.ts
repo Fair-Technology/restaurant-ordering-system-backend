@@ -4,8 +4,8 @@ import { normalizeImage, normalizeImageContain, normalizeImageVariants } from '.
 
 const DISH = { width: 1200, height: 900 };
 const DISH_MIN = { width: 800, height: 600 };
-const COVER = { width: 1920, height: 640 };
-const COVER_MIN = { width: 1200, height: 400 };
+const COVER = { width: 1920, height: 384 };
+const COVER_MIN = { width: 1200, height: 240 };
 
 // Left half red, right half blue: lets us see which way the picture ended up.
 async function halves(w: number, h: number): Promise<Buffer> {
@@ -41,13 +41,13 @@ describe('normalizeImage', () => {
     expect(bottom[0]).toBeLessThan(60);
   });
 
-  it('cover: gif/png input becomes exactly 1920 x 640 in the requested format', async () => {
+  it('cover: gif/png input becomes exactly 1920 x 384 in the requested format', async () => {
     const gif = await sharp(await halves(2400, 1000)).gif().toBuffer();
     for (const fmt of ['png', 'webp', 'jpg'] as const) {
       const r = await normalizeImage(gif, COVER, COVER_MIN, fmt);
       if (r.status !== 'ok') throw new Error(r.status);
       const meta = await sharp(r.bytes).metadata();
-      expect([meta.width, meta.height]).toEqual([1920, 640]);
+      expect([meta.width, meta.height]).toEqual([1920, 384]);
       expect(meta.format).toBe(fmt === 'jpg' ? 'jpeg' : fmt);
     }
   });

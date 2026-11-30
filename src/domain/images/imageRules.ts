@@ -5,8 +5,8 @@ export interface ExactImageSize {
   height: number;
 }
 
-/** Shop cover (storefront banner): ratio 3:1. */
-export const COVER_IMAGE_SIZE: ExactImageSize = { width: 1920, height: 640 };
+/** Shop cover (storefront banner): ratio 5:1. */
+export const COVER_IMAGE_SIZE: ExactImageSize = { width: 1920, height: 384 };
 
 /** Dish photo: ratio 4:3. */
 export const PRODUCT_IMAGE_SIZE: ExactImageSize = { width: 1200, height: 900 };
@@ -19,7 +19,7 @@ export const PRODUCT_IMAGE_CARD_SIZE: ExactImageSize = { width: 800, height: 600
 /** Dish photo thumb variant: smallest grid/list context. */
 export const PRODUCT_IMAGE_THUMB_SIZE: ExactImageSize = { width: 400, height: 300 };
 /** Shop cover card variant: shop-listing card banner, half the hero resolution. */
-export const COVER_IMAGE_CARD_SIZE: ExactImageSize = { width: 960, height: 320 };
+export const COVER_IMAGE_CARD_SIZE: ExactImageSize = { width: 960, height: 192 };
 /** Shop logo thumb variant: small square-ish badge contexts (e.g. a ~77x77 CSS px home-card badge). */
 export const LOGO_THUMB_SIZE: ExactImageSize = { width: 160, height: 160 };
 
@@ -33,7 +33,7 @@ export function variantSuffix(path: string, suffix: string): string {
 }
 
 /** Smallest source (after EXIF orientation) the server will resize; smaller is refused, never upscaled. */
-export const COVER_IMAGE_MIN_SOURCE: ExactImageSize = { width: 1200, height: 400 };
+export const COVER_IMAGE_MIN_SOURCE: ExactImageSize = { width: 1200, height: 240 };
 export const DISH_IMAGE_MIN_SOURCE: ExactImageSize = { width: 800, height: 600 };
 
 export const COVER_IMAGE_WRONG_SIZE = 'COVER_IMAGE_WRONG_SIZE';
