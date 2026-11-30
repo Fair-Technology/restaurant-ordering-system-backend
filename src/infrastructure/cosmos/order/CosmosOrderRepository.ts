@@ -66,6 +66,32 @@ export async function findOrdersByShopId(shopId: string): Promise<Order[]> {
   return resources;
 }
 
+export interface OrderSearchRow {
+  id: string;
+  orderRef: string;
+  state: StoredOrderState;
+  readyAt?: string;
+  prepMinutes?: number;
+  createdAt: string;
+  customerName: string;
+  customerPhone: string;
+}
+
+// NOTE: this reads every order this shop has ever placed (not windowed), because orders are
+// partitioned by `/id` so a per-shop query is already a cross-partition fan-out, and there is
+// no secondary index to search by name/phone/orderRef server-side; RU cost scales with the
+// shop's total order count, unlike the date-windowed `getOrdersByShop` queries. This is a
+// deliberate trade-off (no new Cosmos container); matching happens app-side after fetch.
+export async function findOrdersByShopIdForSearch(shopId: string): Promise<OrderSearchRow[]> {
+  const querySpec = {
+    query:
+      'SELECT c.id, c.orderRef, c.state, c.readyAt, c.prepMinutes, c.createdAt, c.customerName, c.customerPhone FROM c WHERE c.shopId = @shopId',
+    parameters: [{ name: '@shopId', value: shopId }],
+  };
+  const { resources } = await orderContainer.items.query<OrderSearchRow>(querySpec).fetchAll();
+  return resources;
+}
+
 /** WHERE clause + parameters for a shop's orders, optionally bounded on createdAt (from inclusive, to exclusive). */
 function shopOrdersFilter(shopId: string, fromIso?: string, toIso?: string) {
   let where = 'c.shopId = @shopId';

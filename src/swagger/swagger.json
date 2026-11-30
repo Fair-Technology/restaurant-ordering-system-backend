@@ -7014,6 +7014,84 @@
         }
       }
     },
+    "/shops/{shopId}/orders/search": {
+      "get": {
+        "summary": "Search all orders of a shop",
+        "description": "Access: the restaurant's owner or staff with the `view_orders` permission; platform operators (Platform.Owner, Platform.Support, Platform.ReadOnly) may also read. A read never writes. Searches ALL of the shop's orders regardless of any date range, for when the normal date-ranged list finds nothing. `q` is trimmed and must be at least 3 characters (400 INVALID_INPUT otherwise). Matching, on exactly three fields (never table label, email or dish names): (1) order number — `q` and the stored orderRef are stripped of everything except letters/digits and upper-cased, then compared for exact equality, so `abc123`, `ABC-123` and `#ABC123` all find order `ABC-123`; (2) customer name — case-insensitive substring; (3) customer phone — only when `q` contains at least 3 digits, a substring match on digits only. A row matches if any rule matches. Customers erased under GDPR are no longer found by name or phone. Results are sorted newest first and paginated (default 20 per page); each row carries only id, orderRef, createdAt, state and displayState — open the order by id for full detail. Cost caveat: this is a full per-shop scan (orders are partitioned by id and there is no secondary index), so RU cost scales with the shop's total order count.",
+        "operationId": "searchOrdersByShop",
+        "tags": [
+          "Orders"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search text, trimmed; at least 3 characters. Matches order number (exact, ignoring dashes/hashes/case), customer name (case-insensitive substring) or customer phone (digits-only substring, needs 3+ digits)."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based page number (default: 1)"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Number of orders per page (default: 20, max: 100)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching orders, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOrdersByShopResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/platform-terms-acceptance": {
       "post": {
         "description": "Access: the restaurant's owner only. Accepts the current published platform terms; `version` must equal the current version.",
@@ -13331,6 +13409,34 @@
           "too_small"
         ]
       },
+      "OrderSearchRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderRef": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StoredOrderState"
+          },
+          "displayState": {
+            "$ref": "#/components/schemas/OrderState"
+          }
+        },
+        "required": [
+          "id",
+          "orderRef",
+          "createdAt",
+          "state",
+          "displayState"
+        ],
+        "additionalProperties": false
+      },
       "Plan": {
         "type": "object",
         "properties": {
@@ -18659,6 +18765,59 @@
         "required": [
           "url",
           "accessToken"
+        ],
+        "additionalProperties": false
+      },
+      "SearchOrdersByShopResultDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSearchRowDto"
+            }
+          }
+        },
+        "required": [
+          "query",
+          "total",
+          "page",
+          "pageSize",
+          "orders"
+        ],
+        "additionalProperties": false
+      },
+      "SearchOrdersByShopRequestDto": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shopId",
+          "q"
         ],
         "additionalProperties": false
       },
