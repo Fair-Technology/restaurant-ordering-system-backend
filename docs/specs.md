@@ -2749,6 +2749,15 @@ its current slug.
   please review and save" notice, and those prefilled fields are not listed as
   "still missing" in the UI; server completeness is unchanged and still based
   only on what is actually saved.
+- **Sales site URL field (superadmin, UI only):** the field accepts an address
+  typed without a scheme (`www.example.com` or `example.com`) and completes it
+  with `https://` on blur and on Save, so the user never types the scheme;
+  `HTTPS://` (any case) is recognised and not prefixed twice. Surrounding
+  spaces are trimmed; empty stays empty (optional field). `http://...` is
+  refused client-side with "The address must start with https://"; anything
+  else that still isn't a valid https address shows "Enter a web address like
+  www.example.com" under the box instead of the server's raw field-name error.
+  Loading a saved value never marks the form dirty.
 - **DPA:** owner-only, per restaurant, ticked when creating it (existing ones
   accept on the Legal page); every acceptance kept. A new version never takes a
   live restaurant offline — it must be accepted before the next switch-on.
