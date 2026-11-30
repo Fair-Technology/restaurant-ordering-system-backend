@@ -52,6 +52,13 @@ export interface PrivacyNoticeAcceptance {
   shopNameAtAcceptance: string;
 }
 
+export interface PlatformTermsAcceptance {
+  version: string;
+  acceptedAt: string; // ISO
+  acceptedByUserId: string;
+  shopNameAtAcceptance: string;
+}
+
 export interface Shop {
   // Identity
   id: string; // UUID (Cosmos item id)
@@ -179,6 +186,8 @@ export interface Shop {
   // publishing regardless (see canPublishPrivacyNotice); acceptance is required at the next switch-on.
   privacyNoticeAcceptance?: PrivacyNoticeAcceptance | null;
   privacyNoticeAcceptanceHistory?: PrivacyNoticeAcceptance[];
+  platformTermsAcceptance?: PlatformTermsAcceptance | null;
+  platformTermsAcceptanceHistory?: PlatformTermsAcceptance[];
 
   // Order alert settings. Absent = defaults; read via orderSettingsOf().
   orderSettings?: StoredOrderSettings | null;

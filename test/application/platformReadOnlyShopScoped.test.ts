@@ -51,6 +51,10 @@ vi.mock('../../src/infrastructure/cosmos/promotion/CosmosPromotionRepository', a
   replacePromotionsIfMatch: vi.fn(),
   createVoucher: vi.fn(),
 }));
+vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', async () => {
+  const { DEFAULT_PLATFORM_TERMS } = await import('../../src/domain/legal/platformTerms');
+  return { getPlatformTerms: vi.fn(async () => structuredClone(DEFAULT_PLATFORM_TERMS)), savePlatformTerms: vi.fn() };
+});
 vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', async (io) => ({
   ...(await io<object>()),
   getPlatformLegalIdentity: vi.fn(),

@@ -1,6 +1,7 @@
 import { HttpRequest } from '@azure/functions';
 import { findShopById, updateShop } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { PRIVACY_NOTICE_CHANGED_ERROR, PRIVACY_TEMPLATE_VERSION } from '../../../domain/legal/privacyNotice';
 import { PrivacyNoticeAcceptance } from '../../../domain/shop/Shop';
 import { logAudit } from '../../_shared/auditHelpers';
@@ -57,7 +58,8 @@ export async function executeAcceptPrivacyNotice(
       changes: [{ field: 'privacyNoticeVersion', from: shop.privacyNoticeAcceptance?.version ?? null, to: input.version }],
     });
 
-    return { ok: true, data: toShopLegalSettingsDto(saved, await getPlatformLegalIdentity(), true) };
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, true) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

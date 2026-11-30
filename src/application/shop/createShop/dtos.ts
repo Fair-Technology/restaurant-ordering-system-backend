@@ -44,6 +44,9 @@ export interface CreateShopRequestDto {
 
   // Version of the data processing agreement the owner ticked. Absent = not accepted yet.
   acceptDpaVersion?: string;
+
+  // Version of the platform terms and conditions the owner ticked. Absent = not accepted yet.
+  acceptPlatformTermsVersion?: string;
 }
 
 export interface CreateShopResultDto {

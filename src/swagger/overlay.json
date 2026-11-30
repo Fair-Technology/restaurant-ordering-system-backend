@@ -807,7 +807,9 @@
           "in": "query",
           "required": true,
           "description": "Candidate retention: the literal \"unlimited\" (or -1), or an integer >= 90.",
-          "schema": { "type": "string" }
+          "schema": {
+            "type": "string"
+          }
         }
       ]
     },
@@ -1257,6 +1259,36 @@
         "Cover Image Library"
       ],
       "responseDescription": "Shop cover image updated successfully"
+    },
+    "GET /legal/platform-terms": {
+      "tags": [
+        "Legal"
+      ],
+      "description": "Access: anonymous. The platform terms and conditions for restaurants: the current published version, or the version given by `?version=`. `data` is `null` (still 200) when nothing has been published yet; 404 for an unknown version. Never returns the draft."
+    },
+    "GET /platform/terms": {
+      "tags": [
+        "Legal"
+      ],
+      "description": "Access: platform operators with write access. The draft, the current published version and every published version."
+    },
+    "PUT /platform/terms/draft": {
+      "tags": [
+        "Legal"
+      ],
+      "description": "Access: platform operators with write access. Saves the draft (`de` required, `en` optional, at most 20,000 characters each, no minimum). Does not change the published version."
+    },
+    "POST /platform/terms/publish": {
+      "tags": [
+        "Legal"
+      ],
+      "description": "Access: platform operators with write access. Publishes the draft as a new immutable version (German text at least 50 characters; English may be empty) and makes it current. No body."
+    },
+    "POST /shops/{shopId}/platform-terms-acceptance": {
+      "tags": [
+        "Legal"
+      ],
+      "description": "Access: the restaurant's owner only. Accepts the current published platform terms; `version` must equal the current version."
     }
   }
 }

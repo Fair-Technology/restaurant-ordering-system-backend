@@ -10,7 +10,9 @@ import { findUserById } from '../../../infrastructure/cosmos/user/CosmosUserRepo
 import { getSystemConfig } from '../../../infrastructure/cosmos/system/CosmosSystemConfigRepository';
 import { CreateShopRequestDto, CreateShopResultDto } from './dtos';
 import { ApplicationResult } from '../../_shared/types';
-import { DpaAcceptance, Shop } from '../../../domain/shop/Shop';
+import { PLATFORM_TERMS_CHANGED_ERROR } from '../../../domain/legal/platformTerms';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
+import { DpaAcceptance, PlatformTermsAcceptance, Shop } from '../../../domain/shop/Shop';
 import { CURRENT_DPA, DPA_CHANGED_ERROR } from '../../../domain/legal/platformDocuments';
 import { SLUG_EMPTY_MESSAGE, validateSlugFormat, validateUniqueSlug } from './slugHelpers';
 import { SUPPORTED_MENU_LANGUAGES } from '../../../domain/reference/ReferenceLists';
@@ -231,6 +233,18 @@ export async function executeCreateShop(
       generatedSlug = await validateUniqueSlug(request.name.trim(), checkSlugExists);
     }
 
+    if (request.acceptPlatformTermsVersion !== undefined) {
+      const terms = await getPlatformTerms();
+      if (request.acceptPlatformTermsVersion !== terms.current?.version) {
+        return {
+          ok: false,
+          code: 'INVALID_INPUT',
+          error: PLATFORM_TERMS_CHANGED_ERROR,
+          errorCode: 'SHOP_PLATFORM_TERMS_VERSION_CHANGED',
+        };
+      }
+    }
+
     const now = new Date().toISOString();
     const shopId = crypto.randomUUID();
     const countryCode = request.countryCode.trim().toUpperCase();
@@ -238,6 +252,15 @@ export async function executeCreateShop(
     const dpaAcceptance: DpaAcceptance | null = request.acceptDpaVersion
       ? {
           version: request.acceptDpaVersion,
+          acceptedAt: now,
+          acceptedByUserId: userId,
+          shopNameAtAcceptance: request.name.trim(),
+        }
+      : null;
+
+    const platformTermsAcceptance: PlatformTermsAcceptance | null = request.acceptPlatformTermsVersion
+      ? {
+          version: request.acceptPlatformTermsVersion,
           acceptedAt: now,
           acceptedByUserId: userId,
           shopNameAtAcceptance: request.name.trim(),
@@ -270,6 +293,8 @@ export async function executeCreateShop(
       branding: request.branding ?? null,
       dpaAcceptance,
       dpaAcceptanceHistory: dpaAcceptance ? [dpaAcceptance] : [],
+      platformTermsAcceptance,
+      platformTermsAcceptanceHistory: platformTermsAcceptance ? [platformTermsAcceptance] : [],
       createdAt: now,
       updatedAt: now,
     };

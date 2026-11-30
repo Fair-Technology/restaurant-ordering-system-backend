@@ -2681,6 +2681,41 @@ its current slug.
   `PRIVACY_TEMPLATE_VERSION` changing (a template or `SUB_PROCESSORS` change), never
   by the restaurant editing its own Impressum or privacy addition. The checkout
   gate is unchanged.
+- **Platform terms and conditions for restaurants (t_620a290d, as built):** a
+  platform↔restaurant agreement, separate from the restaurant's *own* terms to
+  diners (`legal.terms` on the shop, untouched). **The platform ships no text** — a
+  superadmin writes it from an empty box (German required, English optional).
+  *Draft vs. publish:* `PUT /api/platform/terms/draft` (body `{ de, en? }`, trimmed,
+  max 20,000 characters per language, no minimum — a partial draft always saves)
+  only changes the draft; `POST /api/platform/terms/publish` snapshots the draft into
+  a new immutable version (`crypto.randomUUID()`, `publishedAt`, `publishedBy`) and
+  makes it current. Publishing needs the German text to be at least 50 characters
+  (trimmed); English may stay empty. Both are superadmin-only and audited
+  (`platform_terms.draft_save`, `platform_terms.publish`); `GET /api/platform/terms`
+  returns draft, current and full history to the superadmin.
+  **Until something is first published, nothing changes for any restaurant**
+  (`current` is `null`; the go-live criterion counts as met). *Storage:* one more
+  singleton document, id `platform_terms`, in the **existing** `system_config`
+  container beside `global` and `platform_legal_identity` — **no new Cosmos container
+  was created**. *Reading:* `GET /api/legal/platform-terms` is anonymous and returns
+  the current version (a 200 with `null` when nothing is published) or one specific
+  version via `?version=` (404 if unknown); it never exposes the draft.
+  *Acceptance:* owner-only, same shape as the DPA —
+  `POST /api/shops/{shopId}/platform-terms-acceptance`, body `{ version }`, which must
+  equal the current published version or it is refused with "The platform terms and
+  conditions have changed — reload and accept the current version" (including when
+  nothing is published). Stored on the shop as `platformTermsAcceptance` plus every
+  acceptance in `platformTermsAcceptanceHistory`, audited as
+  `shop.platform_terms_accept`. The owner can also tick it when creating the shop
+  (`acceptPlatformTermsVersion` on create; a stale or unpublished version is refused
+  with `SHOP_PLATFORM_TERMS_VERSION_CHANGED`). **A new version never takes a live
+  restaurant offline:** the new `platform_terms_accepted` go-live criterion (error
+  code `GO_LIVE_PLATFORM_TERMS_REQUIRED`) gates only the paused-to-live switch, so an
+  already-live shop that resends `isPaused: false` is never re-blocked, and it is
+  asked to accept at its next switch-on. The checkout gate (`isLegalPackComplete`)
+  is unchanged. *Where it shows:* the go-live checklist (§16) and the admin Legal
+  page — the Legal settings DTO carries `platformTerms { currentVersion, accepted }`
+  and `completeness.platformTermsAccepted`.
 - **Checkout has no "I accept" tickbox** — a "By ordering you accept the Terms…"
   line with links, plus the seller statement and an allergy line. (Lawyer list.)
 - **Legal page language:** German for DE/AT/CH restaurants; English when the
@@ -3057,9 +3092,12 @@ fulfilment mode, a contact phone number, **a full address (street, town,
 postcode and the country's state field where the country uses one)**, the legal
 pages, a **connected Stripe account** (every order is paid online — §8), and a
 **tax number or VAT ID** for its invoices (§10).
-The legal pages are five checks (slice 3): current DPA accepted, Impressum
+The legal pages are five checks (slice 3, plus the platform-terms criterion below): current DPA accepted, Impressum
 complete, terms published, withdrawal policy published, privacy notice
-generatable **and agreed by the owner (current wording version)**. A restaurant already live isn't switched off by them, but checkout
+generatable **and agreed by the owner (current wording version)** — plus, once a
+superadmin has published platform terms and conditions, a sixth: the current
+version accepted by the owner (`platform_terms_accepted`, met automatically while
+nothing is published; §15). A restaurant already live isn't switched off by them, but checkout
 refuses orders until DPA, Impressum, terms and withdrawal exist. Likewise, a
 restaurant already live without Stripe stays switched on but can't take orders
 (the storefront says it cannot take online orders yet), and one without a tax
@@ -3086,7 +3124,7 @@ Payments (`stripe_connected`), Menu (`has_categories`, `has_products`),
 Shop (`profile_name`, `profile_address`, `opening_hours` — met only once the owner has saved hours in Settings, see
 the LIVE toggle) and Legal and
 invoices (`dpa_accepted`, `impressum`, `terms`, `withdrawal`,
-`privacy_notice`, `invoice_tax_id`). Any criterion key the server adds
+`privacy_notice`, `platform_terms_accepted`, `invoice_tax_id`). Any criterion key the server adds
 later that is not in one of those groups still renders, under a fallback
 "Other" group, using the server's own description text. Within each group, criteria render in the group's own fixed order regardless of the order the server returns them in (changed 2026-11-27 — previously Menu could show Add a dish before Create a category depending on server order). The header shows
 "X of Y done", a percentage and a progress bar. Each row shows a title, a

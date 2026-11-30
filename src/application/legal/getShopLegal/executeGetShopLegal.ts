@@ -1,6 +1,7 @@
 import { HttpRequest } from '@azure/functions';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { authorizeShopAction } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { ShopLegalSettingsDto } from '../dtos';
@@ -22,8 +23,8 @@ export async function executeGetShopLegal(
     const access = await authorizeShopAction(httpRequest, shop, 'manage_shop', { allowPlatformRead: true });
     if (!access.ok) return access;
 
-    const identity = await getPlatformLegalIdentity();
-    return { ok: true, data: toShopLegalSettingsDto(shop, identity, access.actor.actorType === 'owner') };
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+    return { ok: true, data: toShopLegalSettingsDto(shop, identity, platformTerms, access.actor.actorType === 'owner') };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

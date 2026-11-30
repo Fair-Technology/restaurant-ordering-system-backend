@@ -17,6 +17,10 @@ vi.mock('../../../src/infrastructure/cosmos/product/CosmosProductRepository', ()
 vi.mock('../../../src/infrastructure/cosmos/category/CosmosCategoryRepository', () => ({
   findCategoriesByShopId: vi.fn(async () => []),
 }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', async () => {
+  const { DEFAULT_PLATFORM_TERMS } = await import('../../../src/domain/legal/platformTerms');
+  return { getPlatformTerms: vi.fn(async () => structuredClone(DEFAULT_PLATFORM_TERMS)), savePlatformTerms: vi.fn() };
+});
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', async () => {
   const { COMPLETE_IDENTITY } = await import('../../fixtures/legal');
   return { getPlatformLegalIdentity: vi.fn(async () => COMPLETE_IDENTITY) };
@@ -28,7 +32,9 @@ import { findCategoriesByShopId } from '../../../src/infrastructure/cosmos/categ
 import { findShopById, patchShopPath } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { getPlatformLegalIdentity } from '../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
 import { DEFAULT_PLATFORM_LEGAL_IDENTITY } from '../../../src/domain/legal/PlatformLegalIdentity';
-import { ACCEPTED_DPA, ACCEPTED_PRIVACY, COMPLETE_LEGAL } from '../../fixtures/legal';
+import { ACCEPTED_DPA, ACCEPTED_PRIVACY, ACCEPTED_TERMS, COMPLETE_LEGAL, PUBLISHED_TERMS } from '../../fixtures/legal';
+import { DEFAULT_PLATFORM_TERMS } from '../../../src/domain/legal/platformTerms';
+import { getPlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { executeGetGoLiveStatus } from '../../../src/application/shop/getGoLiveStatus/executeGetGoLiveStatus';
 
 const ownerAccess = {
@@ -212,6 +218,7 @@ describe('executeGetGoLiveStatus legal criteria', () => {
         'terms',
         'withdrawal',
         'privacy_notice',
+        'platform_terms_accepted',
         'invoice_tax_id',
       ]);
     }
@@ -304,5 +311,33 @@ describe('executeGetGoLiveStatus onboarding status sync', () => {
     if (result.ok) {
       expect(result.data.criteria.find((c) => c.key === 'stripe_connected')?.met).toBe(true);
     }
+  });
+});
+
+describe('executeGetGoLiveStatus platform terms criterion', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authorizeShopAction as any).mockResolvedValue(ownerAccess);
+  });
+
+  async function termsCriterion(shop: any, terms: any) {
+    (findShopById as any).mockResolvedValue(shop);
+    (getPlatformTerms as any).mockResolvedValueOnce(terms);
+    const result = await executeGetGoLiveStatus({ shopId: 'shop-1' } as any, {} as any);
+    if (!result.ok) throw new Error('expected ok');
+    return result.data.criteria.find((c) => c.key === 'platform_terms_accepted')!;
+  }
+
+  it('is met while nothing is published', async () => {
+    expect((await termsCriterion(makeShop(), DEFAULT_PLATFORM_TERMS)).met).toBe(true);
+  });
+
+  it('is unmet once published and not yet accepted', async () => {
+    expect((await termsCriterion(makeShop(), PUBLISHED_TERMS)).met).toBe(false);
+  });
+
+  it('is met once the current version is accepted', async () => {
+    const shop = makeShop({ platformTermsAcceptance: ACCEPTED_TERMS });
+    expect((await termsCriterion(shop, PUBLISHED_TERMS)).met).toBe(true);
   });
 });

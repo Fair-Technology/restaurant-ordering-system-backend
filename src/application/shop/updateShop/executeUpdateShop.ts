@@ -22,6 +22,7 @@ import { countryRequiresState, isKnownState } from '../../../domain/reference/su
 import { isOnMenu } from '../../../domain/product/Product';
 import { LEGAL_GO_LIVE_ERRORS, legalCriteria } from '../../../domain/legal/legalReadiness';
 import { hasInvoiceTaxId } from '../../../domain/legal/legalTexts';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
@@ -31,6 +32,7 @@ const LEGAL_GO_LIVE_CODES: Record<keyof typeof LEGAL_GO_LIVE_ERRORS, string> = {
   terms: 'GO_LIVE_TERMS_REQUIRED',
   withdrawal: 'GO_LIVE_WITHDRAWAL_REQUIRED',
   privacy_notice: 'GO_LIVE_PRIVACY_NOTICE_UNAVAILABLE',
+  platform_terms_accepted: 'GO_LIVE_PLATFORM_TERMS_REQUIRED',
 };
 
 async function validateGoLiveCriteria(shop: Shop): Promise<{ error: string; errorCode: string } | null> {
@@ -65,8 +67,8 @@ async function validateGoLiveCriteria(shop: Shop): Promise<{ error: string; erro
   if (!categories.some((c) => !c.isDeleted)) {
     return fail('At least one category is required', 'GO_LIVE_CATEGORY_REQUIRED');
   }
-  const identity = await getPlatformLegalIdentity();
-  const unmetLegal = legalCriteria(shop, identity).find((c) => !c.met);
+  const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+  const unmetLegal = legalCriteria(shop, identity, platformTerms).find((c) => !c.met);
   if (unmetLegal) return fail(LEGAL_GO_LIVE_ERRORS[unmetLegal.key], LEGAL_GO_LIVE_CODES[unmetLegal.key]);
   // Every order gets an invoice, and an invoice needs the seller's VAT ID or tax number.
   if (!hasInvoiceTaxId(shop)) return fail(GO_LIVE_TAX_ID_ERROR, 'GO_LIVE_TAX_ID_REQUIRED');
