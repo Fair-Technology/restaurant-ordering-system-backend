@@ -3545,6 +3545,13 @@ still loading. A setup source that fails to load is simply not listed.
 - A row whose source failed to load stays visible with its label and "Could not
   load". The all-clear message is never shown while any source has failed.
 
+### Superadmin: shop-scoped page headings
+
+Superadmin pages that belong to one restaurant (Orders, Usage, Subscription) show
+the restaurant name in the page heading as "<Page> — <Shop name>", for example
+"Orders — Golden Wok". While the shop name has not loaded, or failed to load, the
+heading is just "<Page>". The browser tab title follows the same rule.
+
 ### Superadmin: Change requests page
 
 One page heading, "Change requests". Below it, two compact sections, "Name" and
