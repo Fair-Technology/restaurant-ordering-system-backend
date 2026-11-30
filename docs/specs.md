@@ -2369,6 +2369,18 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   rules (1920 × 384, card 960 × 192). Every change is audited — actions
   `platform.cover_image.register`, `.rename` and `.delete`, actor type superadmin,
   shop `platform`, entityType `coverImageLibrary`; an unchanged rename writes no entry.
+- **Cover image upload limit and retry (built, 2026-11-30):** the superadmin
+  upload (get upload URL, then the file to storage, then register) has a 60-second
+  client-side time limit. On a timeout or network failure the crop dialog and the
+  picked image stay open with the message "The upload did not finish. Check your
+  connection and try again." and a Try again action. Try again reuses the same
+  cropped image, and if the file was already stored it does not upload it again —
+  it only retries adding it to the library. Wrong-size and library-full failures
+  also keep the dialog open now, with their existing messages unchanged. Cancelling
+  an in-flight upload aborts it and discards the picture. rs-admin's own shop
+  cover-image upload (`src/features/shops/coverImage.ts`, used from
+  `ShopSettingsPage.tsx`) has the same no-timeout, discard-on-failure behaviour and
+  was not changed here (separate ticket if wanted).
 - **Platform default cover (built, 2026-11-29):** superadmin picks one library
   image as the platform default (`POST platform/cover-images/{imageId}/default`,
   same superadmin-only write permission as the rest of the library). It is stored
