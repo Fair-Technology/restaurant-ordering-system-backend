@@ -55,7 +55,7 @@ export async function executePublishPlatformTerms(
       changes: [{ field: 'currentVersion', from: baseline.current?.version ?? null, to: version.version }],
     });
 
-    return { ok: true, data: toPlatformTermsAdminDto(doc) };
+    return { ok: true, data: await toPlatformTermsAdminDto(doc) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

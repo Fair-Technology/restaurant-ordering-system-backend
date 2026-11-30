@@ -14,7 +14,7 @@ export async function executeGetPlatformTermsAdmin(
     if (!adminId) {
       return { ok: false, code: 'FORBIDDEN', error: 'Superadmin access required' };
     }
-    return { ok: true, data: toPlatformTermsAdminDto(await getPlatformTerms()) };
+    return { ok: true, data: await toPlatformTermsAdminDto(await getPlatformTerms()) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

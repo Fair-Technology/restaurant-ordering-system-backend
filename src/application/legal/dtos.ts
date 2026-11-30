@@ -27,7 +27,7 @@ export interface ShopLegalSettingsDto {
   };
   dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
   privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
-  platformTerms: { currentVersion: string | null; accepted: PlatformTermsAcceptance | null };
+  platformTerms: { currentVersion: string | null; currentVersionLabel: string | null; accepted: PlatformTermsAcceptance | null };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string; // private Steuernummer for invoices; '' when unset
@@ -56,6 +56,8 @@ export interface PlatformTermsVersionDto {
   text: Record<LegalLanguage, string>;
   publishedAt: string;
   publishedBy: string;
+  publishedByLabel: string;
+  versionLabel: string;
 }
 
 /** `null` = nothing published yet. */

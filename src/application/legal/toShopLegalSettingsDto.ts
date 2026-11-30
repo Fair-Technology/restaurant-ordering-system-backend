@@ -6,6 +6,7 @@ import { CURRENT_DPA } from '../../domain/legal/platformDocuments';
 import { isPlatformIdentityComplete, PlatformLegalIdentity } from '../../domain/legal/PlatformLegalIdentity';
 import { PlatformTerms } from '../../domain/legal/platformTerms';
 import { Shop } from '../../domain/shop/Shop';
+import { platformTermsVersionLabel } from './toPlatformTermsAdminDto';
 import { LegalTextDto, ShopLegalSettingsDto } from './dtos';
 
 function toTextDto(t: LegalText | null): LegalTextDto | null {
@@ -46,6 +47,9 @@ export function toShopLegalSettingsDto(
     },
     platformTerms: {
       currentVersion: platformTerms.current?.version ?? null,
+      currentVersionLabel: platformTerms.current
+        ? platformTermsVersionLabel(platformTerms.history, platformTerms.current.version)
+        : null,
       accepted: shop.platformTermsAcceptance ?? null,
     },
     platformIdentityComplete: isPlatformIdentityComplete(identity),

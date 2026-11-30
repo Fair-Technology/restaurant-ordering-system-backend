@@ -12044,13 +12044,21 @@
           },
           "publishedBy": {
             "type": "string"
+          },
+          "publishedByLabel": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
           }
         },
         "required": [
           "version",
           "text",
           "publishedAt",
-          "publishedBy"
+          "publishedBy",
+          "publishedByLabel",
+          "versionLabel"
         ],
         "additionalProperties": false
       },
@@ -16697,6 +16705,10 @@
                 "type": "string",
                 "nullable": true
               },
+              "currentVersionLabel": {
+                "type": "string",
+                "nullable": true
+              },
               "accepted": {
                 "nullable": true,
                 "allOf": [
@@ -16708,6 +16720,7 @@
             },
             "required": [
               "currentVersion",
+              "currentVersionLabel",
               "accepted"
             ],
             "additionalProperties": false

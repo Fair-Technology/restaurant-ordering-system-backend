@@ -17,10 +17,14 @@ vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
   findShopById: vi.fn(),
   updateShop: vi.fn(async (s: any) => s),
 }));
+vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
+  findPlatformOperatorById: vi.fn(async () => null),
+}));
 vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn(), diffFields: vi.fn(() => []) }));
 
 import { verifySuperAdminToken } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
 import { getPlatformTerms, savePlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
+import { findPlatformOperatorById } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import { authorizeShopAction } from '../../../src/application/_shared/shopAccess';
 import { findShopById, updateShop } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { logAudit } from '../../../src/application/_shared/auditHelpers';
@@ -40,6 +44,7 @@ beforeEach(() => {
   (verifySuperAdminToken as any).mockResolvedValue('admin-1');
   (getPlatformTerms as any).mockImplementation(async () => empty());
   (savePlatformTerms as any).mockImplementation(async (d: any) => d);
+  (findPlatformOperatorById as any).mockImplementation(async () => null);
 });
 
 describe('executeGetPlatformTermsAdmin', () => {
@@ -60,6 +65,38 @@ describe('executeGetPlatformTermsAdmin', () => {
     expect(r.data.current.version).toBe(PUBLISHED_VERSION.version);
     expect(r.data.history).toHaveLength(1);
     expect(r.data).not.toHaveProperty('id');
+  });
+
+  it('publishedByLabel: operator name', async () => {
+    (findPlatformOperatorById as any).mockResolvedValueOnce({ id: 'admin-1', name: 'Ada Admin', email: 'ada@x.io' });
+    (getPlatformTerms as any).mockResolvedValueOnce(structuredClone(PUBLISHED_TERMS));
+    const r: any = await executeGetPlatformTermsAdmin({} as any);
+    expect(r.data.current.publishedByLabel).toBe('Ada Admin');
+    expect(r.data.current.publishedBy).toBe('admin-1');
+  });
+
+  it('publishedByLabel: falls back to email when there is no name', async () => {
+    (findPlatformOperatorById as any).mockResolvedValueOnce({ id: 'admin-1', name: '', email: 'ada@x.io' });
+    (getPlatformTerms as any).mockResolvedValueOnce(structuredClone(PUBLISHED_TERMS));
+    const r: any = await executeGetPlatformTermsAdmin({} as any);
+    expect(r.data.current.publishedByLabel).toBe('ada@x.io');
+  });
+
+  it('publishedByLabel: unresolved operator -> "Platform operator"', async () => {
+    (getPlatformTerms as any).mockResolvedValueOnce(structuredClone(PUBLISHED_TERMS));
+    const r: any = await executeGetPlatformTermsAdmin({} as any);
+    expect(r.data.current.publishedByLabel).toBe('Platform operator');
+    expect(r.data.history[0].publishedByLabel).toBe('Platform operator');
+  });
+
+  it('versionLabel: ordinals follow publish order and one read per unique operator', async () => {
+    const v2 = { ...PUBLISHED_VERSION, version: 'terms-v2' };
+    const v3 = { ...PUBLISHED_VERSION, version: 'terms-v3', publishedBy: 'admin-2' };
+    (getPlatformTerms as any).mockResolvedValueOnce({ ...PUBLISHED_TERMS, current: v3, history: [PUBLISHED_VERSION, v2, v3] });
+    const r: any = await executeGetPlatformTermsAdmin({} as any);
+    expect(r.data.history.map((h: any) => h.versionLabel)).toEqual(['Version 1', 'Version 2', 'Version 3']);
+    expect(r.data.current.versionLabel).toBe('Version 3');
+    expect(findPlatformOperatorById).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -182,6 +219,18 @@ describe('executeGetPlatformTermsDocument', () => {
     expect(await executeGetPlatformTermsDocument({ version: 'terms-v1' })).toMatchObject({ ok: true, data: { version: 'terms-v1' } });
   });
 
+  it('labels the right ordinal for current and for an old version', async () => {
+    (findPlatformOperatorById as any).mockResolvedValue({ id: 'admin-1', name: 'Ada Admin' });
+    const v2 = { ...PUBLISHED_VERSION, version: 'terms-v2' };
+    (getPlatformTerms as any).mockImplementation(async () => ({ ...PUBLISHED_TERMS, current: v2, history: [PUBLISHED_VERSION, v2] }));
+    expect(await executeGetPlatformTermsDocument({})).toMatchObject({
+      data: { version: 'terms-v2', versionLabel: 'Version 2', publishedByLabel: 'Ada Admin' },
+    });
+    expect(await executeGetPlatformTermsDocument({ version: 'terms-v1' })).toMatchObject({
+      data: { version: 'terms-v1', versionLabel: 'Version 1', publishedByLabel: 'Ada Admin' },
+    });
+  });
+
   it('NOT_FOUND for an unknown version', async () => {
     expect(await executeGetPlatformTermsDocument({ version: 'nope' })).toMatchObject({ ok: false, code: 'NOT_FOUND' });
   });
@@ -262,6 +311,7 @@ describe('executeAcceptPlatformTerms', () => {
     expect(r.ok).toBe(true);
     expect(r.data.platformTerms).toEqual({
       currentVersion: PUBLISHED_VERSION.version,
+      currentVersionLabel: 'Version 1',
       accepted: saved.platformTermsAcceptance,
     });
     expect(r.data.completeness.platformTermsAccepted).toBe(true);
