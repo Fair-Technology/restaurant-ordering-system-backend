@@ -53,10 +53,13 @@ function scheduleHasEnded(schedule: ProductSchedule, timezone: string, now: Date
   return now.toLocaleDateString('en-CA', { timeZone: timezone }) > schedule.endDate;
 }
 
-/** A platform-list label in the wanted language; falls back to the other language, never an empty string. */
+/**
+ * A platform-owned list label (allergen, additive, dietary tag, spice level) in the wanted language. English is the
+ * platform's base language, so a missing label in any other language falls back to English; if that is empty too, any
+ * other non-empty text is used. Never an empty string.
+ */
 function pickPlatformLabel(labels: LocalizedLabel, lang: MenuLanguage): string {
-  const other: MenuLanguage = lang === 'de' ? 'en' : 'de';
-  return labels[lang]?.trim() || labels[other]?.trim() || labels[lang] || labels[other] || '';
+  return labels[lang]?.trim() || labels.en?.trim() || Object.values(labels).find((l) => l?.trim()) || '';
 }
 
 export function buildCatalog(input: {
@@ -109,11 +112,11 @@ export function buildCatalog(input: {
       .map((a) => ({ id: a.id, code: a.code, label: pickPlatformLabel(a.labels, pageLanguage) }));
 
   const tagLabel = (ids: string[] | undefined): CatalogLabelDto[] =>
-    DIETARY_TAGS.filter((t) => (ids ?? []).includes(t.id)).map((t) => ({ id: t.id, label: t.labels[language] }));
+    DIETARY_TAGS.filter((t) => (ids ?? []).includes(t.id)).map((t) => ({ id: t.id, label: pickPlatformLabel(t.labels, language) }));
 
   const spice = (s: SpiceLevel | null | undefined): CatalogLabelDto | null => {
     const d = SPICE_LEVELS.find((x) => x.id === s);
-    return d ? { id: d.id, label: d.labels[language] } : null;
+    return d ? { id: d.id, label: pickPlatformLabel(d.labels, language) } : null;
   };
 
   const opt = (o: ProductOption): CatalogOptionDto => ({

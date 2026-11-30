@@ -2564,6 +2564,30 @@ Managed in superadmin, **per country**, translated centrally, referenced by id:
 A legal change is one edit by Manish, never a thousand restaurants updating
 their menus.
 
+### English is the base language and the fallback (decided 2026-11-30)
+
+The platform operators are Australia-based, so **English is the platform's base
+language and its fallback**. Each country or operating region adds its own local
+language on top (today: German for Germany); admins of a region may work in that
+region's language. Further languages are future work and not part of this rule.
+
+- **Platform-owned list labels always resolve** — allergens, additives, dietary
+  tags and spice levels: requested language → English → whatever non-empty text
+  exists → never empty. One helper (`pickPlatformLabel` in rs-backend
+  `buildCatalog.ts`) does this for all four, so the guarantee does not depend on
+  the data happening to be complete.
+- **Germany still requires both English and German** text for every allergen,
+  additive and tax-class entry (unchanged validation on every write), so
+  allergen information is never missing for the one country with data today.
+- **Column order is a superadmin UI concern.** Showing English first, then the
+  local language, in the Food & Tax Lists editor needs no backend work: labels
+  are stored as an unordered `{ de, en }` object.
+- **Not affected:** a shop's own menu text (dish and category names) keeps its
+  own rule — it falls back to the dish's original language (§12). Invoices and
+  legal wording keep their existing language rules; invoice text is built from
+  fixed bilingual strings keyed on the invoice's language, not from these
+  reference-list labels.
+
 ---
 
 ## 14. Global readiness

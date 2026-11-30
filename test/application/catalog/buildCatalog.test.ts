@@ -4,6 +4,7 @@ import { DE_REFERENCE_LISTS } from '../../../src/domain/reference/ReferenceLists
 import { Category } from '../../../src/domain/category/Category';
 import { Product } from '../../../src/domain/product/Product';
 import { MenuLanguage } from '../../../src/domain/reference/ReferenceLists';
+import { DIETARY_TAGS, SPICE_LEVELS } from '../../../src/domain/product/dietary';
 
 const shop = { timezone: 'Europe/Berlin', countryCode: 'DE', menuLanguages: ['de', 'en'] as MenuLanguage[] };
 
@@ -124,6 +125,56 @@ describe('buildCatalog', () => {
       refs.allergens.find((a) => a.id === 'milk')!.labels.en = '';
       const product = run('en', refs).categories[0].products[0];
       expect(product.allergens).toEqual([{ id: 'milk', label: 'Milch (einschließlich Laktose)' }]);
+    });
+
+    it('falls back to English when the German label is empty or missing, never empty', () => {
+      const refs = structuredClone(DE_REFERENCE_LISTS);
+      refs.allergens.find((a) => a.id === 'milk')!.labels.de = '';
+      refs.additives.find((a) => a.id === 'caffeine')!.labels.de = '   ';
+      const product = run('de', refs).categories[0].products[0];
+      expect(product.allergens).toEqual([{ id: 'milk', label: 'Milk (including lactose)' }]);
+      expect(product.additives[0].label).toBe('contains caffeine');
+
+      delete (refs.allergens.find((a) => a.id === 'milk')!.labels as Partial<Record<MenuLanguage, string>>).de;
+      expect(run('de', refs).categories[0].products[0].allergens[0].label).toBe('Milk (including lactose)');
+    });
+
+    it('falls back to English for dietary tags and spice levels with a missing German label', () => {
+      const vegan = DIETARY_TAGS.find((t) => t.id === 'vegan')!;
+      const mild = SPICE_LEVELS.find((s) => s.id === 'mild')!;
+      const saved = { v: vegan.labels.de, m: mild.labels.de, ve: vegan.labels.en, me: mild.labels.en };
+      const product: Product = { ...p1, allergenIds: [], dietaryTagIds: ['vegan'], spiceLevel: 'mild' };
+      const render = (lang: string) =>
+        buildCatalog({ shop: deShop, categories: [category], products: [product], refs: DE_REFERENCE_LISTS, lang, now })
+          .categories[0].products[0];
+      try {
+        vegan.labels.de = '';
+        mild.labels.de = '';
+        const de = render('de');
+        expect(de.dietaryTags).toEqual([{ id: 'vegan', label: 'Vegan' }]);
+        expect(de.spice).toEqual({ id: 'mild', label: 'Mildly spicy' });
+
+        // Last resort: English itself is empty, the German text is used rather than nothing.
+        vegan.labels.de = saved.v;
+        mild.labels.de = saved.m;
+        vegan.labels.en = '';
+        mild.labels.en = '';
+        const en = buildCatalog({
+          shop: { ...shop, menuLanguages: ['de', 'en'] },
+          categories: [category],
+          products: [product],
+          refs: DE_REFERENCE_LISTS,
+          lang: 'en',
+          now,
+        }).categories[0].products[0];
+        expect(en.dietaryTags).toEqual([{ id: 'vegan', label: 'Vegan' }]);
+        expect(en.spice).toEqual({ id: 'mild', label: 'Leicht scharf' });
+      } finally {
+        vegan.labels.de = saved.v;
+        mild.labels.de = saved.m;
+        vegan.labels.en = saved.ve;
+        mild.labels.en = saved.me;
+      }
     });
   });
 
