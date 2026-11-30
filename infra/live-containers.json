@@ -1,0 +1,19 @@
+[
+  "audit_logs_v2",
+  "categories",
+  "checkout_sessions",
+  "content_reports",
+  "invoices",
+  "option_groups",
+  "orders",
+  "plan_pricing",
+  "plans",
+  "products",
+  "push_subscriptions",
+  "shop_subscriptions",
+  "shop_usage",
+  "shops",
+  "staff_accounts",
+  "system_config",
+  "users"
+]
