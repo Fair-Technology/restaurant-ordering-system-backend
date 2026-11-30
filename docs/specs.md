@@ -3919,11 +3919,19 @@ merged to `dev` in storefront + admin, not yet pushed):**
   - Storefront: 3:1 full width on phones, 5:1 from tablet width up, at most page-content
     width, picture fills the box (cropped centre). No blurred backdrop. Old covers of other
     shapes (including old 1920 × 640 covers) still fill the box, centre-cropped; no migration.
+    - Implementation (frontend-engineer, 2026-11-30): the storefront's loading skeleton for the
+      shop page head and the restaurant-card cover photo on the platform home page follow the same
+      5:1 ratio (3:1 on phones for the hero only; the home-page card is sm+ only, no phone
+      variant), all driven from one shared constant (`constants/image-shapes.ts` → `COVER_IMAGE`) so they cannot drift.
   - **Nothing is drawn over the banner** (Manish, 2026-11-30): the picture is shown exactly
     as uploaded, with no gradient, shading or overlay on top. A dark gradient on the top edge
     used to be there for contrast; it is removed because it added a visible grey band on
     light photos that was not in the owner's picture. The round logo badge does not depend on
     it — it has its own white circular backing and border.
+    - Known visual effect (frontend-engineer, screenshot-verified 2026-11-30): the banner is now
+      shorter on phones (centre 3:1 crop, shorter than the old centre 2:1), so the round logo badge
+      overlapping its bottom edge covers a noticeably larger fraction of the visible banner height.
+      Accepted, not a bug; the badge was deliberately NOT changed (out of scope, separate owner decision).
 - **Dish photos — same approach, 4:3** (same date and status): stored exactly
   **1200 × 900**, min source 800 × 600, cropped in the same crop window with a centre-square
   "Phone list" area; backend refuses others (`PRODUCT_IMAGE_WRONG_SIZE`). The dish popup
