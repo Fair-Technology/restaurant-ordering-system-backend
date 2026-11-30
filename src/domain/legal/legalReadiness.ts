@@ -2,6 +2,7 @@ import { Shop } from '../shop/Shop';
 import { isImpressumComplete } from './impressum';
 import { isLegalTextPublished, legalOf } from './legalTexts';
 import { CURRENT_DPA } from './platformDocuments';
+import { PRIVACY_TEMPLATE_VERSION } from './privacyNotice';
 import { isPlatformIdentityComplete, PlatformLegalIdentity } from './PlatformLegalIdentity';
 
 export type LegalCriterionKey = 'dpa_accepted' | 'impressum' | 'terms' | 'withdrawal' | 'privacy_notice';
@@ -11,7 +12,7 @@ export const LEGAL_CRITERION_DESCRIPTIONS: Record<LegalCriterionKey, string> = {
   impressum: 'Impressum (legal notice) is complete',
   terms: 'Terms and conditions are published',
   withdrawal: 'Withdrawal policy is published',
-  privacy_notice: "Privacy notice can be generated (needs the Impressum and the platform operator's details)",
+  privacy_notice: 'Privacy notice is generated and agreed by the owner (current wording version)',
 };
 
 export const LEGAL_GO_LIVE_ERRORS: Record<LegalCriterionKey, string> = {
@@ -19,7 +20,7 @@ export const LEGAL_GO_LIVE_ERRORS: Record<LegalCriterionKey, string> = {
   impressum: 'Complete the Impressum before going live',
   terms: 'Publish your terms and conditions before going live',
   withdrawal: 'Publish your withdrawal policy before going live',
-  privacy_notice: 'The privacy notice cannot be generated yet — the platform operator details are missing',
+  privacy_notice: 'Read and agree to the privacy notice before going live',
 };
 
 export function legalCriteria(
@@ -33,13 +34,28 @@ export function legalCriteria(
     impressum: impressumComplete,
     terms: isLegalTextPublished(legal.terms),
     withdrawal: isLegalTextPublished(legal.withdrawal),
-    privacy_notice: impressumComplete && isPlatformIdentityComplete(identity),
+    privacy_notice:
+      impressumComplete &&
+      isPlatformIdentityComplete(identity) &&
+      shop.privacyNoticeAcceptance?.version === PRIVACY_TEMPLATE_VERSION,
   };
   return (Object.keys(LEGAL_CRITERION_DESCRIPTIONS) as LegalCriterionKey[]).map((key) => ({
     key,
     met: met[key],
     description: LEGAL_CRITERION_DESCRIPTIONS[key],
   }));
+}
+
+/**
+ * The storefront publishes the generated privacy notice only once the owner has agreed to the
+ * current wording version — UNLESS the shop is already live (isPaused === false), in which case
+ * it keeps publishing regardless (a live shop is never taken offline by a new wording version;
+ * agreement is asked for again only at the next switch-on, via the go-live gate above).
+ */
+export function canPublishPrivacyNotice(shop: Shop, identity: PlatformLegalIdentity): boolean {
+  const legal = legalOf(shop);
+  if (!isImpressumComplete(legal.impressum) || !isPlatformIdentityComplete(identity)) return false;
+  return shop.isPaused === false || shop.privacyNoticeAcceptance?.version === PRIVACY_TEMPLATE_VERSION;
 }
 
 /** Checkout gate: any accepted DPA version is enough here (go-live needs the current one). */

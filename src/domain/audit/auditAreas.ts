@@ -61,6 +61,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
   'shop.data_export': shop,
   'shop.legal_update': shop,
   'shop.dpa_accept': shop,
+  'shop.privacy_notice_accept': shop,
   'shop.nameChange.approved': shop,
   'shop.nameChange.requested': shop,
   'shop.nameChange.rejected': shop,

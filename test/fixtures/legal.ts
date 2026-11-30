@@ -1,6 +1,7 @@
 import { ImpressumFields } from '../../src/domain/legal/impressum';
 import { InvoiceLegalExtras, ShopLegal } from '../../src/domain/legal/legalTexts';
 import { CURRENT_DPA } from '../../src/domain/legal/platformDocuments';
+import { PRIVACY_TEMPLATE_VERSION } from '../../src/domain/legal/privacyNotice';
 import { DEFAULT_PLATFORM_LEGAL_IDENTITY, PlatformLegalIdentity } from '../../src/domain/legal/PlatformLegalIdentity';
 
 export const COMPLETE_GMBH: ImpressumFields = {
@@ -40,6 +41,13 @@ export const COMPLETE_INVOICE_EXTRAS: InvoiceLegalExtras = {
 
 export const ACCEPTED_DPA = {
   version: CURRENT_DPA.version,
+  acceptedAt: '2026-10-01T00:00:00Z',
+  acceptedByUserId: 'u1',
+  shopNameAtAcceptance: 'Pizzeria',
+};
+
+export const ACCEPTED_PRIVACY = {
+  version: PRIVACY_TEMPLATE_VERSION,
   acceptedAt: '2026-10-01T00:00:00Z',
   acceptedByUserId: 'u1',
   shopNameAtAcceptance: 'Pizzeria',

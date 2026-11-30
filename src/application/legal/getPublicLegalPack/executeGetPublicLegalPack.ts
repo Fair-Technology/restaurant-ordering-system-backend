@@ -2,7 +2,7 @@ import { findShopBySlug, findShopByPreviousSlug } from '../../../infrastructure/
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
 import { buildImpressumLines, isImpressumComplete, LegalLanguage } from '../../../domain/legal/impressum';
 import { isLegalTextPublished, legalOf, LegalText } from '../../../domain/legal/legalTexts';
-import { isPlatformIdentityComplete } from '../../../domain/legal/PlatformLegalIdentity';
+import { canPublishPrivacyNotice } from '../../../domain/legal/legalReadiness';
 import { buildPrivacyNotice } from '../../../domain/legal/privacyNotice';
 import { defaultMenuLanguageForCountry } from '../../../domain/menu/menuLanguage';
 import { ApplicationResult } from '../../_shared/types';
@@ -34,6 +34,7 @@ export async function executeGetPublicLegalPack(input: {
     const legal = legalOf(shop);
     const identity = await getPlatformLegalIdentity();
     const impressum = isImpressumComplete(legal.impressum) ? legal.impressum : null;
+    const canPublish = canPublishPrivacyNotice(shop, identity);
 
     return {
       ok: true,
@@ -45,7 +46,7 @@ export async function executeGetPublicLegalPack(input: {
         terms: publishedTextDto(legal.terms),
         withdrawal: publishedTextDto(legal.withdrawal),
         privacyNotice:
-          impressum && isPlatformIdentityComplete(identity)
+          canPublish && impressum
             ? buildPrivacyNotice({
                 lang: language,
                 impressum,

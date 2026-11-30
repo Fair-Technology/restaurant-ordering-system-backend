@@ -43,6 +43,13 @@ export interface DpaAcceptance {
   shopNameAtAcceptance: string;
 }
 
+export interface PrivacyNoticeAcceptance {
+  version: string;
+  acceptedAt: string; // ISO
+  acceptedByUserId: string;
+  shopNameAtAcceptance: string;
+}
+
 export interface Shop {
   // Identity
   id: string; // UUID (Cosmos item id)
@@ -165,6 +172,11 @@ export interface Shop {
   // Data processing agreement acceptance. Absent or null = not accepted.
   dpaAcceptance?: DpaAcceptance | null;
   dpaAcceptanceHistory?: DpaAcceptance[];
+  // Privacy notice (diner-facing) acceptance by the owner, for the current PRIVACY_TEMPLATE_VERSION.
+  // Absent or null = not accepted. A shop already live when this field was absent keeps running and
+  // publishing regardless (see canPublishPrivacyNotice); acceptance is required at the next switch-on.
+  privacyNoticeAcceptance?: PrivacyNoticeAcceptance | null;
+  privacyNoticeAcceptanceHistory?: PrivacyNoticeAcceptance[];
 
   // Order alert settings. Absent = defaults; read via orderSettingsOf().
   orderSettings?: StoredOrderSettings | null;

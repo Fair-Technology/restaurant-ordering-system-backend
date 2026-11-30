@@ -2653,6 +2653,34 @@ its current slug.
   accept on the Legal page); every acceptance kept. A new version never takes a
   live restaurant offline — it must be accepted before the next switch-on.
   Checkout needs *some* accepted version.
+- **Privacy notice agreement:** the generated notice is the restaurant's own
+  document, so the owner must read and agree to it before it is used. Owner-only
+  (`POST /api/shops/{shopId}/privacy-notice-acceptance`, body `{ version }`, which must
+  equal the current `PRIVACY_TEMPLATE_VERSION` or it is refused with "The privacy
+  notice wording has changed — reload and agree to the current version"). Stored on
+  the shop as `privacyNoticeAcceptance` (`version`, `acceptedAt`, `acceptedByUserId`,
+  `shopNameAtAcceptance`) plus every acceptance in `privacyNoticeAcceptanceHistory`,
+  audited as `shop.privacy_notice_accept`; the Legal settings DTO carries
+  `privacyNotice { currentVersion, currentIsDraft, accepted }`. Before agreeing,
+  the owner (or any staff with `manage_shop`, or platform read) can read the full
+  generated text in both languages from
+  `GET /api/shops/{shopId}/legal/privacy-notice-preview`, which returns
+  `available: false` with empty sections until the Impressum and platform identity
+  are complete. The admin shows a warning box above the notice, exact wording:
+  heading "Please check this before you use it."; body "We generated this privacy
+  notice from your details and from how our software handles data. It is not legal
+  advice. You are responsible for it: read it and add anything about your business
+  that is missing."; checkbox "I have read it and agree to use it for my shop.";
+  button "Agree and use" (disabled until the checkbox is ticked). After agreeing,
+  the box is replaced by one line: "Agreed on <date> by <name>".
+  **Storefront gate (`canPublishPrivacyNotice`):** a shop that is not live
+  (`isPaused !== false`) publishes no privacy notice (`privacyNotice: null`) until the
+  current version is agreed; a shop that is already live keeps publishing
+  regardless, and is asked to agree at its next switch-on — a new wording version
+  never takes a live restaurant offline. Re-agreement is triggered only by
+  `PRIVACY_TEMPLATE_VERSION` changing (a template or `SUB_PROCESSORS` change), never
+  by the restaurant editing its own Impressum or privacy addition. The checkout
+  gate is unchanged.
 - **Checkout has no "I accept" tickbox** — a "By ordering you accept the Terms…"
   line with links, plus the seller statement and an allergy line. (Lawyer list.)
 - **Legal page language:** German for DE/AT/CH restaurants; English when the
@@ -3031,7 +3059,7 @@ pages, a **connected Stripe account** (every order is paid online — §8), and 
 **tax number or VAT ID** for its invoices (§10).
 The legal pages are five checks (slice 3): current DPA accepted, Impressum
 complete, terms published, withdrawal policy published, privacy notice
-generatable. A restaurant already live isn't switched off by them, but checkout
+generatable **and agreed by the owner (current wording version)**. A restaurant already live isn't switched off by them, but checkout
 refuses orders until DPA, Impressum, terms and withdrawal exist. Likewise, a
 restaurant already live without Stripe stays switched on but can't take orders
 (the storefront says it cannot take online orders yet), and one without a tax

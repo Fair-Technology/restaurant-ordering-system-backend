@@ -668,6 +668,17 @@
         "Orders"
       ]
     },
+    "POST /shops/{shopId}/privacy-notice-acceptance": {
+      "tags": [
+        "Legal"
+      ]
+    },
+    "GET /shops/{shopId}/legal/privacy-notice-preview": {
+      "tags": [
+        "Legal"
+      ],
+      "description": "Access: the restaurant's owner or staff with the `manage_shop` permission; platform operators may also read. The full generated privacy notice in both languages, for the owner to read before agreeing (the public page hides it until the owner has agreed, unless the shop is already live). `available` is false until the Impressum and the platform operator details are complete."
+    },
     "GET /legal/dpa": {
       "tags": [
         "Legal"

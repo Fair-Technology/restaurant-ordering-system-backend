@@ -12,7 +12,7 @@ vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRe
 import { findShopBySlug, findShopByPreviousSlug } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { executeGetPublicLegalPack } from '../../../src/application/legal/getPublicLegalPack/executeGetPublicLegalPack';
 import { executeGetDpaDocument } from '../../../src/application/legal/getDpaDocument/executeGetDpaDocument';
-import { COMPLETE_LEGAL } from '../../fixtures/legal';
+import { ACCEPTED_PRIVACY, COMPLETE_LEGAL } from '../../fixtures/legal';
 
 describe('executeGetPublicLegalPack', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -25,6 +25,7 @@ describe('executeGetPublicLegalPack', () => {
       countryCode: 'DE',
       isPaused: true,
       legal: COMPLETE_LEGAL,
+      privacyNoticeAcceptance: ACCEPTED_PRIVACY,
     });
     const r: any = await executeGetPublicLegalPack({ slug: 'p', lang: 'de' });
     expect(r.ok).toBe(true);
@@ -82,6 +83,23 @@ describe('executeGetPublicLegalPack', () => {
     const r: any = await executeGetPublicLegalPack({ slug: 'p', lang: 'de' });
     expect(r.data.impressum).not.toBeNull();
     expect(r.data.privacyNotice).toBeNull();
+  });
+
+  it('hides the privacy notice of a not-live shop that has not agreed', async () => {
+    (findShopBySlug as any).mockResolvedValue({
+      id: 's', slug: 'p', name: 'Pizzeria', countryCode: 'DE', isPaused: true, legal: COMPLETE_LEGAL,
+    });
+    const r: any = await executeGetPublicLegalPack({ slug: 'p', lang: 'de' });
+    expect(r.data.impressum).not.toBeNull();
+    expect(r.data.privacyNotice).toBeNull();
+  });
+
+  it('keeps publishing the privacy notice of a live shop that has not agreed (grandfathered)', async () => {
+    (findShopBySlug as any).mockResolvedValue({
+      id: 's', slug: 'p', name: 'Pizzeria', countryCode: 'DE', isPaused: false, legal: COMPLETE_LEGAL,
+    });
+    const r: any = await executeGetPublicLegalPack({ slug: 'p', lang: 'de' });
+    expect(r.data.privacyNotice.isDraft).toBe(true);
   });
 
   it('unsupported language falls back to German for a DE shop', async () => {

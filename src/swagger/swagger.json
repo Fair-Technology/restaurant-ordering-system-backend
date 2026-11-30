@@ -4889,6 +4889,56 @@
         }
       }
     },
+    "/shops/{shopId}/legal/privacy-notice-preview": {
+      "get": {
+        "description": "Access: the restaurant's owner or staff with the `manage_shop` permission; platform operators may also read. The full generated privacy notice in both languages, for the owner to read before agreeing (the public page hides it until the owner has agreed, unless the shop is already live). `available` is false until the Impressum and the platform operator details are complete.",
+        "operationId": "getShopPrivacyNoticePreview",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopPrivacyNoticePreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/logo": {
       "delete": {
         "summary": "Remove shop logo",
@@ -6703,6 +6753,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/privacy-notice-acceptance": {
+      "post": {
+        "operationId": "acceptPrivacyNotice",
+        "tags": [
+          "Legal"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopLegalSettingsDto"
                 }
               }
             }
@@ -10062,6 +10180,30 @@
         ]
       },
       "DpaAcceptance": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          },
+          "acceptedByUserId": {
+            "type": "string"
+          },
+          "shopNameAtAcceptance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "acceptedAt",
+          "acceptedByUserId",
+          "shopNameAtAcceptance"
+        ],
+        "additionalProperties": false
+      },
+      "PrivacyNoticeAcceptance": {
         "type": "object",
         "properties": {
           "version": {
@@ -16191,6 +16333,31 @@
             ],
             "additionalProperties": false
           },
+          "privacyNotice": {
+            "type": "object",
+            "properties": {
+              "currentVersion": {
+                "type": "string"
+              },
+              "currentIsDraft": {
+                "type": "boolean"
+              },
+              "accepted": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PrivacyNoticeAcceptance"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "currentVersion",
+              "currentIsDraft",
+              "accepted"
+            ],
+            "additionalProperties": false
+          },
           "platformIdentityComplete": {
             "type": "boolean"
           },
@@ -16217,6 +16384,7 @@
           "missingImpressumFields",
           "completeness",
           "dpa",
+          "privacyNotice",
           "platformIdentityComplete",
           "callerIsOwner",
           "taxNumber",
@@ -16844,6 +17012,49 @@
           "isDraft",
           "publishedAt",
           "title",
+          "sections"
+        ],
+        "additionalProperties": false
+      },
+      "ShopPrivacyNoticePreviewDto": {
+        "type": "object",
+        "properties": {
+          "templateVersion": {
+            "type": "string"
+          },
+          "isDraft": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "sections": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LegalSection"
+                }
+              },
+              "en": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LegalSection"
+                }
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "templateVersion",
+          "isDraft",
+          "available",
           "sections"
         ],
         "additionalProperties": false

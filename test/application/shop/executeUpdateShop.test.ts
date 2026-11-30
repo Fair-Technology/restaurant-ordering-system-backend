@@ -33,7 +33,7 @@ import { authorizeShopAction } from '../../../src/application/_shared/shopAccess
 import { findShopById, updateShop } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { findProductsByShopId } from '../../../src/infrastructure/cosmos/product/CosmosProductRepository';
 import { findCategoriesByShopId } from '../../../src/infrastructure/cosmos/category/CosmosCategoryRepository';
-import { ACCEPTED_DPA, COMPLETE_LEGAL } from '../../fixtures/legal';
+import { ACCEPTED_DPA, ACCEPTED_PRIVACY, COMPLETE_LEGAL } from '../../fixtures/legal';
 import { GO_LIVE_TAX_ID_ERROR } from '../../../src/domain/order/orderErrors';
 import { diffFields } from '../../../src/application/_shared/auditHelpers';
 import { executeUpdateShop } from '../../../src/application/shop/updateShop/executeUpdateShop';
@@ -244,6 +244,7 @@ describe('executeUpdateShop go-live', () => {
       stripe: { connectAccountId: 'acct_1', connectOnboardingStatus: 'complete' },
       legal: COMPLETE_LEGAL,
       dpaAcceptance: ACCEPTED_DPA,
+      privacyNoticeAcceptance: ACCEPTED_PRIVACY,
       ...overrides,
     });
   }
@@ -302,6 +303,23 @@ describe('executeUpdateShop go-live', () => {
       ok: false,
       code: 'INVALID_INPUT',
       error: 'Accept the data processing agreement before going live',
+    });
+    expect(updateShop).not.toHaveBeenCalled();
+  });
+
+  it('refuses to go live until the owner has agreed to the current privacy notice', async () => {
+    (findShopById as any).mockResolvedValue(makeGoLiveReadyShop({ privacyNoticeAcceptance: null }));
+    (findProductsByShopId as any).mockResolvedValue([
+      { isAvailable: true, isDeleted: false, allergenIds: [], additiveIds: [] },
+    ]);
+    (findCategoriesByShopId as any).mockResolvedValue([{ isDeleted: false }]);
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'INVALID_INPUT',
+      error: 'Read and agree to the privacy notice before going live',
     });
     expect(updateShop).not.toHaveBeenCalled();
   });
