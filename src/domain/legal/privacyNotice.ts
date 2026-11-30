@@ -3,6 +3,8 @@ import { PlatformLegalIdentity } from './PlatformLegalIdentity';
 import { LegalSection, STRIPE_PRIVACY_URL, SUB_PROCESSORS } from './platformDocuments';
 
 export const PRIVACY_TEMPLATE_VERSION = '2026-11-24-draft';
+export const PRIVACY_NOTICE_CHANGED_ERROR =
+  'The privacy notice wording has changed — reload and agree to the current version';
 export const PRIVACY_IS_DRAFT = true; // flip to false (and drop '-draft' from the version) once Manish approves
 
 export interface PrivacyNotice {

@@ -8,7 +8,7 @@ import { InvoiceDoc } from '../../domain/invoice/invoice';
 import { Order } from '../../domain/order/Order';
 import { Product } from '../../domain/product/Product';
 import { MenuLanguage } from '../../domain/reference/ReferenceLists';
-import { DpaAcceptance, Shop } from '../../domain/shop/Shop';
+import { DpaAcceptance, PrivacyNoticeAcceptance, Shop } from '../../domain/shop/Shop';
 
 export interface LegalTextDto {
   text: string;
@@ -24,6 +24,7 @@ export interface ShopLegalSettingsDto {
   missingImpressumFields: ImpressumFieldKey[];
   completeness: { dpa: boolean; impressum: boolean; terms: boolean; withdrawal: boolean; privacyNotice: boolean };
   dpa: { currentVersion: string; currentIsDraft: boolean; accepted: DpaAcceptance | null };
+  privacyNotice: { currentVersion: string; currentIsDraft: boolean; accepted: PrivacyNoticeAcceptance | null };
   platformIdentityComplete: boolean;
   callerIsOwner: boolean;
   taxNumber: string; // private Steuernummer for invoices; '' when unset
@@ -40,6 +41,10 @@ export interface UpdateShopLegalBody {
 }
 
 export interface AcceptDpaBody {
+  version: string;
+}
+
+export interface AcceptPrivacyNoticeBody {
   version: string;
 }
 

@@ -28,7 +28,7 @@ import { findCategoriesByShopId } from '../../../src/infrastructure/cosmos/categ
 import { findShopById, patchShopPath } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { getPlatformLegalIdentity } from '../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
 import { DEFAULT_PLATFORM_LEGAL_IDENTITY } from '../../../src/domain/legal/PlatformLegalIdentity';
-import { ACCEPTED_DPA, COMPLETE_LEGAL } from '../../fixtures/legal';
+import { ACCEPTED_DPA, ACCEPTED_PRIVACY, COMPLETE_LEGAL } from '../../fixtures/legal';
 import { executeGetGoLiveStatus } from '../../../src/application/shop/getGoLiveStatus/executeGetGoLiveStatus';
 
 const ownerAccess = {
@@ -125,6 +125,7 @@ describe('executeGetGoLiveStatus stripe_connected criterion', () => {
       makeShop({
         legal,
         dpaAcceptance: ACCEPTED_DPA,
+        privacyNoticeAcceptance: ACCEPTED_PRIVACY,
         stripe: { connectAccountId: 'acct_1', connectOnboardingStatus: 'complete' },
         address: { street: 'S 1', city: 'Berlin', state: 'Berlin', postcode: '10115', country: 'Germany' },
         openingHours: { mon: [{ open: '09:00', close: '17:00' }] },

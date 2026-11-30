@@ -6,7 +6,7 @@ import {
   validateImpressumInput,
 } from '../../src/domain/legal/impressum';
 import { isInvoiceLegalExtrasEmpty, nextLegalText, validateInvoiceLegalExtrasInput } from '../../src/domain/legal/legalTexts';
-import { isLegalPackComplete, legalCriteria } from '../../src/domain/legal/legalReadiness';
+import { canPublishPrivacyNotice, isLegalPackComplete, legalCriteria } from '../../src/domain/legal/legalReadiness';
 import {
   DEFAULT_PLATFORM_LEGAL_IDENTITY,
   isPlatformIdentityComplete,
@@ -14,7 +14,7 @@ import {
 } from '../../src/domain/legal/PlatformLegalIdentity';
 import { anonymiseOrder } from '../../src/domain/legal/erasure';
 import { ADDRESS, DELIVERY_ADDRESS } from '../fixtures/orders';
-import { ACCEPTED_DPA, COMPLETE_GMBH, COMPLETE_IDENTITY, COMPLETE_INVOICE_EXTRAS, COMPLETE_LEGAL } from '../fixtures/legal';
+import { ACCEPTED_DPA, ACCEPTED_PRIVACY, COMPLETE_GMBH, COMPLETE_IDENTITY, COMPLETE_INVOICE_EXTRAS, COMPLETE_LEGAL } from '../fixtures/legal';
 
 const L1 = COMPLETE_LEGAL.terms!;
 
@@ -149,8 +149,32 @@ describe('legal readiness', () => {
   });
 
   it('legal criteria all met', () => {
-    const shop = { legal: COMPLETE_LEGAL, dpaAcceptance: ACCEPTED_DPA } as any;
+    const shop = { legal: COMPLETE_LEGAL, dpaAcceptance: ACCEPTED_DPA, privacyNoticeAcceptance: ACCEPTED_PRIVACY } as any;
     expect(legalCriteria(shop, COMPLETE_IDENTITY).every((c) => c.met)).toBe(true);
+  });
+
+  it('privacy_notice criterion needs impressum, platform identity and the current agreed version', () => {
+    const met = (shop: any, identity = COMPLETE_IDENTITY) =>
+      legalCriteria(shop, identity).find((c) => c.key === 'privacy_notice')!.met;
+    const base = { legal: COMPLETE_LEGAL, privacyNoticeAcceptance: ACCEPTED_PRIVACY } as any;
+    expect(met(base)).toBe(true);
+    expect(met({ ...base, privacyNoticeAcceptance: null })).toBe(false);
+    expect(met({ ...base, privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: 'old' } })).toBe(false);
+    expect(met({ ...base, legal: { ...COMPLETE_LEGAL, impressum: null } })).toBe(false);
+    expect(met(base, DEFAULT_PLATFORM_LEGAL_IDENTITY)).toBe(false);
+  });
+
+  it('canPublishPrivacyNotice: hidden for an unaccepted non-live shop, shown once accepted or when live', () => {
+    const base = { legal: COMPLETE_LEGAL, isPaused: true } as any;
+    expect(canPublishPrivacyNotice(base, COMPLETE_IDENTITY)).toBe(false);
+    expect(canPublishPrivacyNotice({ ...base, isPaused: undefined }, COMPLETE_IDENTITY)).toBe(false);
+    expect(canPublishPrivacyNotice({ ...base, privacyNoticeAcceptance: ACCEPTED_PRIVACY }, COMPLETE_IDENTITY)).toBe(true);
+    expect(
+      canPublishPrivacyNotice({ ...base, privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: 'old' } }, COMPLETE_IDENTITY),
+    ).toBe(false);
+    expect(canPublishPrivacyNotice({ ...base, isPaused: false }, COMPLETE_IDENTITY)).toBe(true);
+    expect(canPublishPrivacyNotice({ ...base, isPaused: false }, DEFAULT_PLATFORM_LEGAL_IDENTITY)).toBe(false);
+    expect(canPublishPrivacyNotice({ ...base, isPaused: false, legal: { ...COMPLETE_LEGAL, impressum: null } }, COMPLETE_IDENTITY)).toBe(false);
   });
 
   it('dpa criterion needs the current version', () => {

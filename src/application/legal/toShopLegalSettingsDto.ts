@@ -1,6 +1,7 @@
 import { missingImpressumFields } from '../../domain/legal/impressum';
 import { legalCriteria } from '../../domain/legal/legalReadiness';
 import { LegalText, legalOf } from '../../domain/legal/legalTexts';
+import { PRIVACY_IS_DRAFT, PRIVACY_TEMPLATE_VERSION } from '../../domain/legal/privacyNotice';
 import { CURRENT_DPA } from '../../domain/legal/platformDocuments';
 import { isPlatformIdentityComplete, PlatformLegalIdentity } from '../../domain/legal/PlatformLegalIdentity';
 import { Shop } from '../../domain/shop/Shop';
@@ -33,6 +34,11 @@ export function toShopLegalSettingsDto(
       currentVersion: CURRENT_DPA.version,
       currentIsDraft: CURRENT_DPA.isDraft,
       accepted: shop.dpaAcceptance ?? null,
+    },
+    privacyNotice: {
+      currentVersion: PRIVACY_TEMPLATE_VERSION,
+      currentIsDraft: PRIVACY_IS_DRAFT,
+      accepted: shop.privacyNoticeAcceptance ?? null,
     },
     platformIdentityComplete: isPlatformIdentityComplete(identity),
     callerIsOwner,
