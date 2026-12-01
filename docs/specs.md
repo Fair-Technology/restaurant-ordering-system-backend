@@ -2592,8 +2592,19 @@ What a third language would touch today (read from the code, not yet built):
   `SUPPORTED_PAGE_LANGUAGES` in `utils/languages.ts` (one list). The
   backend-mirrored `MenuLanguage` / `LegalLanguage` unions are the separate
   rs-backend axis below.
-- **rs-superadmin UI texts** — no i18n setup exists at all today; it would need
-  to be built from scratch.
+- **rs-superadmin UI texts** — i18n exists today via react-i18next, under the
+  `'legal'` namespace (`useTranslation('legal')`), but it is wired into only six
+  files: `src/components/layout/Layout.tsx` (the EN/DE toggle itself),
+  `src/pages/ShopsPage.tsx`, `src/features/shops/ShopPanel.tsx`,
+  `src/features/shops/ShopLegalSection.tsx`,
+  `src/features/shops/LegalBadgePill.tsx` and
+  `src/pages/PlatformTermsSection.tsx`. The toggle is visible on every page, but
+  the sidebar and every other page (Dashboard, Plans, Reference lists, Content
+  reports, Role permissions, Platform legal page, Rejection watch, Cover images,
+  Owners, Name-change requests, Settings, Login, …) stay English when DE is
+  selected — a known gap. A third language there today means widening the locale
+  resource file(s) behind those six files; translating the remaining pages is
+  separate work, not covered by that change.
 - **Order emails** (rs-backend `emailTemplates.ts`) — already file-based
   (`src/application/order/notifications/translations/{de,en}.ts`, indexed by
   `MenuLanguage` in `translations/index.ts`); add a new `translations/<lang>.ts`
