@@ -4072,6 +4072,8 @@ stays its own page.* The shop's order list is no longer a standalone page; it is
 - **Unsaved changes:** switching to Orders is a section switch, so it asks the same
   "You have unsaved changes to this shop. Leave without saving?" as the other sections.
 
+**Superadmin Shop panel — phone layout (rs-superadmin, decided 2026-12-02, frontend-only, no backend change).** On phones all six sections (Details, Subscription, Usage, Activity, Orders, Legal) are reachable without sideways scrolling: the section nav wraps onto extra rows instead of scrolling. The footer wraps to two rows on phones (the offline/restore button full-width on top, then save status + Discard + Save below) with the full button and save-status text visible ("Unsaved changes" / "All changes saved" is no longer collapsed to a dot); from 640px up it stays one row. The status chip moves to its own row under the title and subtitle on phones; from 640px up it stays inline to the right of the title. A deleted shop now shows only the "Deleted" chip, no longer also "Online". Desktop layout is unchanged.
+
 **Superadmin Owners list — a row opens a side panel (rs-superadmin, decided 2026-11-30;
 frontend only — no backend or API change).** (Manish, 2026-11-30.) The Owners list keeps its
 compact table (cards on a phone), but the row itself is now the control, as on the Shops
