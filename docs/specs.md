@@ -48,7 +48,10 @@ Three groups of people use it, each through their own web app:
 
 All three talk to one backend (`restaurant-ordering-system-backend`). A fifth
 repo (`rs-e2e`) holds the end-to-end browser tests and the daily contract check
-against the deployed dev environment.
+against the deployed dev environment. The check goes red only when a live spec
+or committed snapshot cannot be fetched, or a frontend calls a route the live
+API lacks; a frontend's committed `openapi/swagger.json` merely differing from
+the live spec is a warning (app named, brief diff, how to refresh), not a failure.
 
 **Germany first, global by design.** The pilot is Ma Pasta (`www.mapasta.de`),
 a friend's Italian restaurant in Germany that is already trading — its Shop
