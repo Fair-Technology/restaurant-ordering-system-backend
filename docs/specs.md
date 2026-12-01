@@ -3075,7 +3075,10 @@ it blocks.
   the first legal criterion with `blocking` (previously the first with `!met`).
 - `PlatformTermsAdminDto.nextAppliesFrom` — the Berlin date a publish made right
   now would apply from (today + 30 days), shown to the superadmin before they
-  publish (card t_1f84a990).
+  publish (card t_1f84a990). The superadmin publish dialog now surfaces it: a
+  first-ever publish keeps the immediate wording, a republish states the
+  accept-from date, and a missing date falls back to a date-free sentence, never
+  a guessed one.
 
 *Where the code is:* `src/domain/legal/legalGrace.ts` (`legalItemGrace`,
 `dpaGrace`, `privacyNoticeGrace`, `platformTermsGrace`,
