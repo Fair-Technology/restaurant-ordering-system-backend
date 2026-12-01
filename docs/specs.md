@@ -4624,6 +4624,34 @@ and is unchanged: it has its own "← All Shops" navigation and keeps its separa
 2026-12-02 during the autonomous superadmin audit (per-UI-fix authority already granted by
 Manish).*
 
+### Superadmin: shop owner and owner's shops
+
+The shop panel's **Details** section has an **Owner** card, after Address: the owner's name,
+their email with a **Copy** button, and an **Open owner** link that opens that owner's panel on
+the Owners page. When the shop has no owner, or the owner's user account was deleted, the card
+reads "No owner on record."; the console does not distinguish the two. A deleted shop that is
+only available from the Shops list (not readable by id) also shows "No owner on record.", since
+the name and email only come with the single-shop read.
+
+The owner's panel has an **Owned shops** card below Shop limit: one row per shop with its name,
+status chip (Online, owner-paused, offline for overdue legal documents, or locked by the
+platform) and the legal chip when something is due or overdue. Each row opens that shop's panel
+on the Shops page (mouse or Enter key). The list is derived from the Shops list the console has
+already loaded, matched on each shop's owner id, so there is no new request or endpoint. The
+first 10 shops are shown; a **Show all (n)** button beneath expands the list in place. The Shops
+page has no owner filter, so "Show all" does not navigate there. An owner with no shops reads
+"No shops."; a failed load shows the shared "Failed to load shops" card with **Try again**.
+
+Both are display and navigation only, so they look the same to a read-only operator and add no
+write capability. Backend side: the Shops list rows carry `ownerId`, and the single-shop read
+carries `ownerName` and `ownerEmail` for superadmin callers only (null when there is no owner
+record or the user was deleted).
+
+*Added 2026-12-02 (t_844f08c6). Frontend only; backend added ShopSummaryDto.ownerId and
+GetShopResultDto.ownerName/ownerEmail for superadmin callers (t_d96270b1, already on main).
+Decided and fixed 2026-12-02 during the autonomous superadmin audit (per-UI-fix authority
+already granted by Manish).*
+
 ### Branding
 
 **Logo, cover image and one accent colour, with an automatic contrast check**
