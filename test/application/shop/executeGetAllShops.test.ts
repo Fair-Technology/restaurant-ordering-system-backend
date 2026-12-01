@@ -75,3 +75,45 @@ describe('executeGetAllShops legalSummary', () => {
     expect(getPlatformTerms).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('executeGetAllShops offlineLegalOverdue', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    (requirePlatform as any).mockResolvedValue('admin');
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+    (findUserById as any).mockResolvedValue(null);
+  });
+
+  async function list(shops: any[]) {
+    (findAllShopsIncludingDeleted as any).mockResolvedValue(shops);
+    const result = await executeGetAllShops({}, {} as any);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('unreachable');
+    return result.data.shops;
+  }
+
+  it('passes the takedown flag and moment through', async () => {
+    const at = '2026-12-01T10:00:00.000Z';
+    const [s] = await list([{ ...CARD_SHOP, offlineLegalOverdue: true, offlineLegalOverdueAt: at }]);
+    expect(s.offlineLegalOverdue).toBe(true);
+    expect(s.offlineLegalOverdueAt).toBe(at);
+  });
+
+  it('defaults to false / undefined on rows without the field', async () => {
+    const [s] = await list([{ ...CARD_SHOP }]);
+    expect(s.offlineLegalOverdue).toBe(false);
+    expect(s.offlineLegalOverdueAt).toBeUndefined();
+  });
+
+  it('returns both booleans when a platform takedown and a legal takedown are set', async () => {
+    const [s] = await list([{ ...CARD_SHOP, offlineBySuperadmin: true, offlineLegalOverdue: true }]);
+    expect(s.offlineBySuperadmin).toBe(true);
+    expect(s.offlineLegalOverdue).toBe(true);
+  });
+
+  it('still passes the flag through for a deleted shop', async () => {
+    const [s] = await list([{ ...CARD_SHOP, isDeleted: true, offlineLegalOverdue: true }]);
+    expect(s.offlineLegalOverdue).toBe(true);
+  });
+});

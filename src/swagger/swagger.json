@@ -14535,6 +14535,12 @@
           "offlineBySuperadminReason": {
             "type": "string"
           },
+          "offlineLegalOverdue": {
+            "type": "boolean"
+          },
+          "offlineLegalOverdueAt": {
+            "type": "string"
+          },
           "orderAcceptanceMode": {
             "type": "string"
           },
@@ -14857,6 +14863,7 @@
           "missedOrdersPauseLimit",
           "isOffline",
           "offlineBySuperadmin",
+          "offlineLegalOverdue",
           "orderAcceptanceMode",
           "currency",
           "timezone",

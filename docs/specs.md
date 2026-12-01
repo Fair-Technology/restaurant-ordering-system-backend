@@ -3174,6 +3174,20 @@ once the grace expires.
   reporting. It exists so the superadmin Shops UI (`rs-superadmin`, card t_c326ca44)
   need not fetch each shop's full legal settings separately.
 
+**As built in t_offline-legal-overdue-list (shop list carries the takedown fields, 2026-12-02):**
+
+- `ShopSummaryDto` (superadmin shop list, `GET /shops`) now also carries
+  `offlineLegalOverdue` and `offlineLegalOverdueAt`, read straight off the shop record
+  already loaded for the list (`offlineLegalOverdue === true`; no extra per-shop query) —
+  the same fields `GetShopResultDto` already exposed on the by-id endpoint (§15
+  "Running shops: the legal-overdue takedown"). Passed through as-is for deleted shops
+  and alongside `offlineBySuperadmin`; precedence is a presentation matter.
+- Why: the list omitted these fields, so the superadmin frontend inferred the reason a
+  shop was offline instead of reading it, and mislabelled owner-paused shops as
+  "Offline (documents overdue)".
+- Backend-only: the `rs-superadmin` change to stop guessing and read the field is
+  tracked as a separate frontend task.
+
 ### Running shops: the legal-overdue takedown (decided by the product owner 2026-12-01)
 
 Until now only the paused→live switch was gated by `legalCriteria`; a shop already
