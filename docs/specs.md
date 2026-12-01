@@ -2584,6 +2584,35 @@ What a third language would touch today (read from the code, not yet built):
   `SUPPORTED_MENU_LANGUAGES` must still be widened for it to accept a new key,
   and the admin product editor's language tabs are driven off the same list.
 
+### Translation file convention (decided 2026-12-01)
+
+- **One list of languages.** `SUPPORTED_MENU_LANGUAGES` / `MenuLanguage` in
+  rs-backend `src/domain/reference/ReferenceLists.ts` is the single definition
+  of which languages the platform offers. Every language-aware type and every
+  per-write validation derives from it; `validateLabelledList` in
+  `validateReferenceListsUpdate.ts` loops over it instead of naming `de`/`en`.
+- **One fallback.** `FALLBACK_MENU_LANGUAGE` (`'en'`, same file) is the single
+  definition of the fallback language. Code resolving an unsupported or missing
+  language reads it rather than writing a literal `'en'`.
+- **The rule, for every app** (rs-backend, rs-admin, rs-storefront,
+  rs-superadmin): a new feature's user-facing text goes into that app's
+  translation file(s) for every supported language, never a literal string or an
+  inline `lang === 'de'` branch. Every new feature puts its texts in translation
+  files, in every app.
+- **What "translation file" means today.** rs-admin: `public/locales/<lang>/common.json`
+  (i18next, already file-based). rs-backend has no literal files yet; its
+  translation file is a language-keyed object (`LocalizedLabel`, `TranslationMap`,
+  the bilingual literals in `emailTemplates.ts` / `invoice.ts`), which can become
+  genuinely per-file later. rs-storefront and rs-superadmin do not have this yet;
+  migrating them is separate, already-filed work.
+- **Completeness is checked.** Platform-owned reference list labels
+  (`LocalizedLabel`) are validated on every write to carry non-empty text for
+  every member of `SUPPORTED_MENU_LANGUAGES`, so a write missing a supported
+  language is rejected, not saved with a gap. Because
+  `LocalizedLabel = Record<MenuLanguage, string>`, a literal label table (e.g.
+  `DIETARY_TAGS` / `SPICE_LEVELS` in `dietary.ts`) missing a supported language
+  key is a compile error.
+
 ### Menu content
 
 **Typed by the restaurant, per language.** No machine translation, offered by

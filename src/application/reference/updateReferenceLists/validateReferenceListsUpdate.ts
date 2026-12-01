@@ -1,5 +1,5 @@
 import { FULFILMENT_MODES } from '../../../domain/order/Order';
-import { AdditiveDef, AllergenDef, DELIVERY_TAX_CLASS_ID, ReferenceListsDoc, resolveTaxRateBasisPoints, TaxClassDef, TaxRateRow } from '../../../domain/reference/ReferenceLists';
+import { AdditiveDef, AllergenDef, DELIVERY_TAX_CLASS_ID, ReferenceListsDoc, SUPPORTED_MENU_LANGUAGES, resolveTaxRateBasisPoints, TaxClassDef, TaxRateRow } from '../../../domain/reference/ReferenceLists';
 
 export interface ReferenceListsUpdateDto {
   allergens: AllergenDef[];
@@ -25,18 +25,13 @@ function validateLabelledList(
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
       return `Invalid id: ${id}`;
     }
-    const labels = entry?.labels as { de?: unknown; en?: unknown } | undefined;
-    const de = labels?.de;
-    const en = labels?.en;
-    if (
-      typeof de !== 'string' ||
-      de.trim() === '' ||
-      de.length > 80 ||
-      typeof en !== 'string' ||
-      en.trim() === '' ||
-      en.length > 80
-    ) {
-      return `Labels for ${id} need non-empty de and en text`;
+    const labels = entry?.labels as Record<string, unknown> | undefined;
+    const missing = SUPPORTED_MENU_LANGUAGES.filter((lang) => {
+      const text = labels?.[lang];
+      return typeof text !== 'string' || text.trim() === '' || text.length > 80;
+    });
+    if (missing.length > 0) {
+      return `Labels for ${id} need non-empty ${missing.join(' and ')} text`;
     }
     if (typeof entry?.isActive !== 'boolean') {
       return `isActive for ${id} must be true or false`;

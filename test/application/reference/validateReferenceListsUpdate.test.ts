@@ -133,4 +133,34 @@ describe('validateReferenceListsUpdate', () => {
     const result = validateReferenceListsUpdate(emptyBaseline, next, now);
     expect(typeof result).not.toBe('string');
   });
+
+  describe('label completeness for every supported language', () => {
+    const lists = ['allergens', 'additives', 'taxClasses'] as const;
+    for (const list of lists) {
+      for (const lang of ['de', 'en'] as const) {
+        it(`rejects an empty ${lang} label in ${list}`, () => {
+          const next = nextFromBaseline(baseline);
+          next[list][0].labels[lang] = '';
+          const result = validateReferenceListsUpdate(baseline, next, now);
+          expect(typeof result).toBe('string');
+          expect(result).toContain('non-empty');
+          expect(result).toContain(lang);
+        });
+      }
+    }
+
+    it('rejects a label over 80 characters', () => {
+      for (const lang of ['de', 'en'] as const) {
+        const next = nextFromBaseline(baseline);
+        next.allergens[0].labels[lang] = 'x'.repeat(81);
+        expect(validateReferenceListsUpdate(baseline, next, now)).toMatch(/need non-empty .*text/);
+      }
+    });
+
+    it('rejects a label missing a language key and names the entry', () => {
+      const next = nextFromBaseline(baseline);
+      delete (next.allergens[0].labels as Partial<Record<string, string>>).en;
+      expect(validateReferenceListsUpdate(baseline, next, now)).toBe(`Labels for ${next.allergens[0].id} need non-empty en text`);
+    });
+  });
 });
