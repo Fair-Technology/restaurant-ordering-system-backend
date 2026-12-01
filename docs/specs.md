@@ -2613,7 +2613,9 @@ What a third language would touch today (read from the code, not yet built):
 - **What "translation file" means today.** rs-admin: `public/locales/<lang>/common.json`
   (i18next, already file-based). rs-backend's order emails are now
   genuinely file-based too (`src/application/order/notifications/translations/{de,en}.ts`,
-  typed by one `EmailTexts` interface so a missing member does not compile).
+  typed by one `EmailTexts` interface so a missing member does not compile; the order-limit and payment-grace warning emails follow the same pattern in
+  `src/application/usage/translations/{de,en}.ts` and
+  `src/application/subscription/timers/translations/{de,en}.ts`).
   Invoice/PDF wording (`invoice.ts`) and the platform legal texts remain
   language-keyed objects (`LocalizedLabel`, `TranslationMap`, bilingual literals)
   for now; that is separate, already-filed work (t_3a8d1790). rs-storefront's own copy is now migrated
