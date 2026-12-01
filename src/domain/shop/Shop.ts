@@ -87,6 +87,14 @@ export interface Shop {
   // Platform (superadmin) took the shop offline. The owner cannot switch it back online. Absent = false.
   offlineBySuperadmin?: boolean;
   offlineBySuperadminReason?: string; // internal note, never shown to the public
+  // The platform's legal-overdue takedown (SPECS §15) switched this shop off because the DPA, the privacy notice or the
+  // platform terms passed their 30-day deadline unaccepted. The WHY only: the shop is offline through isPaused (the read
+  // path diners already use), kept apart from offlineBySuperadmin and from pausedMessage. Cleared, with the At, when
+  // the owner has accepted everything overdue; the shop then stays paused until the owner switches it on. Absent = false.
+  offlineLegalOverdue?: boolean;
+  offlineLegalOverdueAt?: string; // ISO moment the takedown ran
+  // Which legal-overdue emails were already sent, per document and version (SPECS §15). Owner-facing bookkeeping only.
+  legalOverdueNotices?: LegalOverdueNotices;
 
   // Checkout
   orderAcceptanceMode: 'auto'; // fixed for now
@@ -240,4 +248,18 @@ export const ORDERS_PAUSED_MESSAGE_MAX_LENGTH = 280;
 /** Offline = not presented at all: switched off by the owner (isPaused) or by the platform. */
 export function isShopOffline(shop: Pick<Shop, 'isPaused' | 'offlineBySuperadmin'>): boolean {
   return shop.isPaused === true || shop.offlineBySuperadmin === true;
+}
+
+/** Which of the three warning emails went out for one version of a legal document. A new version re-arms all three. */
+export interface LegalOverdueNoticeState {
+  version: string; // the document version these flags belong to
+  appeared?: boolean; // "a new version needs your acceptance"
+  day14?: boolean; // 14 days before the deadline
+  day3?: boolean; // 3 days before the deadline
+}
+
+export interface LegalOverdueNotices {
+  dpa?: LegalOverdueNoticeState;
+  privacyNotice?: LegalOverdueNoticeState;
+  platformTerms?: LegalOverdueNoticeState;
 }

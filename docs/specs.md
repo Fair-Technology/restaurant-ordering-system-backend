@@ -3090,7 +3090,10 @@ it blocks.
   Impressum and platform identity; with either missing the notice cannot be
   generated, so it blocks at once with no grace. Impressum, terms and withdrawal
   have no version notice: `blocking` equals `!met`.
-- **A live shop is never taken offline** by any of this — unchanged.
+- **A live shop is not taken offline by the switch-on gate** — unchanged. (For the
+  DPA, the privacy notice and the platform terms only, a separate daily job does take
+  an overdue running shop offline: see "Running shops: the legal-overdue takedown"
+  below, which supersedes the old "never" for those three documents.)
 - **The checkout gate (`isLegalPackComplete`) is unchanged.**
 - **Storefront privacy notice:** `canPublishPrivacyNotice` treats "inside its
   grace period" like "already live": an offline shop still inside grace keeps its
@@ -3167,6 +3170,114 @@ once the grace expires.
 - *Out of scope:* no enforcement, no emails, no legal wording changes — read-only
   reporting. It exists so the superadmin Shops UI (`rs-superadmin`, card t_c326ca44)
   need not fetch each shop's full legal settings separately.
+
+### Running shops: the legal-overdue takedown (decided by the product owner 2026-12-01)
+
+Until now only the paused→live switch was gated by `legalCriteria`; a shop already
+running was never touched by a new or overdue legal version. For **exactly three
+documents — the DPA, the generated privacy notice and the platform terms**
+(`dpa_accepted`, `privacy_notice`, `platform_terms_accepted`) — that changes: a
+running shop whose document is past its deadline unaccepted is taken offline.
+Impressum, terms and withdrawal, the legal wording and every version are untouched.
+Dates are Europe/Berlin calendar days throughout (`berlinDateOf` / `addDays`, never UTC).
+
+**The daily job** — `executeLegalTakedown` (`src/application/legal/legalTakedown/`),
+timer `legalTakedown`, `0 0 3 * * *` (03:00 UTC), same shape as `shopWindDown`. It
+reads the platform legal identity and platform terms once per run, then for every
+shop that is not deleted and running (`isPaused === false`) asks `legalTakedownItems`
+(`src/domain/legal/legalTakedown.ts`, a thin layer over `legalCriteria`) which of the
+three is *blocking*. If any is, the job, per shop and inside its own try/catch (one
+failure never stops the rest):
+
+1. sets `isPaused: true` — the very field diners and the storefront already read, so
+   `isShopOffline` needs no change — plus `offlineLegalOverdue: true` and
+   `offlineLegalOverdueAt` (ISO) as the *why*. These are kept apart from
+   `offlineBySuperadmin`/`offlineBySuperadminReason` and from `pausedMessage`;
+2. writes audit `shop.legal_takedown` (`actorType: 'system'`, `actorId: 'legalTakedown'`,
+   changes `isPaused` false→true and `offlineLegalOverdue` false→true);
+3. declines the orders still waiting (`declineWaitingOrdersForShop`, as the superadmin
+   takedown does) — **only `PLACED` orders**: an order already accepted (any state past
+   `PLACED`) is untouched and carries on normally;
+4. emails the owners (below).
+
+A new checkout or a paid-but-unconfirmed checkout session is refused by the existing
+`isPaused` checks (`isShopOffline` in checkout and quote, `shopRefusalForPaidCheckout`
+when the Stripe confirmation arrives) — the same mechanism as a superadmin takedown or
+an owner pause; there is no second one. The job is idempotent without a cursor of its own:
+a shop taken offline is no longer running, so tomorrow's run skips it. A shop the
+owner paused themselves is never touched and gets no flag. A deleted shop is skipped.
+
+**The privacy notice while it is `unavailable`** (Impressum or platform legal identity
+incomplete) is left out of the takedown, the emails and the shop-facing warning
+altogether: the owner cannot accept their way out of it, so it can never take a
+running shop down.
+
+**Transition for shops running today (the grandfather clause).** For a running shop,
+a document it has *never* accepted (`appliesFrom === null`, which for switch-on still
+means "blocked at once" — that gate is unchanged) is not blocking for takedown until
+`LEGAL_TAKEDOWN_RULE_STARTS_AT` (`2026-12-01`, frozen once set, like
+`PRIVACY_TEMPLATE_VERSION`) **+ 30 days = 2026-12-31**. When `appliesFrom` is already a
+date (the shop accepted an older version and is inside or past that version's own
+notice), that date is used unchanged. `legalTakedownAppliesFrom` is the single
+function for this, used by the job, the emails, the accept flows and the DTO so they
+cannot disagree. A shop that is not running is unaffected — it stays blocked at once. A
+shop this rule took down still counts as grandfathered for its *other* documents, so
+the takedown does not erase their dates. Two versions inside one window, and
+the three documents having different deadlines, work as before: each document's
+deadline is its own (oldest unaccepted version); the shop goes down on the earliest.
+
+**Back online.** The owner cannot switch the shop on while any of the three is still
+blocking: `executeUpdateShop` refuses with `SHOP_LEGAL_OVERDUE` ("Overdue legal
+documents must be accepted before you can switch this restaurant back on. Open the
+Legal page."), recomputed from `legalCriteria`, never from the flag; it sits beside
+the existing `SHOP_OFFLINE_BY_SUPERADMIN` guard. Accepting a document
+(`acceptDpa`, `acceptPrivacyNotice`, `acceptPlatformTerms`) calls
+`clearLegalOverdueIfResolved`: once none of the three is blocking, `offlineLegalOverdue`
+and `offlineLegalOverdueAt` are removed in the same write as the acceptance and the
+audit entry gets an `offlineLegalOverdue` true→false change row. **Only the reason is
+lifted — `isPaused` stays `true`;** the owner still switches the shop on, through the
+ordinary go-live gate. Accepting never touches `offlineBySuperadmin`: with both reasons
+set the shop stays down until both are cleared, each by its own actor. Accepting while
+another document is still blocking keeps the flag.
+
+**Emails** (owners only, via `ownerRecipients`; English or German by the shop's first
+menu language; texts in `legalTakedown/translations/{types,de,en,index}.ts`, built with
+`render()`; each links to `${ADMIN_APP_URL}/shops/{shopId}/legal` and names the
+document and the date). Per document and version, at most once each, tracked on the shop
+in `legalOverdueNotices.{dpa,privacyNotice,platformTerms}` (`version`, `appeared`,
+`day14`, `day3`; a different `version` re-arms all three):
+
+| Moment | Tag | When |
+|---|---|---|
+| New version | `legal_overdue_appeared` | first run that sees the version needing acceptance with a deadline |
+| 14 days before | `legal_overdue_14d` | first run with the deadline ≤ 14 Berlin days away |
+| 3 days before | `legal_overdue_3d` | first run with the deadline ≤ 3 Berlin days away |
+| Taken offline | `legal_overdue_takedown` | in the takedown itself, naming every blocking document and the date |
+
+"Due so far", as in the payment-grace emails: a missed run still sends the warning once,
+never twice. At most one warning goes out per document per run (the most urgent due
+one); the flags of every due moment are set, so a skipped earlier moment is not sent
+late. The flags are saved before the email, so a crash loses one email rather than
+repeating it. A document already overdue sends no warning (the takedown email names
+it). A shop this job took offline keeps being tracked for the documents that did not
+cause it. A failing email is logged and never stops the run. The takedown email needs
+no tracker: the `isPaused` cursor already makes it once.
+
+**Shop-facing visibility.** `GetShopResultDto.legalWarning` (`GET /shops/{id}`) goes to
+**every caller who resolves — owner, staff of any role, superadmin** — never to diners,
+and carries nothing but what is needed: `offlineReason` (`'legal_overdue'` or `null`)
+and `items[]` of `{ document: 'dpa' | 'privacy_notice' | 'platform_terms', name,
+appliesFrom, blocking }` for each document still needing acceptance (the effective,
+grandfathered deadline; `null` = overdue at once). No acceptance dates, versions or
+legal text. The whole field is `null` when nothing is open and the shop is not offline
+for this reason. `GetShopResultDto.offlineLegalOverdue` is the boolean flag
+(`isOffline` already includes it through `isPaused`). `toShopLegalWarningDto`
+(`src/application/legal/`) is derived from the same `legalTakedownItems`. The
+superadmin-only `legalSummary` is unchanged. Admin and superadmin UIs are separate
+tasks; this section is the contract.
+
+*Out of scope:* legal text and versions, Impressum/terms/withdrawal rules, the
+switch-on gate, any new Azure resource.
 
 ### Manish is a processor, not a controller — except for owners
 
@@ -3530,8 +3641,11 @@ generatable **and agreed by the owner (current wording version)** — plus, once
 superadmin has published platform terms and conditions, a sixth: the current
 version accepted by the owner (`platform_terms_accepted`, met automatically while
 nothing is published; §15). An item still inside its 30-day grace period (§15)
-counts as open on the checklist but does not block switch-on. A restaurant already live isn't switched off by them, but checkout
-refuses orders until DPA, Impressum, terms and withdrawal exist. Likewise, a
+counts as open on the checklist but does not block switch-on. A restaurant already live isn't switched off by the switch-on gate itself, but checkout
+refuses orders until DPA, Impressum, terms and withdrawal exist. (The one exception is the
+daily legal-overdue takedown of a running shop whose DPA, privacy notice or platform terms
+passed their deadline: it sets `isPaused` and `offlineLegalOverdue`, and the owner cannot
+switch the shop back on until they are accepted — §15 "Running shops: the legal-overdue takedown".) Likewise, a
 restaurant already live without Stripe stays switched on but can't take orders
 (the storefront says it cannot take online orders yet), and one without a tax
 number or VAT ID takes orders but issues no invoices until one is entered.
@@ -3697,6 +3811,13 @@ mirrors the shop name-change request.
   Shops → "Take offline", with an internal reason; field `offlineBySuperadmin`).
   While the platform holds it offline, the owner can't switch it back on. The
   storefront shows no menu and a popup that can't be closed.
+  A third reason is the **legal-overdue takedown** (§15): the daily job sets `isPaused`
+  *and* `offlineLegalOverdue`/`offlineLegalOverdueAt` when the DPA, the privacy notice or
+  the platform terms are overdue on a running shop. Diners see the ordinary offline shop
+  (`isPaused`). The owner can't switch it on while any of those is overdue
+  (`SHOP_LEGAL_OVERDUE`); accepting them lifts only `offlineLegalOverdue` — the shop stays
+  off until the owner switches it on. It is independent of `offlineBySuperadmin`: both can
+  be set, and each is cleared only by its own route.
 - **Paused** — the owner temporarily stops new orders (overloaded kitchen,
   missing staff): Settings → Shop status → "Accepting orders" switch (on =
   taking orders, off = paused; switching off asks how long), with an optional

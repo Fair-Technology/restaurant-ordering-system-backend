@@ -66,6 +66,7 @@ export function mapResultToHttp<T>(result: ApplicationResult<T>): HttpResponseIn
         jsonBody: { error: result.error, code: result.code, ...structuredFields(result) }
       };
     case 'SHOP_OFFLINE_BY_SUPERADMIN':
+    case 'SHOP_LEGAL_OVERDUE':
     case 'ORDERS_PAUSED':
     case 'TAX_RATE_MISSING':
       return {

@@ -1,3 +1,4 @@
+import { errorBrief } from '../../_shared/errorBrief';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { ordersPauseFieldsOf } from '../../../domain/shop/ordersPause';
 import { isShopAddressComplete } from '../../../domain/shop/addressReadiness';
@@ -12,6 +13,7 @@ import { getDefaultCoverLibraryImage } from '../../../infrastructure/cosmos/syst
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
 import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { toShopLegalSummaryDto } from '../../legal/toShopLegalSummaryDto';
+import { toShopLegalWarningDto } from '../../legal/toShopLegalWarningDto';
 import { defaultHeroFieldsFor } from '../defaultHero';
 import { GetShopRequestDto, GetShopResultDto } from './dtos';
 import { ApplicationResult } from '../../_shared/types';
@@ -66,10 +68,16 @@ export async function executeGetShop(
     const defaultHero = defaultHeroFieldsFor(shop.branding, await getDefaultCoverLibraryImage(), { ignoreShowHero: true });
 
     const isSuperadmin = access?.actor.actorType === 'superadmin';
-    // Only the platform sees the summary here; owners and staff use GET /shops/{id}/legal.
-    const [identity, platformTerms] = isSuperadmin
-      ? await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()])
+    // The full summary is for the platform only (owners and staff use GET /shops/{id}/legal); the minimal
+    // warning goes to every caller who resolves, so managers and staff see an overdue document too.
+    // A failed read of the platform legal data must not take the whole shop read down with it.
+    const [identity, platformTerms] = access
+      ? await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]).catch((err) => {
+          console.error('[getShop:error] platform legal data', errorBrief(err));
+          return [null, null] as const;
+        })
       : [null, null];
+    const now = new Date();
 
     const shopDto: GetShopResultDto = {
       id: shop.id,
@@ -83,6 +91,7 @@ export async function executeGetShop(
       ordersPausedMessage: shop.ordersPausedMessage,
       isOffline: isShopOffline(shop),
       offlineBySuperadmin: shop.offlineBySuperadmin === true,
+      offlineLegalOverdue: shop.offlineLegalOverdue === true,
       // The internal reason is for the platform only
       ...(access?.actor.actorType === 'superadmin' && { offlineBySuperadminReason: shop.offlineBySuperadminReason }),
       orderAcceptanceMode: shop.orderAcceptanceMode,
@@ -112,6 +121,7 @@ export async function executeGetShop(
       orderSettings: orderSettingsOf(shop),
       scheduleHorizonDays: await getScheduleHorizonDays(),
       ...(isSuperadmin && identity && platformTerms && { legalSummary: toShopLegalSummaryDto(shop, identity, platformTerms) }),
+      ...(identity && platformTerms && { legalWarning: toShopLegalWarningDto(shop, identity, platformTerms, now) }),
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     };

@@ -193,6 +193,7 @@ import './functions/legal/eraseCustomer/index';
 // Automatic retention clean-up of diner delivery addresses (SPECS §15). The timer is registered
 // always; the injected-clock route registers itself only where ENABLE_TEST_CLOCK_ROUTES=true.
 import './functions/legal/deliveryAddressRetentionTimer/index';
+import './functions/legal/legalTakedownTimer/index';
 import './functions/legal/runRetentionWithClock/index';
 
 // Activity-log retention (SPECS §11): daily timer, plus a dev-only injected-clock route.

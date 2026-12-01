@@ -38,7 +38,7 @@ describe('mapResultToHttp', () => {
   });
 
   it('forwards structured fields on every mapped branch', () => {
-    for (const code of ['NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN', 'CONFLICT', 'OPEN_ORDERS', 'SHOP_ADDRESS_LOCKED', 'SHOP_OFFLINE_BY_SUPERADMIN', 'ORDERS_PAUSED', 'TAX_RATE_MISSING', 'PRODUCT_IMAGE_REQUIRED', 'PRODUCT_IMAGE_REQUIRED_TO_ENABLE', 'COMBO_IMAGE_REQUIRED_TO_ENABLE', 'COVER_IMAGE_WRONG_SIZE', 'PRODUCT_IMAGE_WRONG_SIZE', 'NOT_CONFIGURED', 'RATE_LIMITED', 'LIMIT_REACHED']) {
+    for (const code of ['NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN', 'CONFLICT', 'OPEN_ORDERS', 'SHOP_ADDRESS_LOCKED', 'SHOP_OFFLINE_BY_SUPERADMIN', 'SHOP_LEGAL_OVERDUE', 'ORDERS_PAUSED', 'TAX_RATE_MISSING', 'PRODUCT_IMAGE_REQUIRED', 'PRODUCT_IMAGE_REQUIRED_TO_ENABLE', 'COMBO_IMAGE_REQUIRED_TO_ENABLE', 'COVER_IMAGE_WRONG_SIZE', 'PRODUCT_IMAGE_WRONG_SIZE', 'NOT_CONFIGURED', 'RATE_LIMITED', 'LIMIT_REACHED']) {
       const body = mapResultToHttp({ ok: false, code, error: 'e', errorCode: 'X', field: 'f', max: 1 }).jsonBody as any;
       expect(body, code).toMatchObject({ errorCode: 'X', field: 'f', max: 1 });
     }

@@ -1,6 +1,7 @@
 import type { OrdersAutoPaused } from '../../../domain/shop/ordersPause';
 import { ShopBranding, ShopPermission, ShopRoleKey } from '../../../domain/shop/Shop';
 import type { ShopLegalSummaryDto } from '../../legal/toShopLegalSummaryDto';
+import type { ShopLegalWarningDto } from '../../legal/toShopLegalWarningDto';
 import { DefaultHeroFields } from '../defaultHero';
 import { OrderSettings } from '../../../domain/order/orderSettings';
 import { MenuLanguage } from '../../../domain/reference/ReferenceLists';
@@ -23,6 +24,7 @@ export interface GetShopResultDto {
   ordersPausedMessage?: string;
   isOffline: boolean; // isPaused || offlineBySuperadmin
   offlineBySuperadmin: boolean;
+  offlineLegalOverdue: boolean; // taken offline by the legal-overdue takedown (isPaused is true too); spec §15
   offlineBySuperadminReason?: string;
   orderAcceptanceMode: string;
   currency: string;
@@ -78,6 +80,7 @@ export interface GetShopResultDto {
   orderSettings: OrderSettings;
   scheduleHorizonDays: number; // platform-wide order-ahead limit (1-6 days); read-only here, set via PATCH /platform/config
   legalSummary?: ShopLegalSummaryDto; // superadmin callers only (spec §15)
+  legalWarning?: ShopLegalWarningDto | null; // every resolved caller (owner, staff, superadmin); null = nothing open (spec §15)
   createdAt: string;
   updatedAt: string;
 }

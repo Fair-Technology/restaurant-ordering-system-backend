@@ -75,6 +75,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
   'shop.logo': shop,
   'shop.logo_remove': shop,
   'shop.offline_by_superadmin': shop,
+  'shop.legal_takedown': shop,
   'shop.restore': shop,
   'shop.delete': shop,
   'shop.windDown': shop,

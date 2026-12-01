@@ -972,3 +972,69 @@ describe('executeUpdateShop go-live: platform terms', () => {
     expect(updateShop).toHaveBeenCalledWith(expect.objectContaining({ isPaused: false }));
   });
 });
+
+describe('executeUpdateShop: shop taken offline for overdue legal documents', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  const OVERDUE = { ...ACCEPTED_DPA, version: DPA_VERSIONS[0].version }; // due 2026-11-12
+  function legalOfflineShop(overrides: any = {}) {
+    return makeShop({
+      name: 'Pizzeria',
+      address: { street: 'Main St 1', city: 'Berlin', state: 'Berlin', postcode: '10115', country: 'Germany' },
+      branding: { logoUrl: 'https://cdn.example.com/logo.png', heroImageUrl: null, accentColor: null },
+      openingHours: { mon: [{ open: '09:00', close: '17:00' }] },
+      stripe: { connectAccountId: 'acct_1', connectOnboardingStatus: 'complete' },
+      legal: COMPLETE_LEGAL,
+      dpaAcceptance: OVERDUE,
+      privacyNoticeAcceptance: ACCEPTED_PRIVACY,
+      isPaused: true,
+      offlineLegalOverdue: true,
+      offlineLegalOverdueAt: '2026-12-01T03:00:00.000Z',
+      ...overrides,
+    });
+  }
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getPlatformTerms as any).mockImplementation(async () => structuredClone(DEFAULT_PLATFORM_TERMS));
+    (authorizeShopAction as any).mockResolvedValue(ownerAccess);
+    (updateShop as any).mockImplementation(async (s: any) => s);
+    (findProductsByShopId as any).mockResolvedValue([{ isAvailable: true, isDeleted: false, allergenIds: [], additiveIds: [] }]);
+    (findCategoriesByShopId as any).mockResolvedValue([{ isDeleted: false }]);
+  });
+
+  it('refuses to switch on while a document is still overdue', async () => {
+    (findShopById as any).mockResolvedValue(legalOfflineShop());
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any, { now });
+    expect(result).toMatchObject({ ok: false, code: 'SHOP_LEGAL_OVERDUE', errorCode: 'SHOP_LEGAL_OVERDUE' });
+    expect((result as any).error).toContain('Open the Legal page');
+    expect(updateShop).not.toHaveBeenCalled();
+  });
+
+  it('does not let the stale flag block a switch-on once everything is accepted, and drops it', async () => {
+    (findShopById as any).mockResolvedValue(legalOfflineShop({ dpaAcceptance: ACCEPTED_DPA }));
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any, { now });
+    expect(result.ok).toBe(true);
+    const saved = (updateShop as any).mock.calls[0][0];
+    expect(saved.isPaused).toBe(false);
+    expect(saved.offlineLegalOverdue).toBeUndefined();
+    expect(saved.offlineLegalOverdueAt).toBeUndefined();
+  });
+
+  it('still applies the ordinary go-live gate after the legal check passes', async () => {
+    (findShopById as any).mockResolvedValue(legalOfflineShop({ dpaAcceptance: ACCEPTED_DPA, stripe: undefined }));
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any, { now });
+    expect(result).toMatchObject({ ok: false, errorCode: 'GO_LIVE_STRIPE_REQUIRED' });
+  });
+
+  it('refuses while the superadmin reason stands, with the superadmin code first', async () => {
+    (findShopById as any).mockResolvedValue(legalOfflineShop({ dpaAcceptance: ACCEPTED_DPA, offlineBySuperadmin: true }));
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any, { now });
+    expect(result).toMatchObject({ ok: false, code: 'SHOP_OFFLINE_BY_SUPERADMIN' });
+  });
+
+  it('does not block other edits while the shop stays offline', async () => {
+    (findShopById as any).mockResolvedValue(legalOfflineShop());
+    const result = await executeUpdateShop({ shopId: 'shop-1', minOrderAmountCents: 500 } as any, {} as any, { now });
+    expect(result.ok).toBe(true);
+    expect((updateShop as any).mock.calls[0][0].offlineLegalOverdue).toBe(true);
+  });
+});

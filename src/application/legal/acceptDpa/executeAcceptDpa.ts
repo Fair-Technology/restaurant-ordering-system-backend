@@ -9,6 +9,7 @@ import { authorizeShopAction, toAuditActor } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { ShopLegalSettingsDto } from '../dtos';
 import { toShopLegalSettingsDto } from '../toShopLegalSettingsDto';
+import { clearLegalOverdueIfResolved } from '../clearLegalOverdueIfResolved';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
 export const OWNER_ONLY_ERROR = 'Only the restaurant owner can do this';
@@ -44,12 +45,20 @@ export async function executeAcceptDpa(
       acceptedByUserId: access.actor.actorId,
       shopNameAtAcceptance: shop.name,
     };
-    const saved = await updateShop({
-      ...shop,
-      dpaAcceptance: acceptance,
-      dpaAcceptanceHistory: [...(shop.dpaAcceptanceHistory ?? []), acceptance],
-      updatedAt: now,
-    });
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+    // Accepting the last overdue document lifts the legal-overdue reason in the same write (the shop stays offline).
+    const cleared = clearLegalOverdueIfResolved(
+      {
+        ...shop,
+        dpaAcceptance: acceptance,
+        dpaAcceptanceHistory: [...(shop.dpaAcceptanceHistory ?? []), acceptance],
+        updatedAt: now,
+      },
+      identity,
+      platformTerms,
+      nowDate,
+    );
+    const saved = await updateShop(cleared.shop);
     await logAudit({
       shopId: shop.id,
       ...toAuditActor(access.actor),
@@ -57,10 +66,9 @@ export async function executeAcceptDpa(
       entityType: 'shop',
       entityId: shop.id,
       entityName: shop.name,
-      changes: [{ field: 'dpaVersion', from: shop.dpaAcceptance?.version ?? null, to: input.version }],
+      changes: [{ field: 'dpaVersion', from: shop.dpaAcceptance?.version ?? null, to: input.version }, ...cleared.changes],
     });
 
-    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
     return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, true, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {

@@ -21,6 +21,7 @@ import { addressFieldsChanged, isShopAddressComplete } from '../../../domain/sho
 import { countryRequiresState, isKnownState } from '../../../domain/reference/subdivisions';
 import { isOnMenu } from '../../../domain/product/Product';
 import { LEGAL_GO_LIVE_ERRORS, legalCriteria } from '../../../domain/legal/legalReadiness';
+import { legalTakedownItems } from '../../../domain/legal/legalTakedown';
 import { hasInvoiceTaxId } from '../../../domain/legal/legalTexts';
 import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
@@ -293,6 +294,21 @@ export async function executeUpdateShop(
       };
     }
 
+    // The platform took this shop offline for overdue legal documents (SPECS §15): the owner cannot switch it back
+    // on while any of them is still overdue. Recomputed, never trusted from the flag; once everything overdue is
+    // accepted the flag is gone (or stale) and the ordinary go-live gate below decides.
+    if (request.isPaused === false && shop.offlineLegalOverdue === true) {
+      const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+      if (legalTakedownItems(shop, identity, platformTerms, now).some((i) => i.blocking)) {
+        return {
+          ok: false,
+          code: 'SHOP_LEGAL_OVERDUE',
+          error: 'Overdue legal documents must be accepted before you can switch this restaurant back on. Open the Legal page.',
+          errorCode: 'SHOP_LEGAL_OVERDUE',
+        };
+      }
+    }
+
     // Gate going live behind all criteria — only when actually switching on.
     // A shop that is already live re-sends isPaused: false on every status save;
     // re-checking then would block the save (e.g. after a new DPA version) while
@@ -304,9 +320,13 @@ export async function executeUpdateShop(
       }
     }
 
+    // Switching on again ends the legal-overdue takedown: drop a stale reason flag.
+    const { offlineLegalOverdue: _lo, offlineLegalOverdueAt: _loAt, ...shopWithoutLegalFlag } = shop;
+    const switchingOn = request.isPaused === false && shop.isPaused !== false;
+
     // Update only provided fields
     const updatedShop = {
-      ...shop,
+      ...(switchingOn ? shopWithoutLegalFlag : shop),
       ...(request.isPaused !== undefined && { isPaused: request.isPaused }),
       ...(request.pausedMessage !== undefined && {
         pausedMessage: request.pausedMessage,

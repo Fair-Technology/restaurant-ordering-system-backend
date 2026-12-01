@@ -9,6 +9,7 @@ import { authorizeShopAction, toAuditActor } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { ShopLegalSettingsDto } from '../dtos';
 import { toShopLegalSettingsDto } from '../toShopLegalSettingsDto';
+import { clearLegalOverdueIfResolved } from '../clearLegalOverdueIfResolved';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { OWNER_ONLY_ERROR } from '../acceptDpa/executeAcceptDpa';
 
@@ -43,12 +44,20 @@ export async function executeAcceptPrivacyNotice(
       acceptedByUserId: access.actor.actorId,
       shopNameAtAcceptance: shop.name,
     };
-    const saved = await updateShop({
-      ...shop,
-      privacyNoticeAcceptance: acceptance,
-      privacyNoticeAcceptanceHistory: [...(shop.privacyNoticeAcceptanceHistory ?? []), acceptance],
-      updatedAt: now,
-    });
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+    // Accepting the last overdue document lifts the legal-overdue reason in the same write (the shop stays offline).
+    const cleared = clearLegalOverdueIfResolved(
+      {
+        ...shop,
+        privacyNoticeAcceptance: acceptance,
+        privacyNoticeAcceptanceHistory: [...(shop.privacyNoticeAcceptanceHistory ?? []), acceptance],
+        updatedAt: now,
+      },
+      identity,
+      platformTerms,
+      nowDate,
+    );
+    const saved = await updateShop(cleared.shop);
     await logAudit({
       shopId: shop.id,
       ...toAuditActor(access.actor),
@@ -56,10 +65,9 @@ export async function executeAcceptPrivacyNotice(
       entityType: 'shop',
       entityId: shop.id,
       entityName: shop.name,
-      changes: [{ field: 'privacyNoticeVersion', from: shop.privacyNoticeAcceptance?.version ?? null, to: input.version }],
+      changes: [{ field: 'privacyNoticeVersion', from: shop.privacyNoticeAcceptance?.version ?? null, to: input.version }, ...cleared.changes],
     });
 
-    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
     return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, true, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
