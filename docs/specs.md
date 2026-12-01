@@ -3293,6 +3293,12 @@ and is the restaurant's own content. This section is only about what a
   show "Platform operator" (never "Deleted account" — the id is always a
   platform-operator Entra oid, never a deletable user account) when the operator
   identity isn't cached yet.
+  The superadmin Content reports list and its detail panel show each `received`
+  report's age in whole calendar days since `receivedAt` ("today" / "waiting 1
+  day" / "waiting N days") in the viewer's local time zone; a decided report
+  shows no age. From 7 full days (the platform's own response target, not a
+  legal deadline) the age is shown in red with a warning icon, never colour
+  alone.
 
 ### Cookies
 
@@ -4138,8 +4144,10 @@ count, a fixed label, optional restaurant names, and a link:
 1. **Change request waiting** — non-deleted restaurants with a pending name or
    address change (the address change wins if both are set). Names listed. Links to
    the change requests page.
-2. **Content report open** — content reports with status `received` only. Links to
-   content reports.
+2. **Content report open** — content reports with status `received` only.
+   Shows the oldest report's age as a subtext ("oldest waiting N days" / "oldest
+   today"), red with a warning icon from 7 full days (our own response target,
+   not a legal deadline). Links to content reports.
 3. **Restaurants on Decline watch** — only restaurants with at least one rejection
    flag. The rejection-watch endpoint returns every restaurant, so a restaurant
    with no flags does not count. Links to the rejection watch page.
