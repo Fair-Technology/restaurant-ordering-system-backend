@@ -4243,6 +4243,8 @@ From 640 px up the tables are unchanged.
 
 **Roles & Permissions — desktop checkboxes have accessible names (rs-superadmin, decided 2026-12-02, frontend-only, no backend change).** The desktop table's Owner/Manager/Staff checkboxes now carry the same `aria-label` pattern as the phone list (e.g. "View orders: Manager"), so screen readers and keyboard users can tell which checkbox they are on. No layout or permission-logic change.
 
+**Plan limits — Unlimited checkbox, and Plans list shows limits on phones (rs-superadmin, decided 2026-12-02, frontend-only, no backend change).** In the superadmin Plan edit panel's Limits section, each limit row now has an "Unlimited" checkbox (same pattern already used by the shop-level limit override form) instead of requiring the operator to type the literal value `-1`. The wire value is unchanged — ticking the checkbox still sends `-1` for that limit — but the number input is disabled while the checkbox is ticked and remembers the last value the operator typed so unticking restores it. `0` remains a normal, valid limit value. A limit that already has `-1` when the panel opens renders with the checkbox already ticked. Separately, the Plans list on phones (below 640px) now shows the same Default/Visible chips and the per-plan limits (already shown in the desktop table's hidden columns) as stacked cards, instead of only Name and Key — matching the existing stacked-card pattern used by the Shops and Owners lists.
+
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
 left nav (232 px on desktop; below `md` the nav becomes a horizontal scrolling
