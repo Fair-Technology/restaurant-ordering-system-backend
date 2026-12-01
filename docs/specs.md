@@ -2598,9 +2598,17 @@ What a third language would touch today (read from the code, not yet built):
   replaces the old `formatters()` locale map.
 - **Invoices/PDFs** (rs-backend `invoicePdf.ts`) — code change: a new branch
   alongside each `inv.language === 'de'` check.
-- **Platform legal texts, restaurant-facing** (rs-backend `privacyNotice.ts`,
-  `impressum.ts`) — code change: a new branch/key per legal section and per
-  `LABELS` entry.
+- **Platform legal texts, restaurant-facing** — the privacy notice is now file-based too
+  (`src/domain/legal/translations/{de,en}.ts`, typed by one `PrivacyNoticeTexts` interface,
+  same pattern as order emails and invoices); `impressum.ts`'s `LABELS` was already a keyed
+  object. A new language still needs a new translations file/`LABELS` entry, plus widening
+  `SUPPORTED_MENU_LANGUAGES`.
+- **Platform documents (DPA, platform terms, sub-processors)** — already keyed by
+  `LegalLanguage`/`MenuLanguage` (`PlatformDocument.sections`/`.title`,
+  `PlatformTerms.draft`/`.text`, `SubProcessor.purpose`/`.location` are all
+  `Record<LegalLanguage, ...>`); a new language is a new key in each record plus widening the
+  two lists, not a structural change (confirmed 2026-12-01, t_669879ab — no code change was
+  needed here).
 - **Platform-owned reference lists** (allergens, additives, tax classes, §13) —
   code change: a new key per `LocalizedLabel` entry, plus superadmin tooling to
   manage it (does not exist yet).
@@ -2631,9 +2639,12 @@ What a third language would touch today (read from the code, not yet built):
   typed by one `EmailTexts` interface so a missing member does not compile; the order-limit and payment-grace warning emails follow the same pattern in
   `src/application/usage/translations/{de,en}.ts` and
   `src/application/subscription/timers/translations/{de,en}.ts`).
-  Invoice/PDF wording (`invoice.ts`) and the platform legal texts remain
-  language-keyed objects (`LocalizedLabel`, `TranslationMap`, bilingual literals)
-  for now; that is separate, already-filed work (t_3a8d1790). rs-storefront's own copy is now migrated
+  Invoice/PDF wording (`src/domain/invoice/translations/{de,en}.ts`) and the privacy notice
+  (`src/domain/legal/translations/{de,en}.ts`) are now file-based too, following the same
+  per-language-file-plus-interface pattern. The DPA, platform terms and the platform-owned
+  reference list labels (allergens, additives, tax classes) were already keyed objects
+  (`Record<LegalLanguage/MenuLanguage, ...>`, `LocalizedLabel`) and needed no change for this.
+  rs-storefront's own copy is now migrated
   (`utils/languages.ts` + `translationLookup`, see Interface above);
   rs-superadmin does not have this yet, and migrating it is separate,
   already-filed work.
