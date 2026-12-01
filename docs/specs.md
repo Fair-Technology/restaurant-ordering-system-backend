@@ -2557,6 +2557,21 @@ Order accept and decline are audited (`order.accept`, `order.decline`, area
 and System for every automatic path, and the entry holds only the order ref, no
 guest data.
 
+**Fixed 2026-12-02 (Claude).** The superadmin per-shop Activity Log showed several
+actions as raw backend keys because the frontend label table had no entry for
+them; it now has plain-English labels for `shop.legal_takedown`,
+`shop.platform_terms_accept`, `shop.privacy_notice_accept`,
+`subscription.override_removed` and `promotion.code_delete`. A system-actor entry
+(e.g. the nightly legal-takedown job) shows "System" in the main line and is now
+expandable, revealing the raw actor id (e.g. `legalTakedown`) in the detail panel
+so the specific job is still identifiable. Any audit action with no frontend label
+renders as "performed `<action>`" rather than a raw key, so a newly added backend
+action never looks broken before its label is written. Frontend-only: no backend or
+API change. Maintenance reminder: rs-superadmin's `shop-activity-labels.test.ts`
+keeps a hand-maintained `ALL_BACKEND_AUDIT_ACTIONS` list that must be kept in sync
+with `src/domain/audit/auditAreas.ts` in this repo; the test there fails if any
+action in that list has no label.
+
 ---
 
 ## 12. Languages
