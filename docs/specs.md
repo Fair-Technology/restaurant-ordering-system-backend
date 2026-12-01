@@ -3260,6 +3260,21 @@ once the grace expires.
   contact, and the Owners panel showed only a shop count, not which shops.
 - Out of scope: changing ownership (unchanged — read-only).
 
+**Superadmin shop panel, Legal section: document rows (t_664c675f, 2026-12-02):**
+
+Read-only, one row per document (DPA, privacy notice, platform terms), from `ShopLegalSummaryDto`:
+
+- *Waiting* (needs acceptance, not yet blocking): "Waiting, due {date}". While the shop is online and the
+  grace date is known, a second sentence follows: "The shop is taken offline on {date} if not accepted."
+  That sentence is omitted when the shop is already offline for any reason (`offlineBySuperadmin` or
+  `offlineLegalOverdue`) and when there is no grace date.
+- *Overdue* (blocking): "Overdue since {date} - N day(s)", N being whole calendar days in the browser's
+  time zone since `overdueSince`, never negative. Without a date: "Overdue". Shown regardless of the
+  shop's offline state, since it states a fact about that document.
+- *Accepted*: "Accepted version X on {date}" (date omitted if unknown).
+
+Who accepted is intentionally not shown: `ShopLegalSummaryDto` carries no acceptor field.
+
 ### Running shops: the legal-overdue takedown (decided by the product owner 2026-12-01)
 
 Until now only the paused→live switch was gated by `legalCriteria`; a shop already
