@@ -2646,8 +2646,20 @@ What a third language would touch today (read from the code, not yet built):
   (`Record<LegalLanguage/MenuLanguage, ...>`, `LocalizedLabel`) and needed no change for this.
   rs-storefront's own copy is now migrated
   (`utils/languages.ts` + `translationLookup`, see Interface above);
-  rs-superadmin does not have this yet, and migrating it is separate,
-  already-filed work.
+  rs-superadmin's platform-terms editor (`PlatformTermsSection`) and its Food &
+  Tax Lists editor (`ReferenceListsPage`: Allergens / Additives / Tax classes)
+  now follow the same one-box-plus-picker pattern (confirmed 2026-12-01,
+  t_f75e48d2): a local `SUPPORTED_LANGUAGES` / `LANGUAGE_LABELS` list
+  (`rs-superadmin/src/utils/languages.ts`, mirroring rs-storefront's) drives a
+  `<select>` language picker in both places, replacing the two permanently
+  side-by-side German/English boxes. Each picker option is marked
+  (" • missing text") when that language lacks text somewhere in the relevant
+  data. German remains the only language that must be non-empty to publish
+  platform terms and English stays optional; that is still a rule specific to
+  `de`, not generalized to "whichever language is first in the list". This is a
+  **pure layout/editing-UI change**: the saved data shape is unchanged
+  (platform terms `{ de, en }`, reference-list `labels: { de, en }`), and no
+  legal wording or version constant was touched.
 - **Completeness is checked.** Platform-owned reference list labels
   (`LocalizedLabel`) are validated on every write to carry non-empty text for
   every member of `SUPPORTED_MENU_LANGUAGES`, so a write missing a supported
