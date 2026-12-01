@@ -1,4 +1,5 @@
 import { isImpressumComplete } from '../../domain/legal/impressum';
+import { legalTakedownItems, legalTakedownView } from '../../domain/legal/legalTakedown';
 import { legalCriteria, LegalCriterion, LegalCriterionKey } from '../../domain/legal/legalReadiness';
 import { legalOf } from '../../domain/legal/legalTexts';
 import { CURRENT_DPA } from '../../domain/legal/platformDocuments';
@@ -29,7 +30,7 @@ export interface ShopLegalSummaryDto {
 
 /**
  * Read-only presentation of the DPA / privacy notice / platform terms state of one shop for the
- * platform operator. No rules of its own: everything comes from `legalCriteria` (spec §15).
+ * platform operator. No rules of its own: needsAcceptance/appliesFrom/blocking come from the takedown view (`legalTakedownItems`, spec §15), not the switch-on gate.
  */
 export function toShopLegalSummaryDto(
   shop: Shop,
@@ -38,21 +39,22 @@ export function toShopLegalSummaryDto(
   now: Date = new Date(),
 ): ShopLegalSummaryDto {
   const criteria = legalCriteria(shop, identity, platformTerms, now);
+  const items = legalTakedownItems(shop, identity, platformTerms, now);
   const by = (key: LegalCriterionKey): LegalCriterion => criteria.find((c) => c.key === key)!;
   const summarise = (
     key: LegalCriterionKey,
     currentVersion: string | null,
     accepted: { version: string; acceptedAt: string } | null | undefined,
   ): ShopLegalDocumentSummaryDto => {
-    const c = by(key);
+    const view = legalTakedownView(key, by(key), items);
     return {
       currentVersion,
       acceptedVersion: accepted?.version ?? null,
       acceptedAt: accepted?.acceptedAt ?? null,
-      needsAcceptance: c.needsAcceptance,
-      appliesFrom: c.appliesFrom,
-      blocking: c.blocking,
-      overdueSince: c.blocking && c.appliesFrom ? c.appliesFrom : null,
+      needsAcceptance: view.needsAcceptance,
+      appliesFrom: view.appliesFrom,
+      blocking: view.blocking,
+      overdueSince: view.blocking && view.appliesFrom ? view.appliesFrom : null,
     };
   };
 

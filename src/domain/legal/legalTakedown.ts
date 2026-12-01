@@ -95,6 +95,26 @@ export function legalTakedownItems(
   return items;
 }
 
+const KEY_TO_DOCUMENT: Partial<Record<LegalCriterionKey, LegalTakedownDocument>> = Object.fromEntries(
+  (Object.keys(LEGAL_TAKEDOWN_KEYS) as LegalTakedownDocument[]).map((d) => [LEGAL_TAKEDOWN_KEYS[d], d]),
+);
+
+/**
+ * The takedown view ("what will the rule do to this shop") of ONE criterion. Falls back to the switch-on
+ * criterion's own fields when `legalTakedownItems` has no entry: (1) nothing published yet (version null), where
+ * both views say needsAcceptance false / blocking false; (2) the privacy notice is `unavailable`, where the
+ * immediate block must be kept (the owner cannot accept their way out, so it is never grandfathered).
+ */
+export function legalTakedownView(
+  key: LegalCriterionKey,
+  criterion: Pick<LegalCriterion, 'needsAcceptance' | 'appliesFrom' | 'blocking'>,
+  items: LegalTakedownItem[],
+): Pick<LegalTakedownItem, 'needsAcceptance' | 'appliesFrom' | 'blocking'> {
+  const document = KEY_TO_DOCUMENT[key];
+  const item = document ? items.find((i) => i.document === document) : undefined;
+  return item ?? criterion;
+}
+
 /** Whole Berlin calendar days from `from` to `to` ('YYYY-MM-DD'); negative when `to` is earlier. */
 export function calendarDaysBetween(from: string, to: string): number {
   const ms = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));

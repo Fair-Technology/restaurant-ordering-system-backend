@@ -40,3 +40,26 @@ describe('toPlatformTermsAdminDto nextAppliesFrom', () => {
     expect((await toPlatformTermsAdminDto(PUBLISHED_TERMS, late)).nextAppliesFrom).toBe('2027-01-01');
   });
 });
+
+describe('toShopLegalSettingsDto takedown view (t_4fb0a46f)', () => {
+  it('RUNNING never-accepted: grandfathered to 2026-12-31, not blocking; completeness stays strict', () => {
+    const d = dto({ isPaused: false, dpaAcceptance: null, platformTermsAcceptance: null }, PUBLISHED_TERMS);
+    expect(d.dpa).toMatchObject({ needsAcceptance: true, appliesFrom: '2026-12-31', blocking: false });
+    expect(d.platformTerms).toMatchObject({ needsAcceptance: true, appliesFrom: '2026-12-31', blocking: false });
+    expect(d.completeness.dpa).toBe(false);
+  });
+  it('RUNNING, past 2026-12-31: blocking', () => {
+    const d = toShopLegalSettingsDto({ id: 's', legal: COMPLETE_LEGAL, isPaused: false } as any, COMPLETE_IDENTITY, PUBLISHED_TERMS, true, new Date('2027-01-01T12:00:00Z'));
+    expect(d.dpa).toMatchObject({ appliesFrom: '2026-12-31', blocking: true });
+  });
+  it('PAUSED never-accepted: blocking at once', () => {
+    expect(dto({ isPaused: true }).dpa).toMatchObject({ needsAcceptance: true, appliesFrom: null, blocking: true });
+  });
+  it('privacy notice unavailable on a RUNNING shop: blocked at once', () => {
+    expect(dto({ isPaused: false, legal: { ...COMPLETE_LEGAL, impressum: null } }).privacyNotice)
+      .toMatchObject({ needsAcceptance: true, appliesFrom: null, blocking: true });
+  });
+  it('no platform terms published: nothing to accept', () => {
+    expect(dto({ isPaused: false }).platformTerms).toMatchObject({ needsAcceptance: false, appliesFrom: null, blocking: false });
+  });
+});

@@ -68,8 +68,8 @@ describe('executeGetAllShops legalSummary', () => {
     if (!result.ok) return;
     expect(result.data.shops).toHaveLength(3);
     expect(result.data.shops[0].legalSummary.dpa).toMatchObject({ needsAcceptance: false, acceptedVersion: ACCEPTED_DPA.version });
-    expect(result.data.shops[1].legalSummary.dpa).toMatchObject({ needsAcceptance: true, blocking: true, acceptedVersion: null, overdueSince: null });
-    expect(result.data.shops[1].legalSummary).toMatchObject({ hasOpenItems: true, hasOverdueItems: true });
+    expect(result.data.shops[1].legalSummary.dpa).toMatchObject({ needsAcceptance: true, appliesFrom: '2026-12-31', acceptedVersion: null }); // takedown view: running shop is grandfathered (blocking depends on the wall clock, so not asserted)
+    expect(result.data.shops[1].legalSummary).toMatchObject({ hasOpenItems: true });
     expect(result.data.shops[0].legalSummary.platformTerms.currentVersion).toBe('terms-v1');
     expect(getPlatformLegalIdentity).toHaveBeenCalledTimes(1);
     expect(getPlatformTerms).toHaveBeenCalledTimes(1);

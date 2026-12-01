@@ -3129,6 +3129,14 @@ it blocks.
   `needsAcceptance`, `appliesFrom` (`'YYYY-MM-DD'` Europe/Berlin, or `null`) and
   `blocking` — for the admin Legal page and the owner-facing banner (card
   t_7b214fc9).
+  *Corrected by t_4fb0a46f:* these three fields are the **takedown view**
+  (`legalTakedownItems`, same source as the summary DTO), not the switch-on view; a
+  running shop that never accepted a document shows `appliesFrom: '2026-12-31'`,
+  `blocking: false`. `completeness` / `met` stays the strict switch-on view. The
+  banner rationale below ("switching online will be blocked") should therefore be read
+  as "what will happen on this date" (the shop goes offline), not "switch-on is blocked
+  now", for a document still in the takedown grace; rs-admin's wording needs a
+  follow-up look (frontend, out of scope here).
 - **The owner banner (rs-admin):** `LegalAcceptanceBanner`
   (`rs-admin/src/components/layout/LegalAcceptanceBanner.tsx`) shows on every
   shop page, owner-only (gated on `ShopLegalSettingsDto.callerIsOwner`, so staff
@@ -3180,9 +3188,13 @@ once the grace expires.
   identity is incomplete, so the notice cannot be generated yet — distinct from
   "generated but not yet agreed"). Two aggregates, `hasOpenItems` and
   `hasOverdueItems`, are true when any of the three needs acceptance / is blocking.
-- It is **entirely derived** from the existing `legalCriteria` / `legalGrace` rules
-  (`toShopLegalSummaryDto` in `src/application/legal/`): no new acceptance or grace
-  logic.
+- It adds no acceptance or grace logic of its own (`toShopLegalSummaryDto` in
+  `src/application/legal/`). *Superseded in part by t_4fb0a46f:* its
+  `needsAcceptance` / `appliesFrom` / `blocking` / `overdueSince` are now derived from
+  `legalTakedownItems` (the function the daily job and `toShopLegalWarningDto` use),
+  not from `legalCriteria` directly, so they mean "what the takedown rule will do to
+  this shop", not "would this block switch-on today" — see "As built in
+  t_4fb0a46f" under "Running shops: the legal-overdue takedown".
 - On the shared detail endpoint it is **superadmin-only**, like
   `offlineBySuperadminReason`: a shop's own owner and staff never receive it (they
   have `ShopLegalSettingsDto` via `GET /shops/{id}/legal`). Any platform operator
@@ -3331,6 +3343,31 @@ tasks; this section is the contract.
 
 *Out of scope:* legal text and versions, Impressum/terms/withdrawal rules, the
 switch-on gate, any new Azure resource.
+
+**As built in t_4fb0a46f (takedown view on the two legal DTOs).** Before this fix
+`toShopLegalSummaryDto` and `toShopLegalSettingsDto` read `needsAcceptance` /
+`appliesFrom` / `blocking` (and `overdueSince`) straight from `legalCriteria`, the
+switch-on gate. For a RUNNING shop that never accepted a document that said "blocked
+now" (`appliesFrom: null`, `blocking: true`), while the daily job grandfathers exactly
+that case to `LEGAL_TAKEDOWN_RULE_STARTS_AT` + 30 days = `2026-12-31`. Now a shop
+RUNNING when the takedown rule started and never accepted a document shows
+`needsAcceptance: true`, `appliesFrom: '2026-12-31'`, `blocking: false` on both
+`ShopLegalSummaryDto` and `ShopLegalSettingsDto` — matching the job, not immediate-block.
+A PAUSED never-accepted shop still shows `blocking: true`, `appliesFrom: null`
+(unchanged). The go-live gate (`GetGoLiveStatusResultDto`, `executeUpdateShop`'s
+switch-on check) is unaffected: it still uses `legalCriteria` directly and still blocks
+an offline never-accepted shop at once. No DTO field name or type changed (only values),
+so `swagger.json` is untouched.
+
+Changed: `src/application/legal/toShopLegalSummaryDto.ts` and
+`toShopLegalSettingsDto.ts`, via the new pure helper `legalTakedownView(key, criterion,
+items)` in `src/domain/legal/legalTakedown.ts`. It returns the `legalTakedownItems`
+entry for the document, and falls back to the criterion's own fields in exactly two
+cases: (1) the document is unpublished (`version === null`; both views say
+`needsAcceptance: false, blocking: false`), and (2) the privacy notice is `unavailable`
+(incomplete Impressum or platform identity) — `legalTakedownItems` skips it on purpose,
+and the fallback keeps the immediate block (`appliesFrom: null`, `blocking: true`)
+because the owner cannot accept their way out, so it is never grandfathered.
 
 ### Manish is a processor, not a controller — except for owners
 

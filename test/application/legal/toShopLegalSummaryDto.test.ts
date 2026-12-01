@@ -88,3 +88,45 @@ describe('toShopLegalSummaryDto', () => {
     expect(g.hasOverdueItems).toBe(false);
   });
 });
+
+describe('toShopLegalSummaryDto takedown view (t_4fb0a46f)', () => {
+  const running = { isPaused: false };
+  const onlyDpaMissing = { privacyNoticeAcceptance: ACCEPTED_PRIVACY, platformTermsAcceptance: ACCEPTED_TERMS };
+
+  it('RUNNING never-accepted DPA: grandfathered to 2026-12-31, not blocking (Ma Pasta case)', () => {
+    const s = summary({ ...running, ...onlyDpaMissing }, PUBLISHED_TERMS);
+    expect(s.dpa).toMatchObject({ needsAcceptance: true, appliesFrom: '2026-12-31', blocking: false, overdueSince: null });
+    expect(s.hasOpenItems).toBe(true);
+    expect(s.hasOverdueItems).toBe(false);
+  });
+
+  it('RUNNING never-accepted platform terms: same grandfathering', () => {
+    const s = summary({ ...running, dpaAcceptance: ACCEPTED_DPA, privacyNoticeAcceptance: ACCEPTED_PRIVACY }, PUBLISHED_TERMS);
+    expect(s.platformTerms).toMatchObject({ needsAcceptance: true, appliesFrom: '2026-12-31', blocking: false, overdueSince: null });
+  });
+
+  it('RUNNING never-accepted, past 2026-12-31: blocking with overdueSince', () => {
+    const s = summary({ ...running, ...onlyDpaMissing }, PUBLISHED_TERMS, new Date('2027-01-01T12:00:00Z'));
+    expect(s.dpa).toMatchObject({ blocking: true, appliesFrom: '2026-12-31', overdueSince: '2026-12-31' });
+  });
+
+  it('PAUSED never-accepted: unchanged, blocking at once, no date', () => {
+    const s = summary({ isPaused: true, ...onlyDpaMissing }, PUBLISHED_TERMS);
+    expect(s.dpa).toMatchObject({ needsAcceptance: true, appliesFrom: null, blocking: true, overdueSince: null });
+  });
+
+  it('shop taken down by this rule keeps the grandfathered date for another unaccepted document', () => {
+    const s = summary({ isPaused: true, offlineLegalOverdue: true, ...onlyDpaMissing }, PUBLISHED_TERMS);
+    expect(s.dpa).toMatchObject({ needsAcceptance: true, appliesFrom: '2026-12-31', blocking: false });
+  });
+
+  it('privacy notice unavailable on a RUNNING shop: still blocked at once, not grandfathered', () => {
+    const s = summary({ ...running, legal: { ...COMPLETE_LEGAL, impressum: null } });
+    expect(s.privacyNotice).toMatchObject({ unavailable: true, needsAcceptance: true, appliesFrom: null, blocking: true });
+  });
+
+  it('no platform terms published on a RUNNING shop: nothing to accept', () => {
+    const s = summary({ ...running });
+    expect(s.platformTerms).toMatchObject({ needsAcceptance: false, blocking: false, appliesFrom: null, overdueSince: null });
+  });
+});

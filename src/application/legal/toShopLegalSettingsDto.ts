@@ -1,5 +1,6 @@
 import { missingImpressumFields } from '../../domain/legal/impressum';
 import { legalCriteria, LegalCriterionKey } from '../../domain/legal/legalReadiness';
+import { legalTakedownItems, legalTakedownView } from '../../domain/legal/legalTakedown';
 import { LegalText, legalOf } from '../../domain/legal/legalTexts';
 import { PRIVACY_IS_DRAFT, PRIVACY_TEMPLATE_VERSION } from '../../domain/legal/privacyNotice';
 import { CURRENT_DPA } from '../../domain/legal/platformDocuments';
@@ -22,10 +23,12 @@ export function toShopLegalSettingsDto(
 ): ShopLegalSettingsDto {
   const legal = legalOf(shop);
   const criteria = legalCriteria(shop, identity, platformTerms, now);
+  const items = legalTakedownItems(shop, identity, platformTerms, now);
   const met = criteria.map((c) => c.met);
   const by = (key: LegalCriterionKey) => {
     const c = criteria.find((x) => x.key === key)!;
-    return { needsAcceptance: c.needsAcceptance, appliesFrom: c.appliesFrom, blocking: c.blocking };
+    const v = legalTakedownView(key, c, items);
+    return { needsAcceptance: v.needsAcceptance, appliesFrom: v.appliesFrom, blocking: v.blocking };
   };
   let impressum: ShopLegalSettingsDto['impressum'] = null;
   if (legal.impressum) {
