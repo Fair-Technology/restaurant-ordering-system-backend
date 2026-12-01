@@ -9,6 +9,10 @@ vi.mock('../../../src/infrastructure/cosmos/plan/CosmosPlanRepository', () => ({
   findDefaultPlan: vi.fn(),
   findPlanById: vi.fn(),
 }));
+vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
+  upsertPlatformOperator: vi.fn(async () => undefined),
+  findPlatformOperatorById: vi.fn(async (id: string) => (id === 'sa-1' ? { id, name: 'Ada Admin', email: 'ada@example.com' } : null)),
+}));
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
   findShopById: vi.fn(),
 }));
@@ -24,6 +28,7 @@ import { findDefaultPlan, findPlanById } from '../../../src/infrastructure/cosmo
 import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { authorizeShopAction } from '../../../src/application/_shared/shopAccess';
 import { executeGetShopSubscription } from '../../../src/application/subscription/getShopSubscription/executeGetShopSubscription';
+import { defaultSubscription } from '../../../src/domain/subscription/ShopSubscription';
 import { CARD_SHOP } from '../../fixtures/orders';
 
 const BASIC = {
@@ -73,6 +78,21 @@ describe('executeGetShopSubscription', () => {
     if (res.ok) {
       expect(res.data.subscription.planId).toBe('plan-basic');
       expect(res.data.entitlements.planId).toBe('plan-basic');
+    }
+  });
+
+  it('resolves operator labels for an existing override', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue({
+      ...defaultSubscription('shop-1', 'plan-basic', 'x'),
+      planSource: 'superadmin_override',
+      overriddenBy: 'sa-1',
+      limitOverride: { limits: [], reason: 'r', expiresAt: null, setBy: 'gone', setAt: 'x' },
+    });
+    const res = await executeGetShopSubscription('shop-1', {} as HttpRequest);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data.subscription.overriddenByLabel).toBe('Ada Admin');
+      expect(res.data.subscription.limitOverride?.setByLabel).toBeNull();
     }
   });
 });

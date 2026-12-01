@@ -1,3 +1,4 @@
+import { resolveSubscriptionOperatorLabels } from '../../_shared/resolveSubscriptionOperatorLabels';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { HttpRequest } from '@azure/functions';
 import { findSubscriptionByShopId, upsertSubscription } from '../../../infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
@@ -82,6 +83,8 @@ export async function executeRemoveShopSubscriptionOverride(
         { field: 'planSource', from: 'superadmin_override', to: newSource },
       ],
     });
+
+    await resolveSubscriptionOperatorLabels([result]);
 
     return { ok: true, data: { subscription: result } };
   } catch (error: any) {

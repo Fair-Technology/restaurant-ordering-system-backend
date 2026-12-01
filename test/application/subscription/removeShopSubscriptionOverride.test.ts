@@ -15,6 +15,10 @@ vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', async (orig) =
   ...(await orig<object>()),
   verifySuperAdminToken: vi.fn(async () => 'sa-1'),
 }));
+vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
+  upsertPlatformOperator: vi.fn(async () => undefined),
+  findPlatformOperatorById: vi.fn(async (id: string) => (id === 'sa-1' ? { id, name: 'Ada Admin', email: 'ada@example.com' } : null)),
+}));
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ findShopById: vi.fn(async () => ({ id: 'shop-1', name: 'Bella Pizza' })) }));
 vi.mock('../../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository', () => ({
   findSubscriptionByShopId: vi.fn(),

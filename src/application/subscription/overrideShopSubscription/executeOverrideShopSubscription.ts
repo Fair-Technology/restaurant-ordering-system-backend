@@ -1,3 +1,4 @@
+import { resolveSubscriptionOperatorLabels } from '../../_shared/resolveSubscriptionOperatorLabels';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { HttpRequest } from '@azure/functions';
 import { findSubscriptionByShopId, upsertSubscription } from '../../../infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
@@ -9,7 +10,8 @@ import { ShopSubscription, defaultSubscription } from '../../../domain/subscript
 import { FALLBACK_DEFAULT_PLAN_ID, effectivePlanId } from '../../../domain/subscription/entitlements';
 import { OVERRIDE_DURATIONS, overrideDurationToExpiresAt } from '../../../domain/subscription/overrideDuration';
 import { isApplicationError, stripeFromEnv } from '../_shared/billingAccess';
-import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { upsertPlatformOperator } from '../../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { requirePlatformPrincipal } from '../../../infrastructure/auth/superAdminAuthHelpers';
 
 export async function executeOverrideShopSubscription(
   shopId: string,
@@ -33,10 +35,11 @@ export async function executeOverrideShopSubscription(
   }
 
   try {
-    const adminId = await verifySuperAdminToken(httpRequest);
-    if (!adminId) {
+    const principal = await requirePlatformPrincipal(httpRequest, 'write');
+    if (!principal) {
       return { ok: false, code: 'FORBIDDEN', error: 'Superadmin access required' };
     }
+    const adminId = principal.userId;
 
     const plan = await findPlanById(request.planId);
     if (!plan) {
@@ -96,6 +99,14 @@ export async function executeOverrideShopSubscription(
 
     const result = await upsertSubscription(updated);
 
+    // Cache the operator's display identity so the override can be labelled at read time.
+    // Best-effort: a cache hiccup must never fail the write itself.
+    try {
+      await upsertPlatformOperator(adminId, principal.name ?? principal.email ?? adminId, principal.email);
+    } catch (error) {
+      logServiceFailure('overrideShopSubscription.cacheOperator', error);
+    }
+
     await logAudit({
       shopId,
       actorType: 'superadmin',
@@ -110,6 +121,8 @@ export async function executeOverrideShopSubscription(
         { field: 'overrideExpiresAt', from: current.overrideExpiresAt, to: overrideExpiresAt },
       ],
     });
+
+    await resolveSubscriptionOperatorLabels([result]);
 
     return { ok: true, data: { subscription: result } };
   } catch (error: any) {

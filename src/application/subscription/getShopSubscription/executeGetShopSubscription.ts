@@ -1,3 +1,4 @@
+import { resolveSubscriptionOperatorLabels } from '../../_shared/resolveSubscriptionOperatorLabels';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { HttpRequest } from '@azure/functions';
 import { findSubscriptionByShopId, upsertSubscription } from '../../../infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
@@ -31,6 +32,8 @@ export async function loadShopSubscriptionResult(
     const derived = defaultSubscription(shopId, defaultPlan?.id ?? FALLBACK_DEFAULT_PLAN_ID, new Date().toISOString());
     subscription = options.initIfMissing === false ? derived : await upsertSubscription(derived);
   }
+
+  await resolveSubscriptionOperatorLabels([subscription]);
 
   const plan = await findPlanById(subscription.planId);
   const entitlements = await loadEntitlements(shopId, new Date());

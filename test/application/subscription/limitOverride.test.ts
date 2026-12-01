@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { HttpRequest } from '@azure/functions';
 
-vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({ verifySuperAdminToken: vi.fn(async () => 'sa-1') }));
+vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({
+  verifySuperAdminToken: vi.fn(async () => 'sa-1'),
+  requirePlatformPrincipal: vi.fn(async () => ({ kind: 'entra', userId: 'sa-1', name: 'Ada Admin', email: 'ada@example.com' })),
+}));
+vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
+  upsertPlatformOperator: vi.fn(async () => undefined),
+  findPlatformOperatorById: vi.fn(async (id: string) => (id === 'sa-1' ? { id, name: 'Ada Admin', email: 'ada@example.com' } : null)),
+}));
 vi.mock('../../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository', () => ({
   findSubscriptionByShopId: vi.fn(),
   upsertSubscription: vi.fn(async (s: unknown) => s),
@@ -21,7 +28,8 @@ import { logAudit } from '../../../src/application/_shared/auditHelpers';
 import { executeSetLimitOverride } from '../../../src/application/subscription/limitOverride/executeSetLimitOverride';
 import { executeClearLimitOverride } from '../../../src/application/subscription/limitOverride/executeClearLimitOverride';
 import { defaultSubscription } from '../../../src/domain/subscription/ShopSubscription';
-import { verifySuperAdminToken } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
+import { upsertPlatformOperator } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { verifySuperAdminToken, requirePlatformPrincipal } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
 import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 
 const http = {} as HttpRequest;
@@ -35,7 +43,7 @@ describe('limit override', () => {
   });
 
   it('only a superadmin may override limits', async () => {
-    (verifySuperAdminToken as any).mockResolvedValueOnce(null);
+    (requirePlatformPrincipal as any).mockResolvedValueOnce(null);
     const res = await executeSetLimitOverride('shop-1', ok, http);
     expect(res).toMatchObject({ ok: false, code: 'FORBIDDEN' });
   });
@@ -83,6 +91,20 @@ describe('limit override', () => {
         changes: [{ field: 'limit.ORDERS_PER_MONTH', from: null, to: 100 }],
       }),
     );
+  });
+
+  it('returns the operator label and caches the operator identity', async () => {
+    (upsertSubscription as any).mockImplementationOnce(async (s: unknown) => ({ ...(s as object) }));
+    const res = await executeSetLimitOverride('shop-1', ok, http);
+    expect(upsertPlatformOperator).toHaveBeenCalledWith('sa-1', 'Ada Admin', 'ada@example.com');
+    expect(res.ok && res.data.subscription.limitOverride?.setByLabel).toBe('Ada Admin');
+    expect((upsertSubscription as any).mock.calls[0][0].limitOverride).not.toHaveProperty('setByLabel');
+  });
+
+  it('a failing operator cache does not fail the limit override', async () => {
+    (upsertPlatformOperator as any).mockRejectedValueOnce(new Error('cosmos down'));
+    const res = await executeSetLimitOverride('shop-1', ok, http);
+    expect(res.ok).toBe(true);
   });
 
   it('clearing removes the override', async () => {

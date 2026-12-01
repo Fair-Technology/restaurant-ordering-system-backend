@@ -1,3 +1,4 @@
+import { resolveSubscriptionOperatorLabels } from '../../_shared/resolveSubscriptionOperatorLabels';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { HttpRequest } from '@azure/functions';
 import { findSubscriptionByShopId, upsertSubscription } from '../../../infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
@@ -8,7 +9,8 @@ import { logAudit } from '../../_shared/auditHelpers';
 import { PLAN_LIMIT_KEYS } from '../../_shared/planLimitKeys';
 import { ApplicationResult } from '../../_shared/types';
 import { LimitOverrideResultDto, SetLimitOverrideRequestDto } from './dtos';
-import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
+import { upsertPlatformOperator } from '../../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { requirePlatformPrincipal } from '../../../infrastructure/auth/superAdminAuthHelpers';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 
 const LIMIT_KEYS: string[] = Object.values(PLAN_LIMIT_KEYS);
@@ -40,10 +42,11 @@ export async function executeSetLimitOverride(
   }
 
   try {
-    const adminId = await verifySuperAdminToken(httpRequest);
-    if (!adminId) {
+    const principal = await requirePlatformPrincipal(httpRequest, 'write');
+    if (!principal) {
       return { ok: false, code: 'FORBIDDEN', error: 'Superadmin access required' };
     }
+    const adminId = principal.userId;
 
     const shop = await findShopById(shopId);
     if (!shop) {
@@ -68,6 +71,14 @@ export async function executeSetLimitOverride(
       updatedAt: nowIso,
     });
 
+    // Cache the operator's display identity so the override can be labelled at read time.
+    // Best-effort: a cache hiccup must never fail the write itself.
+    try {
+      await upsertPlatformOperator(adminId, principal.name ?? principal.email ?? adminId, principal.email);
+    } catch (error) {
+      logServiceFailure('setLimitOverride.cacheOperator', error);
+    }
+
     await logAudit({
       shopId,
       actorType: 'superadmin',
@@ -82,6 +93,8 @@ export async function executeSetLimitOverride(
         to: l.value,
       })),
     });
+
+    await resolveSubscriptionOperatorLabels([result]);
 
     return { ok: true, data: { subscription: result } };
   } catch (error: any) {

@@ -15,6 +15,7 @@ export interface LimitOverride {
   expiresAt: string | null; // ISO; null = until removed
   setBy: string; // superadmin user id
   setAt: string; // ISO
+  setByLabel?: string | null; // operator display name/email, resolved at read time (see resolveSubscriptionOperatorLabels); never persisted
 }
 
 export interface ScheduledPlanChange {
@@ -36,6 +37,7 @@ export interface ShopSubscription {
   cancelAtPeriodEnd: boolean;
   planSource: PlanSource;
   overriddenBy: string | null;
+  overriddenByLabel?: string | null; // operator display name/email, resolved at read time (see resolveSubscriptionOperatorLabels); never persisted
   overrideReason: string | null;
   overrideExpiresAt: string | null;
   limitOverride?: LimitOverride | null;

@@ -1848,6 +1848,10 @@ existing `superadmin_override` mechanism).
 > Read-only operators see no buttons and no forms; removing an existing limit override is unchanged (write
 > access only). In the limit form, unlimited is an **Unlimited** checkbox, not a typed `-1`; the number field
 > accepts 0 or higher. The API contract is unchanged: unlimited is still `-1` on the wire.
+> Superadmin subscription reads also carry `overriddenByLabel` and `limitOverride.setByLabel` (t_d7faa72c): the
+> operator's display name, or email if they have no name, so the card can show who set an override rather than
+> a raw id. Both are resolved at read time from the cached platform-operator record, never persisted, and are
+> `null` when the operator record is missing or deleted.
 
 ### Plan card copy (rs-admin)
 

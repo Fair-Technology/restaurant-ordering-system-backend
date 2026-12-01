@@ -14,6 +14,11 @@ vi.mock('stripe', () => ({
 vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', async (orig) => ({
   ...(await orig<object>()),
   verifySuperAdminToken: vi.fn(async () => 'sa-1'),
+  requirePlatformPrincipal: vi.fn(async () => ({ kind: 'entra', userId: 'sa-1', name: 'Ada Admin', email: 'ada@example.com' })),
+}));
+vi.mock('../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository', () => ({
+  upsertPlatformOperator: vi.fn(async () => undefined),
+  findPlatformOperatorById: vi.fn(async (id: string) => (id === 'sa-1' ? { id, name: 'Ada Admin', email: 'ada@example.com' } : null)),
 }));
 vi.mock('../../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository', () => ({
   findSubscriptionByShopId: vi.fn(),
@@ -34,6 +39,7 @@ import {
   findSubscriptionByShopId,
   upsertSubscription,
 } from '../../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
+import { upsertPlatformOperator } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import { executeOverrideShopSubscription } from '../../../src/application/subscription/overrideShopSubscription/executeOverrideShopSubscription';
 import { defaultSubscription } from '../../../src/domain/subscription/ShopSubscription';
 
@@ -80,6 +86,23 @@ describe('executeOverrideShopSubscription', () => {
     const res = await run(planId);
     expect(res.ok).toBe(true);
     expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({ planBeforeOverride: 'plan-basic' }));
+  });
+
+  it('returns the operator label and caches the operator identity', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue({ ...BASE, planId: 'plan-pro', planSource: 'billing' });
+    (upsertSubscription as any).mockImplementationOnce(async (s: unknown) => ({ ...(s as object) }));
+    const res = await run('plan-max');
+    expect(upsertPlatformOperator).toHaveBeenCalledWith('sa-1', 'Ada Admin', 'ada@example.com');
+    expect(res.ok && res.data.subscription.overriddenByLabel).toBe('Ada Admin');
+    // read-time only: the persisted document carries no label
+    expect((upsertSubscription as any).mock.calls[0][0]).not.toHaveProperty('overriddenByLabel');
+  });
+
+  it('a failing operator cache does not fail the override', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue({ ...BASE, planId: 'plan-pro', planSource: 'billing' });
+    (upsertPlatformOperator as any).mockRejectedValueOnce(new Error('cosmos down'));
+    const res = await run('plan-max');
+    expect(res.ok).toBe(true);
   });
 
   it('rejects a lower plan than the one in force', async () => {

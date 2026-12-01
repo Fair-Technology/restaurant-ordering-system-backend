@@ -15827,6 +15827,10 @@
             "type": "string",
             "nullable": true
           },
+          "overriddenByLabel": {
+            "type": "string",
+            "nullable": true
+          },
           "overrideReason": {
             "type": "string",
             "nullable": true
@@ -15928,6 +15932,10 @@
           },
           "setAt": {
             "type": "string"
+          },
+          "setByLabel": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
