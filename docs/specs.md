@@ -2548,24 +2548,32 @@ guest data.
 Translated by Manish. **Only German and English are supported today.**
 `MenuLanguage` / `SUPPORTED_MENU_LANGUAGES` in rs-backend
 (`src/domain/reference/ReferenceLists.ts`) are a hard-coded `'de' | 'en'` union,
-not a configurable list. Only rs-admin's own interface copy is genuinely a
-translation file today (`rs-admin/public/locales/{en,de}/common.json`, loaded
+not a configurable list. rs-admin's own interface copy is genuinely a
+translation file (`rs-admin/public/locales/{en,de}/common.json`, loaded
 via i18next, with a test asserting both locales have identical keys); for
-rs-admin itself, "new language = new file" is already true. Everywhere else —
-rs-storefront's own copy, rs-backend's legal texts (privacy notice, Impressum),
-order emails, invoice PDFs and the platform-owned reference lists — the language
-is still chosen with hard-coded `de`/`en` branches or TS objects keyed by the
-`MenuLanguage` union, so adding a language is a code change there, not a drop-in
-file. **German admin copy always addresses the owner formally ("Sie"/"Ihr"),
+rs-admin itself, "new language = new file" is already true. rs-storefront's own
+copy is now list-based the same way: one list (`SUPPORTED_PAGE_LANGUAGES` /
+`FALLBACK_PAGE_LANGUAGE` in `rs-storefront/src/utils/languages.ts`) and one
+shared `translationLookup` used by `siteCopy.ts`, `orderCopy.ts`,
+`reportCopy.ts`, `legalCopy.ts` and `menuLabels.ts`, each of which builds a
+`Record<PageLanguage, X>` table, so a new language there is a new table entry
+plus widening one list. Everywhere else — rs-backend's legal texts (privacy
+notice, Impressum), order emails, invoice PDFs and the platform-owned reference
+lists — the language is still chosen with hard-coded `de`/`en` branches or TS
+objects keyed by the `MenuLanguage` union, so adding a language is a code
+change there, not a drop-in file. **German admin copy always addresses the owner formally ("Sie"/"Ihr"),
 never "du"/"dein".**
 
 What a third language would touch today (read from the code, not yet built):
 
 - **rs-admin UI texts** — already file-based (`public/locales/<lang>/common.json`);
   add a new locale file and widen the language list.
-- **rs-storefront UI texts** — code change: new `const <lang>: SiteCopy/...`
-  objects in `siteCopy.ts`, `legalCopy.ts`, `reportCopy.ts`, `orderCopy.ts` and
-  `menuLabels.ts`, plus widening every `MenuLanguage`-typed site.
+- **rs-storefront UI texts** — list-based: a new `const <lang>` object in each
+  of `siteCopy.ts`, `legalCopy.ts`, `reportCopy.ts`, `orderCopy.ts` and
+  `menuLabels.ts`, a new entry in each file's `TRANSLATIONS` table, and widening
+  `SUPPORTED_PAGE_LANGUAGES` in `utils/languages.ts` (one list). The
+  backend-mirrored `MenuLanguage` / `LegalLanguage` unions are the separate
+  rs-backend axis below.
 - **rs-superadmin UI texts** — no i18n setup exists at all today; it would need
   to be built from scratch.
 - **Order emails** (rs-backend `emailTemplates.ts`) — code change: a new branch
@@ -2603,8 +2611,10 @@ What a third language would touch today (read from the code, not yet built):
   (i18next, already file-based). rs-backend has no literal files yet; its
   translation file is a language-keyed object (`LocalizedLabel`, `TranslationMap`,
   the bilingual literals in `emailTemplates.ts` / `invoice.ts`), which can become
-  genuinely per-file later. rs-storefront and rs-superadmin do not have this yet;
-  migrating them is separate, already-filed work.
+  genuinely per-file later. rs-storefront's own copy is now migrated
+  (`utils/languages.ts` + `translationLookup`, see Interface above);
+  rs-superadmin does not have this yet, and migrating it is separate,
+  already-filed work.
 - **Completeness is checked.** Platform-owned reference list labels
   (`LocalizedLabel`) are validated on every write to carry non-empty text for
   every member of `SUPPORTED_MENU_LANGUAGES`, so a write missing a supported
