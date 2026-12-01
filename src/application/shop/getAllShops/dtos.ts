@@ -1,5 +1,6 @@
 import type { OrdersAutoPaused } from '../../../domain/shop/ordersPause';
 import { ShopBranding } from '../../../domain/shop/Shop';
+import type { ShopLegalSummaryDto } from '../../legal/toShopLegalSummaryDto';
 
 export interface GetAllShopsRequestDto {
   // No parameters needed for getting all shops
@@ -68,6 +69,7 @@ export interface ShopSummaryDto {
     requestedByLabel?: string;
     requestedByDeleted?: boolean;
   } | null;
+  legalSummary: ShopLegalSummaryDto; // DPA / privacy notice / platform terms acceptance state (spec §15)
   createdAt: string;
   updatedAt: string;
 }

@@ -7,6 +7,9 @@ import { GetAllShopsRequestDto, GetAllShopsResultDto, ShopSummaryDto } from './d
 import { ApplicationResult } from '../../_shared/types';
 import { requirePlatform } from '../../../infrastructure/auth/superAdminAuthHelpers';
 import { resolveShopChangeRequestLabels } from '../resolveShopChangeRequestLabels';
+import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
+import { toShopLegalSummaryDto } from '../../legal/toShopLegalSummaryDto';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 
 export async function executeGetAllShops(
@@ -22,6 +25,9 @@ export async function executeGetAllShops(
 
     const shops = await findAllShopsIncludingDeleted();
     await resolveShopChangeRequestLabels(shops);
+    // Platform-wide documents: read once, never per shop.
+    const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
+    const now = new Date();
 
     const shopDtos: ShopSummaryDto[] = shops.map((shop) => ({
       id: shop.id,
@@ -65,6 +71,7 @@ export async function executeGetAllShops(
             requestedByDeleted: shop.pendingAddressChange.requestedByDeleted,
           }
         : null,
+      legalSummary: toShopLegalSummaryDto(shop, identity, platformTerms, now),
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     }));

@@ -3142,6 +3142,32 @@ gate. **Flagged for the lawyer, not resolved here:** §17 also says the previous
 version continues to apply until accepted, while the app still blocks switch-on
 once the grace expires.
 
+**As built in t_7cff48b4 (superadmin legal summary, 2026-12-01):**
+
+- `ShopSummaryDto.legalSummary` (superadmin shop list, `GET /shops`) and
+  `GetShopResultDto.legalSummary` (the shared shop-detail endpoint, `GET /shops/{id}`)
+  expose, per shop, the state of the DPA, the privacy notice and the platform terms:
+  `currentVersion`, `acceptedVersion`, `acceptedAt`, `needsAcceptance`, `appliesFrom`,
+  `blocking` and `overdueSince` (`appliesFrom` once `blocking`; `null` otherwise —
+  including a shop that never accepted anything, where no grace date exists).
+  `privacyNotice` also carries `unavailable` (the Impressum or the platform legal
+  identity is incomplete, so the notice cannot be generated yet — distinct from
+  "generated but not yet agreed"). Two aggregates, `hasOpenItems` and
+  `hasOverdueItems`, are true when any of the three needs acceptance / is blocking.
+- It is **entirely derived** from the existing `legalCriteria` / `legalGrace` rules
+  (`toShopLegalSummaryDto` in `src/application/legal/`): no new acceptance or grace
+  logic.
+- On the shared detail endpoint it is **superadmin-only**, like
+  `offlineBySuperadminReason`: a shop's own owner and staff never receive it (they
+  have `ShopLegalSettingsDto` via `GET /shops/{id}/legal`). Any platform operator
+  sees it, **including Platform.ReadOnly**, the same access rule as the rest of the
+  endpoint.
+- The list endpoint reads the platform legal identity and platform terms **once**
+  per request, not per shop.
+- *Out of scope:* no enforcement, no emails, no legal wording changes — read-only
+  reporting. It exists so the superadmin Shops UI (`rs-superadmin`, card t_c326ca44)
+  need not fetch each shop's full legal settings separately.
+
 ### Manish is a processor, not a controller — except for owners
 
 Manish is based in Australia with no EU establishment and wants no controller

@@ -14788,6 +14788,9 @@
             "additionalProperties": false,
             "nullable": true
           },
+          "legalSummary": {
+            "$ref": "#/components/schemas/ShopLegalSummaryDto"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -14818,8 +14821,120 @@
           "branding",
           "pendingNameChange",
           "pendingAddressChange",
+          "legalSummary",
           "createdAt",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ShopLegalSummaryDto": {
+        "type": "object",
+        "properties": {
+          "dpa": {
+            "$ref": "#/components/schemas/ShopLegalDocumentSummaryDto"
+          },
+          "privacyNotice": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unavailable": {
+                "type": "boolean"
+              },
+              "currentVersion": {
+                "type": "string",
+                "nullable": true
+              },
+              "acceptedVersion": {
+                "type": "string",
+                "nullable": true
+              },
+              "acceptedAt": {
+                "type": "string",
+                "nullable": true
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
+              },
+              "overdueSince": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "acceptedAt",
+              "acceptedVersion",
+              "appliesFrom",
+              "blocking",
+              "currentVersion",
+              "needsAcceptance",
+              "overdueSince",
+              "unavailable"
+            ]
+          },
+          "platformTerms": {
+            "$ref": "#/components/schemas/ShopLegalDocumentSummaryDto"
+          },
+          "hasOpenItems": {
+            "type": "boolean"
+          },
+          "hasOverdueItems": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dpa",
+          "privacyNotice",
+          "platformTerms",
+          "hasOpenItems",
+          "hasOverdueItems"
+        ],
+        "additionalProperties": false
+      },
+      "ShopLegalDocumentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "needsAcceptance": {
+            "type": "boolean"
+          },
+          "appliesFrom": {
+            "type": "string",
+            "nullable": true
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "overdueSince": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "currentVersion",
+          "acceptedVersion",
+          "acceptedAt",
+          "needsAcceptance",
+          "appliesFrom",
+          "blocking",
+          "overdueSince"
         ],
         "additionalProperties": false
       },
@@ -21493,6 +21608,9 @@
           },
           "scheduleHorizonDays": {
             "type": "number"
+          },
+          "legalSummary": {
+            "$ref": "#/components/schemas/ShopLegalSummaryDto"
           },
           "createdAt": {
             "type": "string"

@@ -2,18 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ findAllShopsIncludingDeleted: vi.fn() }));
 vi.mock('../../../src/infrastructure/cosmos/user/CosmosUserRepository', () => ({ findUserById: vi.fn() }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', () => ({ getPlatformLegalIdentity: vi.fn() }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', () => ({ getPlatformTerms: vi.fn() }));
 vi.mock('../../../src/infrastructure/auth/superAdminAuthHelpers', () => ({ requirePlatform: vi.fn() }));
 
 import { executeGetAllShops } from '../../../src/application/shop/getAllShops/executeGetAllShops';
 import { findAllShopsIncludingDeleted } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { findUserById } from '../../../src/infrastructure/cosmos/user/CosmosUserRepository';
 import { requirePlatform } from '../../../src/infrastructure/auth/superAdminAuthHelpers';
+import { getPlatformLegalIdentity } from '../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { CARD_SHOP } from '../../fixtures/orders';
+import { ACCEPTED_DPA, COMPLETE_IDENTITY, PUBLISHED_TERMS } from '../../fixtures/legal';
 
 describe('executeGetAllShops change-request labels', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     (requirePlatform as any).mockResolvedValue('admin');
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
   });
 
   it('carries resolved requestedBy labels into the DTO', async () => {
@@ -38,5 +45,33 @@ describe('executeGetAllShops change-request labels', () => {
     (findAllShopsIncludingDeleted as any).mockResolvedValue([{ ...CARD_SHOP }]);
     const result = await executeGetAllShops({}, {} as any);
     expect(result.ok && result.data.shops[0].pendingNameChange).toBeNull();
+  });
+});
+
+describe('executeGetAllShops legalSummary', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    (requirePlatform as any).mockResolvedValue('admin');
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+    (findUserById as any).mockResolvedValue(null);
+  });
+
+  it('adds a legalSummary per shop and reads platform identity and terms exactly once', async () => {
+    (findAllShopsIncludingDeleted as any).mockResolvedValue([
+      { ...CARD_SHOP, id: 'a', dpaAcceptance: ACCEPTED_DPA },
+      { ...CARD_SHOP, id: 'b', dpaAcceptance: undefined },
+      { ...CARD_SHOP, id: 'c' },
+    ]);
+    const result = await executeGetAllShops({}, {} as any);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.shops).toHaveLength(3);
+    expect(result.data.shops[0].legalSummary.dpa).toMatchObject({ needsAcceptance: false, acceptedVersion: ACCEPTED_DPA.version });
+    expect(result.data.shops[1].legalSummary.dpa).toMatchObject({ needsAcceptance: true, blocking: true, acceptedVersion: null, overdueSince: null });
+    expect(result.data.shops[1].legalSummary).toMatchObject({ hasOpenItems: true, hasOverdueItems: true });
+    expect(result.data.shops[0].legalSummary.platformTerms.currentVersion).toBe('terms-v1');
+    expect(getPlatformLegalIdentity).toHaveBeenCalledTimes(1);
+    expect(getPlatformTerms).toHaveBeenCalledTimes(1);
   });
 });

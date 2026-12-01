@@ -11,13 +11,19 @@ vi.mock('../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository'
   getSystemConfig: vi.fn(),
 }));
 
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', () => ({ getPlatformLegalIdentity: vi.fn() }));
+vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', () => ({ getPlatformTerms: vi.fn() }));
+
 import { executeGetShop } from '../../../src/application/shop/getShop/executeGetShop';
 import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { getDefaultCoverLibraryImage } from '../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
 import { authenticate } from '../../../src/infrastructure/auth/principal';
 import { resolveShopAccess } from '../../../src/application/_shared/shopAccess';
 import { getSystemConfig } from '../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository';
+import { getPlatformLegalIdentity } from '../../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { CARD_SHOP } from '../../fixtures/orders';
+import { COMPLETE_IDENTITY, PUBLISHED_TERMS } from '../../fixtures/legal';
 
 const http = {} as any;
 
@@ -120,5 +126,35 @@ describe('executeGetShop logoIncludesName', () => {
   });
   it('absent on a stored branding object stays absent (reads as false)', async () => {
     expect((await run({ logoUrl: null, accentColor: null, heroImageUrl: null })).logoIncludesName).not.toBe(true);
+  });
+});
+
+describe('executeGetShop legalSummary', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authenticate as any).mockResolvedValue({ kind: 'staff', shopId: CARD_SHOP.id });
+    (findShopById as any).mockResolvedValue(CARD_SHOP);
+    (getSystemConfig as any).mockResolvedValue({ id: 'global' });
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+  });
+
+  it('is present for a superadmin / platform operator caller', async () => {
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'superadmin' }, permissions: [] });
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.legalSummary).toMatchObject({ hasOpenItems: true, hasOverdueItems: true });
+    expect(result.data.legalSummary?.platformTerms.currentVersion).toBe('terms-v1');
+  });
+
+  it('is absent for an owner or staff caller, and the platform documents are not even read', async () => {
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role: 'owner' }, permissions: [] });
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.legalSummary).toBeUndefined();
+    expect('legalSummary' in result.data).toBe(false);
+    expect(getPlatformTerms).not.toHaveBeenCalled();
   });
 });
