@@ -3185,8 +3185,11 @@ once the grace expires.
 - Why: the list omitted these fields, so the superadmin frontend inferred the reason a
   shop was offline instead of reading it, and mislabelled owner-paused shops as
   "Offline (documents overdue)".
-- Backend-only: the `rs-superadmin` change to stop guessing and read the field is
-  tracked as a separate frontend task.
+- Frontend: `rs-superadmin`'s Shops list now reads `offlineLegalOverdue` directly (no more
+  guessing) and clamps the platform-takedown reason to 2 lines (full text in a tooltip),
+  fixes the search-icon visibility, hides the Created column and keeps the status pill on
+  one line between the `md` and `lg` breakpoints, adds a visible "Legal" label on the
+  document filter, and fixes "N shop(s) total" pluralization (tasks t_fe3a2b46 / t_8c94fd58).
 
 **As built in t_d96270b1 (shop reads carry owner info, 2026-12-02):**
 
