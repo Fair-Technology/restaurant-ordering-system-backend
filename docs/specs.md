@@ -3275,6 +3275,15 @@ Read-only, one row per document (DPA, privacy notice, platform terms), from `Sho
 
 Who accepted is intentionally not shown: `ShopLegalSummaryDto` carries no acceptor field.
 
+**Superadmin Shops list, Legal column chip: responsive width (t_37151437, 2026-12-02):**
+
+Between 640px and 1023px (the table's narrowest range) the chip shortens: "Overdue since {date}"
+becomes "Overdue {date}", "Due {date}" stays as-is, both with the date rendered without a year
+("1 Dec" not "1 Dec 2026"). Below 640px (card layout) and at 1024px+ (table with room) the full
+wording and full date are shown. The chip's tooltip is always the full sentence. Purpose: at
+768px the old always-full chip made the Shops table a few pixels wider than its card, causing
+horizontal scroll; this fix removes that scroll from 640px up.
+
 ### Running shops: the legal-overdue takedown (decided by the product owner 2026-12-01)
 
 Until now only the paused→live switch was gated by `legalCriteria`; a shop already
