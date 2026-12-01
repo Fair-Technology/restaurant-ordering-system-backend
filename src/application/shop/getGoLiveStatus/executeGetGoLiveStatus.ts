@@ -32,6 +32,7 @@ function buildCriteria(
   hasCategories: boolean,
   identity: PlatformLegalIdentity,
   platformTerms: PlatformTerms,
+  now: Date,
 ): GoLiveCriterion[] {
   const addressComplete = isShopAddressComplete(shop.address, shop.countryCode);
 
@@ -46,54 +47,37 @@ function buildCriteria(
   const stripeOk = stripeReady(shop);
   const taxIdOk = hasInvoiceTaxId(shop);
 
+  const plain = (key: string, met: boolean, description: string): GoLiveCriterion => ({
+    key,
+    met,
+    description,
+    blocking: !met,
+    needsAcceptance: !met,
+    appliesFrom: null,
+  });
+
   return [
-    {
-      key: 'stripe_connected',
-      met: stripeOk,
-      description: stripeOk
+    plain('stripe_connected', stripeOk, stripeOk
         ? 'Stripe payments onboarding is complete'
-        : 'Connect Stripe — every order is paid online',
-    },
-    {
-      key: 'has_products',
-      met: hasProducts,
-      description: 'Shop has at least one dish on the menu, with a photo and allergens and additives declared',
-    },
-    {
-      key: 'has_categories',
-      met: hasCategories,
-      description: 'Shop has at least one category',
-    },
-    {
-      key: 'profile_name',
-      met: !!(shop.name?.trim()),
-      description: 'Shop name is set',
-    },
-    {
-      key: 'profile_address',
-      met: addressComplete,
-      description: shopAddressRequirement(shop.countryCode),
-    },
-    {
-      key: 'opening_hours',
-      met: hasOpeningHours,
-      description: 'Opening hours are configured for at least one day',
-    },
-    ...legalCriteria(shop, identity, platformTerms),
-    {
-      key: 'invoice_tax_id',
-      met: taxIdOk,
-      description: taxIdOk
+        : 'Connect Stripe — every order is paid online'),
+    plain('has_products', hasProducts, 'Shop has at least one dish on the menu, with a photo and allergens and additives declared'),
+    plain('has_categories', hasCategories, 'Shop has at least one category'),
+    plain('profile_name', !!(shop.name?.trim()), 'Shop name is set'),
+    plain('profile_address', addressComplete, shopAddressRequirement(shop.countryCode)),
+    plain('opening_hours', hasOpeningHours, 'Opening hours are configured for at least one day'),
+    ...legalCriteria(shop, identity, platformTerms, now),
+    plain('invoice_tax_id', taxIdOk, taxIdOk
         ? 'Tax number or VAT ID for invoices is set'
-        : 'Enter a tax number (Steuernummer) or VAT ID for invoices (Legal → Impressum)',
-    },
+        : 'Enter a tax number (Steuernummer) or VAT ID for invoices (Legal → Impressum)'),
   ];
 }
 
 export async function executeGetGoLiveStatus(
   request: GetGoLiveStatusRequestDto,
   httpRequest: HttpRequest,
+  options: { now?: Date } = {},
 ): Promise<ApplicationResult<GetGoLiveStatusResultDto>> {
+  const now = options.now ?? new Date();
   if (!request.shopId || request.shopId.trim() === '') {
     return { ok: false, code: 'INVALID_INPUT', error: 'shopId is required' };
   }
@@ -146,7 +130,7 @@ export async function executeGetGoLiveStatus(
     const hasAnyProducts = products.some((p) => !p.isDeleted);
     const hasCategories = categories.some((c) => !c.isDeleted);
 
-    const criteria = buildCriteria(shop, hasProducts, hasCategories, identity, platformTerms);
+    const criteria = buildCriteria(shop, hasProducts, hasCategories, identity, platformTerms, now);
     const allMet = criteria.every((c) => c.met);
 
     return { ok: true, data: { allMet, criteria, hasAnyProducts } };

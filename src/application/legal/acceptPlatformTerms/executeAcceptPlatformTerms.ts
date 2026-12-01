@@ -37,7 +37,8 @@ export async function executeAcceptPlatformTerms(
       return { ok: false, code: 'INVALID_INPUT', error: PLATFORM_TERMS_CHANGED_ERROR };
     }
 
-    const now = (input.now ?? new Date()).toISOString();
+    const nowDate = input.now ?? new Date();
+    const now = nowDate.toISOString();
     const acceptance: PlatformTermsAcceptance = {
       version: input.version,
       acceptedAt: now,
@@ -60,7 +61,7 @@ export async function executeAcceptPlatformTerms(
       changes: [{ field: 'platformTermsVersion', from: shop.platformTermsAcceptance?.version ?? null, to: input.version }],
     });
 
-    return { ok: true, data: toShopLegalSettingsDto(saved, await getPlatformLegalIdentity(), terms, true) };
+    return { ok: true, data: toShopLegalSettingsDto(saved, await getPlatformLegalIdentity(), terms, true, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

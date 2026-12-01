@@ -1,5 +1,5 @@
 import { missingImpressumFields } from '../../domain/legal/impressum';
-import { legalCriteria } from '../../domain/legal/legalReadiness';
+import { legalCriteria, LegalCriterionKey } from '../../domain/legal/legalReadiness';
 import { LegalText, legalOf } from '../../domain/legal/legalTexts';
 import { PRIVACY_IS_DRAFT, PRIVACY_TEMPLATE_VERSION } from '../../domain/legal/privacyNotice';
 import { CURRENT_DPA } from '../../domain/legal/platformDocuments';
@@ -18,9 +18,15 @@ export function toShopLegalSettingsDto(
   identity: PlatformLegalIdentity,
   platformTerms: PlatformTerms,
   callerIsOwner: boolean,
+  now: Date = new Date(),
 ): ShopLegalSettingsDto {
   const legal = legalOf(shop);
-  const met = legalCriteria(shop, identity, platformTerms).map((c) => c.met);
+  const criteria = legalCriteria(shop, identity, platformTerms, now);
+  const met = criteria.map((c) => c.met);
+  const by = (key: LegalCriterionKey) => {
+    const c = criteria.find((x) => x.key === key)!;
+    return { needsAcceptance: c.needsAcceptance, appliesFrom: c.appliesFrom, blocking: c.blocking };
+  };
   let impressum: ShopLegalSettingsDto['impressum'] = null;
   if (legal.impressum) {
     const { updatedAt: _a, updatedBy: _b, ...fields } = legal.impressum;
@@ -39,11 +45,13 @@ export function toShopLegalSettingsDto(
       currentVersion: CURRENT_DPA.version,
       currentIsDraft: CURRENT_DPA.isDraft,
       accepted: shop.dpaAcceptance ?? null,
+      ...by('dpa_accepted'),
     },
     privacyNotice: {
       currentVersion: PRIVACY_TEMPLATE_VERSION,
       currentIsDraft: PRIVACY_IS_DRAFT,
       accepted: shop.privacyNoticeAcceptance ?? null,
+      ...by('privacy_notice'),
     },
     platformTerms: {
       currentVersion: platformTerms.current?.version ?? null,
@@ -51,6 +59,7 @@ export function toShopLegalSettingsDto(
         ? platformTermsVersionLabel(platformTerms.history, platformTerms.current.version)
         : null,
       accepted: shop.platformTermsAcceptance ?? null,
+      ...by('platform_terms_accepted'),
     },
     platformIdentityComplete: isPlatformIdentityComplete(identity),
     callerIsOwner,

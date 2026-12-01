@@ -239,6 +239,48 @@ describe('executeGetGoLiveStatus legal criteria', () => {
   });
 });
 
+describe('executeGetGoLiveStatus grace fields', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authorizeShopAction as any).mockResolvedValue(ownerAccess);
+    delete process.env.STRIPE_SECRET_KEY;
+  });
+
+  const run = async (shop: any, now: Date) => {
+    (findShopById as any).mockResolvedValue(shop);
+    const r = await executeGetGoLiveStatus({ shopId: 'shop-1' } as any, {} as any, { now });
+    if (!r.ok) throw new Error('expected ok');
+    return Object.fromEntries(r.data.criteria.map((c) => [c.key, c]));
+  };
+
+  it('an item inside its 30-day grace is open but not blocking', async () => {
+    const byKey = await run(
+      makeShop({ legal: COMPLETE_LEGAL, dpaAcceptance: { ...ACCEPTED_DPA, version: '2026-10-13-draft' } }),
+      new Date('2026-12-01T12:00:00Z'),
+    );
+    expect(byKey.dpa_accepted).toMatchObject({
+      met: false, blocking: false, needsAcceptance: true, appliesFrom: '2026-12-30',
+    });
+  });
+
+  it('the same item blocks once the grace has run out; a never-accepted one blocks at once', async () => {
+    const earlier = makeShop({ legal: COMPLETE_LEGAL, dpaAcceptance: { ...ACCEPTED_DPA, version: '2026-10-13-draft' } });
+    expect((await run(earlier, new Date('2026-12-30T12:00:00Z'))).dpa_accepted).toMatchObject({ blocking: true });
+    const never = await run(makeShop({ legal: COMPLETE_LEGAL, dpaAcceptance: null }), new Date('2026-12-01T12:00:00Z'));
+    expect(never.dpa_accepted).toMatchObject({ met: false, blocking: true, needsAcceptance: true, appliesFrom: null });
+  });
+
+  it('a fully accepted item and a never-published item do not block or need acceptance', async () => {
+    const byKey = await run(
+      makeShop({ legal: COMPLETE_LEGAL, dpaAcceptance: ACCEPTED_DPA }),
+      new Date('2026-12-01T12:00:00Z'),
+    );
+    expect(byKey.dpa_accepted).toMatchObject({ met: true, blocking: false, needsAcceptance: false, appliesFrom: null });
+    // DEFAULT_PLATFORM_TERMS is mocked: nothing published
+    expect(byKey.platform_terms_accepted).toMatchObject({ met: true, blocking: false, needsAcceptance: false, appliesFrom: null });
+  });
+});
+
 describe('executeGetGoLiveStatus hasAnyProducts', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -35,7 +35,8 @@ export async function executeAcceptPrivacyNotice(
       return { ok: false, code: 'INVALID_INPUT', error: PRIVACY_NOTICE_CHANGED_ERROR };
     }
 
-    const now = (input.now ?? new Date()).toISOString();
+    const nowDate = input.now ?? new Date();
+    const now = nowDate.toISOString();
     const acceptance: PrivacyNoticeAcceptance = {
       version: input.version,
       acceptedAt: now,
@@ -59,7 +60,7 @@ export async function executeAcceptPrivacyNotice(
     });
 
     const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
-    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, true) };
+    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, true, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

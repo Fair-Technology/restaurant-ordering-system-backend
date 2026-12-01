@@ -2852,7 +2852,9 @@ its current slug.
   Loading a saved value never marks the form dirty.
 - **DPA:** owner-only, per restaurant, ticked when creating it (existing ones
   accept on the Legal page); every acceptance kept. A new version never takes a
-  live restaurant offline — it must be accepted before the next switch-on.
+  live restaurant offline — it must be accepted before the next switch-on once
+  the 30-day grace from the new version's own date has passed (see "30 days'
+  notice before a new legal version blocks switch-on" below).
   Checkout needs *some* accepted version.
 - **Privacy notice agreement:** the generated notice is the restaurant's own
   document, so the owner must read and agree to it before it is used. Owner-only
@@ -2876,7 +2878,9 @@ its current slug.
   the box is replaced by one line: "Agreed on <date> by <name>".
   **Storefront gate (`canPublishPrivacyNotice`):** a shop that is not live
   (`isPaused !== false`) publishes no privacy notice (`privacyNotice: null`) until the
-  current version is agreed; a shop that is already live keeps publishing
+  current version is agreed — unless that shop is still inside its own 30-day
+  grace period (see "30 days' notice…" below), in which case it keeps publishing
+  too; a shop that is already live keeps publishing
   regardless, and is asked to agree at its next switch-on — a new wording version
   never takes a live restaurant offline. Re-agreement is triggered only by
   `PRIVACY_TEMPLATE_VERSION` changing (a template or `SUB_PROCESSORS` change), never
@@ -2922,7 +2926,8 @@ its current slug.
   restaurant offline:** the new `platform_terms_accepted` go-live criterion (error
   code `GO_LIVE_PLATFORM_TERMS_REQUIRED`) gates only the paused-to-live switch, so an
   already-live shop that resends `isPaused: false` is never re-blocked, and it is
-  asked to accept at its next switch-on. The checkout gate (`isLegalPackComplete`)
+  asked to accept at its next switch-on — once the 30-day grace from the new
+  version's `publishedAt` has passed, not before (see "30 days' notice…" below). The checkout gate (`isLegalPackComplete`)
   is unchanged. *Where it shows:* the go-live checklist (§16) and the admin Legal
   page — the Legal settings DTO carries `platformTerms { currentVersion, accepted }`
   and `completeness.platformTermsAccepted`.
@@ -2999,6 +3004,74 @@ its current slug.
   the nav; each section's query/error state is scoped to that section.
 - Out of scope / unchanged: wording and legal texts, what is saved, and all
   backend behaviour and endpoints.
+
+### 30 days' notice before a new legal version blocks switch-on (t_fa7af936, as built)
+
+The platform terms (§17) promise at least 30 days' notice of a new version. So a
+shop whose owner accepted an **earlier** version of an item (the DPA, the privacy
+notice wording, the platform terms) is blocked from switching online by the new
+version only from 30 days after it appeared. Dates are calendar days in
+Europe/Berlin. "Appeared" means `publishedAt` for platform terms, and the
+version's own date for the DPA and the privacy template
+(`CURRENT_DPA.publishedAt` / `PRIVACY_TEMPLATE_VERSION`, both `'YYYY-MM-DD'`).
+The day the item starts blocking is `appliesFrom`; on and after that Berlin date
+it blocks.
+
+- **Never accepted any version of the item** (a new shop, or the very first time
+  that item is published): blocked at once, no grace — unchanged from before.
+  There is nothing to grandfather from.
+- **Two or more publishes inside one 30-day window:** the deadline is pinned to
+  the **oldest** version the shop has not accepted (`legalItemGrace` in
+  `legalGrace.ts` always anchors on the oldest unaccepted version, never the
+  newest). A later republish therefore never pushes the deadline further out, and
+  the deadline is never less than 30 days after that oldest version's own date,
+  so the notice is never silently shortened. An accepted version the code does
+  not recognise falls back to the oldest known version (never more generous than
+  blocking at once).
+- **The checklist vs the gate:** an item in grace counts as open
+  (`needsAcceptance: true`, `met: false`) but is not blocking (`blocking: false`).
+  `met` keeps its strict meaning ("accepted the current version" / "text
+  complete or published"). The privacy-notice criterion also needs a complete
+  Impressum and platform identity; with either missing the notice cannot be
+  generated, so it blocks at once with no grace. Impressum, terms and withdrawal
+  have no version notice: `blocking` equals `!met`.
+- **A live shop is never taken offline** by any of this — unchanged.
+- **The checkout gate (`isLegalPackComplete`) is unchanged.**
+- **Storefront privacy notice:** `canPublishPrivacyNotice` treats "inside its
+  grace period" like "already live": an offline shop still inside grace keeps its
+  generated notice published, the same as a live shop would. A shop that never
+  accepted anything is unaffected (still unpublished until agreed).
+
+*What is exposed, and where:*
+
+- `ShopLegalSettingsDto.dpa`, `.privacyNotice` and `.platformTerms` each carry
+  `needsAcceptance`, `appliesFrom` (`'YYYY-MM-DD'` Europe/Berlin, or `null`) and
+  `blocking` — for the admin Legal page and the owner-facing banner (card
+  t_7b214fc9).
+- `GetGoLiveStatusResultDto.criteria[]` (`GoLiveCriterion`) carries the same three
+  fields per criterion (non-legal criteria: `blocking = needsAcceptance = !met`,
+  `appliesFrom: null`). `allMet` is unchanged and still means "every criterion
+  fully satisfied". **The go-live checklist and the switch-on button follow each
+  criterion's `blocking` flag, not `met`:** an item can show as open while not
+  disabling switch-on because it is still inside its grace window (frontend
+  card t_7b214fc9; this changes the §16 "button disabled while anything is open"
+  rule, updated there).
+- The real gate is `executeUpdateShop`'s go-live validation, which now refuses on
+  the first legal criterion with `blocking` (previously the first with `!met`).
+- `PlatformTermsAdminDto.nextAppliesFrom` — the Berlin date a publish made right
+  now would apply from (today + 30 days), shown to the superadmin before they
+  publish (card t_1f84a990).
+
+*Where the code is:* `src/domain/legal/legalGrace.ts` (`legalItemGrace`,
+`dpaGrace`, `privacyNoticeGrace`, `platformTermsGrace`,
+`nextPlatformTermsAppliesFrom`, `berlinDateOf`). `legalCriteria` and
+`canPublishPrivacyNotice` in `legalReadiness.ts` each took an added optional
+`now` parameter (default `new Date()`), so tests pin the clock.
+
+*Out of scope, deliberately:* emails, legal wording changes, and the checkout
+gate. **Flagged for the lawyer, not resolved here:** §17 also says the previous
+version continues to apply until accepted, while the app still blocks switch-on
+once the grace expires.
 
 ### Manish is a processor, not a controller — except for owners
 
@@ -3355,7 +3428,8 @@ complete, terms published, withdrawal policy published, privacy notice
 generatable **and agreed by the owner (current wording version)** — plus, once a
 superadmin has published platform terms and conditions, a sixth: the current
 version accepted by the owner (`platform_terms_accepted`, met automatically while
-nothing is published; §15). A restaurant already live isn't switched off by them, but checkout
+nothing is published; §15). An item still inside its 30-day grace period (§15)
+counts as open on the checklist but does not block switch-on. A restaurant already live isn't switched off by them, but checkout
 refuses orders until DPA, Impressum, terms and withdrawal exist. Likewise, a
 restaurant already live without Stripe stays switched on but can't take orders
 (the storefront says it cannot take online orders yet), and one without a tax
@@ -3420,7 +3494,10 @@ Dishes list, unchanged, since the fix is then to activate or complete an
 existing dish. This applies everywhere the checklist is shown. What the footer offers depends
 on whether the shop is already live. For an Offline shop it shows how many items
 are still open, with "Switch shop online". The button is disabled while
-anything is open; once everything is met it makes the same update as the
+anything is **blocking** (each criterion's `blocking` flag, §15 — not merely open: an item
+inside its 30-day legal grace shows as open but does not disable the button; this
+is the backend contract, the frontend change is tracked separately as t_7b214fc9);
+once nothing is blocking it makes the same update as the
 fast path (`isPaused: false`), and on failure it shows an inline error and
 stays on the page so the owner can retry. For a shop that is already Online or
 Paused (rs-admin, 2026-11-30) the page never offers "Switch shop online": the
