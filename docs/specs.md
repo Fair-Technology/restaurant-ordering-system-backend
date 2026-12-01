@@ -2576,8 +2576,11 @@ What a third language would touch today (read from the code, not yet built):
   rs-backend axis below.
 - **rs-superadmin UI texts** — no i18n setup exists at all today; it would need
   to be built from scratch.
-- **Order emails** (rs-backend `emailTemplates.ts`) — code change: a new branch
-  alongside each `lang === 'de'` check and the `formatters()` locale map.
+- **Order emails** (rs-backend `emailTemplates.ts`) — already file-based
+  (`src/application/order/notifications/translations/{de,en}.ts`, indexed by
+  `MenuLanguage` in `translations/index.ts`); add a new `translations/<lang>.ts`
+  file and widen `SUPPORTED_MENU_LANGUAGES`. The `intlLocale` member there
+  replaces the old `formatters()` locale map.
 - **Invoices/PDFs** (rs-backend `invoicePdf.ts`) — code change: a new branch
   alongside each `inv.language === 'de'` check.
 - **Platform legal texts, restaurant-facing** (rs-backend `privacyNotice.ts`,
@@ -2608,10 +2611,12 @@ What a third language would touch today (read from the code, not yet built):
   inline `lang === 'de'` branch. Every new feature puts its texts in translation
   files, in every app.
 - **What "translation file" means today.** rs-admin: `public/locales/<lang>/common.json`
-  (i18next, already file-based). rs-backend has no literal files yet; its
-  translation file is a language-keyed object (`LocalizedLabel`, `TranslationMap`,
-  the bilingual literals in `emailTemplates.ts` / `invoice.ts`), which can become
-  genuinely per-file later. rs-storefront's own copy is now migrated
+  (i18next, already file-based). rs-backend's order emails are now
+  genuinely file-based too (`src/application/order/notifications/translations/{de,en}.ts`,
+  typed by one `EmailTexts` interface so a missing member does not compile).
+  Invoice/PDF wording (`invoice.ts`) and the platform legal texts remain
+  language-keyed objects (`LocalizedLabel`, `TranslationMap`, bilingual literals)
+  for now; that is separate, already-filed work (t_3a8d1790). rs-storefront's own copy is now migrated
   (`utils/languages.ts` + `translationLookup`, see Interface above);
   rs-superadmin does not have this yet, and migrating it is separate,
   already-filed work.
