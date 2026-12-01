@@ -2065,8 +2065,10 @@ exportable as CSV for an accountant, searchable.
 - **Money and dates are German-formatted on every `invoice-2026-11`
   document**, whatever the language: `29,80 €`, `20.11.2026`. Only the words
   are translated. (The frozen `receipt-2026-10` renderer is unchanged.)
-- Labels are one branch per language in the renderer, so a third language is
-  a new branch or translation entry, not a rewrite.
+- The `invoice-2026-11` renderer's labels live in per-language translation
+  files (`src/domain/invoice/translations/`), so a third language there is a
+  new translation file, not a code rewrite. The frozen `receipt-2026-10`
+  renderer is untouched and keeps its text inline; it will not gain a language.
 
 ### Template versions: `receipt-2026-10` and `invoice-2026-11`
 
