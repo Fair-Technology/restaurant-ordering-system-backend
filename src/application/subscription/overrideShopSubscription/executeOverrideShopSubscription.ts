@@ -6,7 +6,9 @@ import { logAudit } from '../../_shared/auditHelpers';
 import { ApplicationResult } from '../../_shared/types';
 import { OverrideShopSubscriptionRequestDto, OverrideShopSubscriptionResultDto } from './dtos';
 import { ShopSubscription, defaultSubscription } from '../../../domain/subscription/ShopSubscription';
-import { FALLBACK_DEFAULT_PLAN_ID } from '../../../domain/subscription/entitlements';
+import { FALLBACK_DEFAULT_PLAN_ID, effectivePlanId } from '../../../domain/subscription/entitlements';
+import { OVERRIDE_DURATIONS, overrideDurationToExpiresAt } from '../../../domain/subscription/overrideDuration';
+import { isApplicationError, stripeFromEnv } from '../_shared/billingAccess';
 import { verifySuperAdminToken } from '../../../infrastructure/auth/superAdminAuthHelpers';
 
 export async function executeOverrideShopSubscription(
@@ -26,6 +28,10 @@ export async function executeOverrideShopSubscription(
     return { ok: false, code: 'INVALID_INPUT', error: 'overrideReason is required and must be a non-empty string' };
   }
 
+  if (!OVERRIDE_DURATIONS.includes(request.duration)) {
+    return { ok: false, code: 'INVALID_INPUT', error: 'duration is required and must be 1_month, 3_months, or unlimited' };
+  }
+
   try {
     const adminId = await verifySuperAdminToken(httpRequest);
     if (!adminId) {
@@ -37,23 +43,54 @@ export async function executeOverrideShopSubscription(
       return { ok: false, code: 'NOT_FOUND', error: 'Plan not found' };
     }
 
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
+    const defaultPlan = await findDefaultPlan();
     let current = await findSubscriptionByShopId(shopId);
 
     if (!current) {
-      const defaultPlan = await findDefaultPlan();
       current = defaultSubscription(shopId, defaultPlan?.id ?? FALLBACK_DEFAULT_PLAN_ID, now);
+    }
+
+    // Only the same plan or a higher one than the one in force may be assigned.
+    const inForcePlanId = effectivePlanId(current, defaultPlan?.id ?? FALLBACK_DEFAULT_PLAN_ID, nowDate);
+    const inForcePlan = await findPlanById(inForcePlanId);
+    if (plan.sortOrder < (inForcePlan?.sortOrder ?? 0)) {
+      return { ok: false, code: 'INVALID_INPUT', error: 'Only the same plan or a higher plan may be assigned', errorCode: 'OVERRIDE_PLAN_TOO_LOW' };
+    }
+
+    const overrideExpiresAt = overrideDurationToExpiresAt(request.duration, nowDate);
+    const paying = !!current.billingSubscriptionId;
+
+    if (current.billingSubscriptionId) {
+      const stripe = stripeFromEnv();
+      if (isApplicationError(stripe)) return stripe;
+      try {
+        // Stripe first: if it fails nothing is written to Cosmos, so the two never disagree.
+        if (overrideExpiresAt) {
+          await stripe.subscriptions.update(current.billingSubscriptionId, {
+            trial_end: Math.floor(Date.parse(overrideExpiresAt) / 1000),
+            proration_behavior: 'none',
+          });
+        } else {
+          await stripe.subscriptions.update(current.billingSubscriptionId, { pause_collection: { behavior: 'void' } });
+        }
+      } catch (error) {
+        logServiceFailure('OverrideShopSubscription', error);
+        return { ok: false, code: 'INTERNAL_ERROR', error: 'Failed to pause billing in Stripe' };
+      }
     }
 
     const updated: ShopSubscription = {
       ...current,
       planId: request.planId,
-      status: plan.isDefault ? 'free' : 'active',
+      status: paying || !plan.isDefault ? 'active' : 'free',
       planSource: 'superadmin_override',
       planBeforeOverride: current.planSource === 'superadmin_override' ? (current.planBeforeOverride ?? null) : current.planId,
       overriddenBy: adminId,
       overrideReason: request.overrideReason.trim(),
-      overrideExpiresAt: request.overrideExpiresAt ?? null,
+      overrideExpiresAt,
+      ...(paying ? { paymentFailedAt: null, graceWarningsSent: 0 } : {}),
       updatedAt: now,
     };
 
@@ -70,6 +107,7 @@ export async function executeOverrideShopSubscription(
       changes: [
         { field: 'planId', from: current.planId, to: request.planId },
         { field: 'planSource', from: current.planSource, to: 'superadmin_override' },
+        { field: 'overrideExpiresAt', from: current.overrideExpiresAt, to: overrideExpiresAt },
       ],
     });
 

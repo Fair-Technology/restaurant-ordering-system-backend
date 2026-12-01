@@ -56,6 +56,7 @@ export const AUDIT_ACTION_AREAS: Record<string, AuditArea> = {
   'subscription.override': subscription,
   'subscription.change_cancelled': subscription,
   'subscription.override_expired': subscription,
+  'subscription.override_removed': subscription,
   'subscription.cancelResumed': subscription,
 
   // Shop settings, profile, compliance and platform housekeeping.

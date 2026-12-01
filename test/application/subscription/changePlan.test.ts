@@ -232,4 +232,48 @@ describe('changing plan', () => {
     );
     expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({ scheduledChange: null }));
   });
+
+  describe('while a superadmin plan override is active', () => {
+    const gifted = (planId: string) => ({
+      ...paidOn(planId),
+      planSource: 'superadmin_override' as const,
+      planBeforeOverride: 'plan-pro',
+      overriddenBy: 'sa-1',
+      overrideReason: 'gift',
+      overrideExpiresAt: '2026-12-01T00:00:00.000Z',
+    });
+    const cleared = { overriddenBy: null, overrideReason: null, overrideExpiresAt: null, planBeforeOverride: null };
+
+    it('an upgrade ends the gift: Stripe charges now and the override is cleared', async () => {
+      (findSubscriptionByShopId as any).mockResolvedValue(gifted('plan-pro'));
+      const res = await call({ planId: 'plan-max', billingInterval: 'monthly' });
+      expect(res).toEqual({ ok: true, data: { kind: 'applied', planId: 'plan-max' } });
+      expect(stripeMock.subscriptions.update).toHaveBeenCalledWith(
+        'sub_1',
+        expect.objectContaining({ items: [{ id: 'si_1', price: 'price_m' }], trial_end: 'now', pause_collection: null }),
+      );
+      expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({ planId: 'plan-max', planSource: 'billing', ...cleared }));
+    });
+
+    it('a downgrade ends the gift too; planSource becomes billing because the owner is now a normal paying customer', async () => {
+      (findSubscriptionByShopId as any).mockResolvedValue(gifted('plan-max'));
+      const res = await call({ planId: 'plan-pro', billingInterval: 'monthly' });
+      expect(res).toMatchObject({ ok: true, data: { kind: 'scheduled', planId: 'plan-pro' } });
+      expect(stripeMock.subscriptions.update).toHaveBeenCalledWith(
+        'sub_1',
+        expect.objectContaining({ proration_behavior: 'none', trial_end: 'now', pause_collection: null }),
+      );
+      expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({ planSource: 'billing', ...cleared }));
+    });
+
+    it('with no active override nothing extra is sent or cleared', async () => {
+      (findSubscriptionByShopId as any).mockResolvedValue(paidOn('plan-max'));
+      await call({ planId: 'plan-pro', billingInterval: 'monthly' });
+      const params = (stripeMock.subscriptions.update.mock.calls[0] as any)[1];
+      expect(params).not.toHaveProperty('trial_end');
+      expect(params).not.toHaveProperty('pause_collection');
+      const saved = (upsertSubscription as any).mock.calls[0][0];
+      expect(saved.planSource).toBe('billing');
+    });
+  });
 });

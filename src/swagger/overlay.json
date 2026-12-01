@@ -1125,6 +1125,11 @@
         "Subscriptions"
       ]
     },
+    "DELETE /shops/{shopId}/subscription/override": {
+      "tags": [
+        "Subscriptions"
+      ]
+    },
     "POST /shops/{shopId}/subscription/override": {
       "tags": [
         "Subscriptions"
