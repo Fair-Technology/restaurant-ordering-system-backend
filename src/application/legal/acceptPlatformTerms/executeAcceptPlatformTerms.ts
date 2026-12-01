@@ -9,6 +9,7 @@ import { authorizeShopAction, toAuditActor } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { ShopLegalSettingsDto } from '../dtos';
 import { toShopLegalSettingsDto } from '../toShopLegalSettingsDto';
+import { clearLegalOverdueIfResolved } from '../clearLegalOverdueIfResolved';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { OWNER_ONLY_ERROR } from '../acceptDpa/executeAcceptDpa';
 
@@ -45,12 +46,20 @@ export async function executeAcceptPlatformTerms(
       acceptedByUserId: access.actor.actorId,
       shopNameAtAcceptance: shop.name,
     };
-    const saved = await updateShop({
-      ...shop,
-      platformTermsAcceptance: acceptance,
-      platformTermsAcceptanceHistory: [...(shop.platformTermsAcceptanceHistory ?? []), acceptance],
-      updatedAt: now,
-    });
+    const identity = await getPlatformLegalIdentity();
+    // Accepting the last overdue document lifts the legal-overdue reason in the same write (the shop stays offline).
+    const cleared = clearLegalOverdueIfResolved(
+      {
+        ...shop,
+        platformTermsAcceptance: acceptance,
+        platformTermsAcceptanceHistory: [...(shop.platformTermsAcceptanceHistory ?? []), acceptance],
+        updatedAt: now,
+      },
+      identity,
+      terms,
+      nowDate,
+    );
+    const saved = await updateShop(cleared.shop);
     await logAudit({
       shopId: shop.id,
       ...toAuditActor(access.actor),
@@ -58,10 +67,10 @@ export async function executeAcceptPlatformTerms(
       entityType: 'shop',
       entityId: shop.id,
       entityName: shop.name,
-      changes: [{ field: 'platformTermsVersion', from: shop.platformTermsAcceptance?.version ?? null, to: input.version }],
+      changes: [{ field: 'platformTermsVersion', from: shop.platformTermsAcceptance?.version ?? null, to: input.version }, ...cleared.changes],
     });
 
-    return { ok: true, data: toShopLegalSettingsDto(saved, await getPlatformLegalIdentity(), terms, true, nowDate) };
+    return { ok: true, data: toShopLegalSettingsDto(saved, identity, terms, true, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

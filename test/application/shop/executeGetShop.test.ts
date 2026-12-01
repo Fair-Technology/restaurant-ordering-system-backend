@@ -148,13 +148,52 @@ describe('executeGetShop legalSummary', () => {
     expect(result.data.legalSummary?.platformTerms.currentVersion).toBe('terms-v1');
   });
 
-  it('is absent for an owner or staff caller, and the platform documents are not even read', async () => {
+  it('is absent for an owner or staff caller (they get the minimal legalWarning instead)', async () => {
     (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role: 'owner' }, permissions: [] });
     const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.legalSummary).toBeUndefined();
     expect('legalSummary' in result.data).toBe(false);
-    expect(getPlatformTerms).not.toHaveBeenCalled();
+  });
+});
+
+describe('executeGetShop legalWarning', () => {
+  const http = {} as any;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authenticate as any).mockResolvedValue({ kind: 'staff', shopId: CARD_SHOP.id });
+    (findShopById as any).mockResolvedValue(CARD_SHOP);
+    (getSystemConfig as any).mockResolvedValue({ id: 'global' });
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+  });
+
+  it.each(['owner', 'manager', 'staff'])('reaches a %s caller, with names, dates and the blocking flag only', async (role) => {
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role }, permissions: [] });
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.legalWarning?.offlineReason).toBeNull();
+    for (const item of result.data.legalWarning!.items) {
+      expect(Object.keys(item).sort()).toEqual(['appliesFrom', 'blocking', 'document', 'name']);
+    }
+    expect(result.data.legalWarning!.items.map((i) => i.document)).toContain('platform_terms');
+  });
+
+  it('shows the offline reason once the shop was taken down for overdue documents', async () => {
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role: 'staff' }, permissions: [] });
+    (findShopById as any).mockResolvedValue({ ...CARD_SHOP, isPaused: true, offlineLegalOverdue: true });
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.data.legalWarning?.offlineReason).toBe('legal_overdue');
+    expect(result.data.offlineLegalOverdue).toBe(true);
+  });
+
+  it('is absent when access does not resolve', async () => {
+    (resolveShopAccess as any).mockResolvedValue(null);
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    if (!result.ok) return;
+    expect('legalWarning' in result.data).toBe(false);
   });
 });

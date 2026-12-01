@@ -15523,6 +15523,59 @@
         ],
         "additionalProperties": false
       },
+      "ShopLegalWarningDto": {
+        "type": "object",
+        "properties": {
+          "offlineReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "legal_overdue"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "document": {
+                  "$ref": "#/components/schemas/LegalTakedownDocument"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "appliesFrom": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "blocking": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "document",
+                "name",
+                "appliesFrom",
+                "blocking"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "offlineReason",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "LegalTakedownDocument": {
+        "type": "string",
+        "enum": [
+          "dpa",
+          "privacy_notice",
+          "platform_terms"
+        ]
+      },
       "StoredOrderSettings": {
         "type": "object",
         "additionalProperties": false,
@@ -21229,6 +21282,9 @@
           "offlineBySuperadmin": {
             "type": "boolean"
           },
+          "offlineLegalOverdue": {
+            "type": "boolean"
+          },
           "offlineBySuperadminReason": {
             "type": "string"
           },
@@ -21612,6 +21668,14 @@
           "legalSummary": {
             "$ref": "#/components/schemas/ShopLegalSummaryDto"
           },
+          "legalWarning": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopLegalWarningDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -21630,6 +21694,7 @@
           "ordersAutoPaused",
           "isOffline",
           "offlineBySuperadmin",
+          "offlineLegalOverdue",
           "orderAcceptanceMode",
           "currency",
           "timezone",
