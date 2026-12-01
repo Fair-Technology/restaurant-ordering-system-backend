@@ -1,9 +1,12 @@
 import { ShopSubscription } from '../../../domain/subscription/ShopSubscription';
+import type { OverrideDuration } from '../../../domain/subscription/overrideDuration';
+
+export type { OverrideDuration } from '../../../domain/subscription/overrideDuration';
 
 export interface OverrideShopSubscriptionRequestDto {
   planId: string;
   overrideReason: string;
-  overrideExpiresAt?: string | null;
+  duration: OverrideDuration;
 }
 
 export interface OverrideShopSubscriptionResultDto {

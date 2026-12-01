@@ -141,6 +141,7 @@ import './functions/plan/setPlanPricing/index';
 // Subscription endpoints
 import './functions/subscription/getShopSubscription/index';
 import './functions/subscription/overrideShopSubscription/index';
+import './functions/subscription/removeShopSubscriptionOverride/index';
 import './functions/subscription/setLimitOverride/index';
 import './functions/subscription/clearLimitOverride/index';
 import './functions/subscription/createSubscriptionCheckout/index';

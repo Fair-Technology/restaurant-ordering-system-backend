@@ -8641,6 +8641,53 @@
             "$ref": "#/components/responses/InternalError"
           }
         }
+      },
+      "delete": {
+        "operationId": "removeShopSubscriptionOverride",
+        "tags": [
+          "Subscriptions"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverrideShopSubscriptionResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
       }
     },
     "/shops/{shopId}/subscription/portal": {
@@ -15939,6 +15986,14 @@
           "droppedForNonPayment"
         ],
         "additionalProperties": false
+      },
+      "OverrideDuration": {
+        "type": "string",
+        "enum": [
+          "1_month",
+          "3_months",
+          "unlimited"
+        ]
       },
       "RejectionWatchRowDto": {
         "type": "object",
@@ -23340,14 +23395,14 @@
           "overrideReason": {
             "type": "string"
           },
-          "overrideExpiresAt": {
-            "type": "string",
-            "nullable": true
+          "duration": {
+            "$ref": "#/components/schemas/OverrideDuration"
           }
         },
         "required": [
           "planId",
-          "overrideReason"
+          "overrideReason",
+          "duration"
         ],
         "additionalProperties": false
       },

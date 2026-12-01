@@ -12,6 +12,7 @@ import { toAuditActor } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { logAudit } from '../../_shared/auditHelpers';
 import { loadEntitlements } from '../../_shared/entitlements';
+import { isOverrideActive } from '../../../domain/subscription/entitlements';
 import { adminSubscriptionUrl, authorizeBilling, isApplicationError, staffCapIfBlocked, stripeFromEnv } from '../_shared/billingAccess';
 
 export type SubscriptionChangeResultDto =
@@ -66,6 +67,10 @@ export async function executeCreateSubscriptionCheckout(
 
     const now = new Date();
     const sub = await findSubscriptionByShopId(shopId);
+    // Paying while a superadmin gift is active ends the gift: clear any trial/pause and the override bookkeeping.
+    const clearingGift = !!sub && isOverrideActive(sub, now);
+    const giftStripe = clearingGift ? { trial_end: 'now' as const, pause_collection: null } : {};
+    const giftCleared = clearingGift ? { overriddenBy: null, overrideReason: null, overrideExpiresAt: null, planBeforeOverride: null } : {};
 
     // No paid subscription yet: a card is needed, so go through Checkout.
     if (!sub?.billingSubscriptionId) {
@@ -107,6 +112,7 @@ export async function executeCreateSubscriptionCheckout(
           items: [{ id: itemId, price: stripePriceId }],
           proration_behavior: 'always_invoice',
           payment_behavior: 'error_if_incomplete',
+          ...giftStripe,
         });
       } catch (err) {
         if (isStripeCardError(err)) return { ok: false, code: 'CONFLICT', error: UPGRADE_DECLINED_ERROR, errorCode: 'UPGRADE_DECLINED' };
@@ -121,6 +127,7 @@ export async function executeCreateSubscriptionCheckout(
         planId: target.id,
         billingInterval,
         planSource: 'billing',
+        ...giftCleared,
         scheduledChange: null,
         updatedAt: now.toISOString(),
       });
@@ -149,10 +156,14 @@ export async function executeCreateSubscriptionCheckout(
     await stripe.subscriptions.update(sub.billingSubscriptionId, {
       items: [{ id: itemId, price: stripePriceId }],
       proration_behavior: 'none',
+      ...giftStripe,
     });
     const effectiveAt = periodEnd;
     await upsertSubscription({
       ...sub,
+      // Owner is now a normal billing customer; only changed when ending a gift so a plain downgrade is untouched.
+      ...(clearingGift ? { planSource: 'billing' as const } : {}),
+      ...giftCleared,
       scheduledChange: { planId: target.id, billingInterval, effectiveAt },
       updatedAt: now.toISOString(),
     });
