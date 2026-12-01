@@ -2545,10 +2545,44 @@ guest data.
 
 ### Interface
 
-Translated by Manish. **German and English at launch**, built so a new language
-is a translation file, not a code change. The admin app already has populated
-`de` and `en` files. **German admin copy always addresses the owner formally
-("Sie"/"Ihr"), never "du"/"dein".**
+Translated by Manish. **Only German and English are supported today.**
+`MenuLanguage` / `SUPPORTED_MENU_LANGUAGES` in rs-backend
+(`src/domain/reference/ReferenceLists.ts`) are a hard-coded `'de' | 'en'` union,
+not a configurable list. Only rs-admin's own interface copy is genuinely a
+translation file today (`rs-admin/public/locales/{en,de}/common.json`, loaded
+via i18next, with a test asserting both locales have identical keys); for
+rs-admin itself, "new language = new file" is already true. Everywhere else —
+rs-storefront's own copy, rs-backend's legal texts (privacy notice, Impressum),
+order emails, invoice PDFs and the platform-owned reference lists — the language
+is still chosen with hard-coded `de`/`en` branches or TS objects keyed by the
+`MenuLanguage` union, so adding a language is a code change there, not a drop-in
+file. **German admin copy always addresses the owner formally ("Sie"/"Ihr"),
+never "du"/"dein".**
+
+What a third language would touch today (read from the code, not yet built):
+
+- **rs-admin UI texts** — already file-based (`public/locales/<lang>/common.json`);
+  add a new locale file and widen the language list.
+- **rs-storefront UI texts** — code change: new `const <lang>: SiteCopy/...`
+  objects in `siteCopy.ts`, `legalCopy.ts`, `reportCopy.ts`, `orderCopy.ts` and
+  `menuLabels.ts`, plus widening every `MenuLanguage`-typed site.
+- **rs-superadmin UI texts** — no i18n setup exists at all today; it would need
+  to be built from scratch.
+- **Order emails** (rs-backend `emailTemplates.ts`) — code change: a new branch
+  alongside each `lang === 'de'` check and the `formatters()` locale map.
+- **Invoices/PDFs** (rs-backend `invoicePdf.ts`) — code change: a new branch
+  alongside each `inv.language === 'de'` check.
+- **Platform legal texts, restaurant-facing** (rs-backend `privacyNotice.ts`,
+  `impressum.ts`) — code change: a new branch/key per legal section and per
+  `LABELS` entry.
+- **Platform-owned reference lists** (allergens, additives, tax classes, §13) —
+  code change: a new key per `LocalizedLabel` entry, plus superadmin tooling to
+  manage it (does not exist yet).
+- **Menu translation** (dish/size/extra/option/category/combo `*Translations`
+  maps) — no code change needed for storage (`TranslationMap` is already
+  `Partial<Record<MenuLanguage,string>>`), but `MenuLanguage` /
+  `SUPPORTED_MENU_LANGUAGES` must still be widened for it to accept a new key,
+  and the admin product editor's language tabs are driven off the same list.
 
 ### Menu content
 
