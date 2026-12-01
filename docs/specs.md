@@ -4590,6 +4590,31 @@ instead of a bare line of text. Long shop and requested names wrap inside their 
 of overflowing. Frontend only; no backend or API change. Decided and fixed 2026-12-02 during
 the autonomous superadmin audit (per-UI-fix authority already granted by Manish).*
 
+### Superadmin: "Failed to load" error card
+
+Every "failed to load" state in the superadmin console shows one shared error card: the
+failure message ("Failed to load shops. Please try again."), an optional detail line when the
+server sent one, and a **Try again** button that re-runs the query. While the retry is in
+flight the button disables itself and reads "Retrying…"; when the retry succeeds the card is
+replaced by the loaded content. The card is announced to screen readers (`role="alert"`).
+It is used on Shops, Owners, Plans, Role permissions, Reference lists, Content reports,
+Change requests (the "failed to load" line there now reads "Failed to load name change
+requests", not "shops"), Decline watch, Cover image library, Legal (the identity and data
+processing sections) and Platform terms, and in the shop panel's Orders, Activity and the
+plan panel's Pricing sections. Inside a side panel the card sits in the section's content area,
+so a failed section never closes the panel. The plan panel's non-404 "failed to load" state
+uses the same card and keeps its "← Plans" button beneath it.
+
+A 403 (no permission) always reads "You do not have access." on this card, whatever the
+resource, matching every other permission-denied message in the console.
+
+The shop panel's own "shop not found" / "failed to load this shop" card is not part of this
+and is unchanged: it has its own "← All Shops" navigation and keeps its separate design.
+
+*Added 2026-12-02 (t_bae367b6). Frontend only; no backend or API change. Decided and fixed
+2026-12-02 during the autonomous superadmin audit (per-UI-fix authority already granted by
+Manish).*
+
 ### Branding
 
 **Logo, cover image and one accent colour, with an automatic contrast check**
