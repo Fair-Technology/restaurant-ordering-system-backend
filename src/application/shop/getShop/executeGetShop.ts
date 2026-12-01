@@ -2,10 +2,11 @@ import { errorBrief } from '../../_shared/errorBrief';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { ordersPauseFieldsOf } from '../../../domain/shop/ordersPause';
 import { isShopAddressComplete } from '../../../domain/shop/addressReadiness';
-import { isShopOffline } from '../../../domain/shop/Shop';
+import { isShopOffline, ownerIdOf } from '../../../domain/shop/Shop';
 import { orderSettingsOf } from '../../../domain/order/orderSettings';
 import { HttpRequest } from '@azure/functions';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
+import { findUserById } from '../../../infrastructure/cosmos/user/CosmosUserRepository';
 import { authenticate } from '../../../infrastructure/auth/principal';
 import { realDeps, resolveShopAccess } from '../../_shared/shopAccess';
 import { menuLanguagesOf } from '../../../domain/menu/menuLanguage';
@@ -79,6 +80,9 @@ export async function executeGetShop(
       : [null, null];
     const now = new Date();
 
+    const ownerId = isSuperadmin ? ownerIdOf(shop) : null;
+    const ownerUser = ownerId ? await findUserById(ownerId) : null;
+
     const shopDto: GetShopResultDto = {
       id: shop.id,
       slug: shop.slug,
@@ -121,6 +125,7 @@ export async function executeGetShop(
       orderSettings: orderSettingsOf(shop),
       scheduleHorizonDays: await getScheduleHorizonDays(),
       ...(isSuperadmin && identity && platformTerms && { legalSummary: toShopLegalSummaryDto(shop, identity, platformTerms) }),
+      ...(isSuperadmin && { ownerName: ownerUser?.name ?? null, ownerEmail: ownerUser?.email ?? null }),
       ...(identity && platformTerms && { legalWarning: toShopLegalWarningDto(shop, identity, platformTerms, now) }),
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,

@@ -8,6 +8,7 @@ export interface GetAllShopsRequestDto {
 
 export interface ShopSummaryDto {
   id: string;
+  ownerId: string | null; // active owner member's userId; null when the shop has no owner record (spec)
   slug: string;
   name: string;
   isDeleted: boolean;

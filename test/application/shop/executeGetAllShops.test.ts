@@ -117,3 +117,36 @@ describe('executeGetAllShops offlineLegalOverdue', () => {
     expect(s.offlineLegalOverdue).toBe(true);
   });
 });
+
+describe('executeGetAllShops ownerId', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    (requirePlatform as any).mockResolvedValue('admin');
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+    (findUserById as any).mockResolvedValue(null);
+  });
+
+  async function list(shops: any[]) {
+    (findAllShopsIncludingDeleted as any).mockResolvedValue(shops);
+    const result = await executeGetAllShops({}, {} as any);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('unreachable');
+    return result.data.shops;
+  }
+
+  it('returns the active owner member userId', async () => {
+    const [s] = await list([{ ...CARD_SHOP, members: [{ userId: 'owner-1', role: 'owner', isActive: true }] }]);
+    expect(s.ownerId).toBe('owner-1');
+  });
+
+  it('returns null when the shop has no owner record', async () => {
+    const [s] = await list([{ ...CARD_SHOP, members: [] }]);
+    expect(s.ownerId).toBeNull();
+  });
+
+  it('returns null when the owner member is inactive', async () => {
+    const [s] = await list([{ ...CARD_SHOP, members: [{ userId: 'owner-1', role: 'owner', isActive: false }] }]);
+    expect(s.ownerId).toBeNull();
+  });
+});

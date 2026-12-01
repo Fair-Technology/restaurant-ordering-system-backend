@@ -3188,6 +3188,19 @@ once the grace expires.
 - Backend-only: the `rs-superadmin` change to stop guessing and read the field is
   tracked as a separate frontend task.
 
+**As built in t_d96270b1 (shop reads carry owner info, 2026-12-02):**
+
+- `ShopSummaryDto` (superadmin shop list, `GET /shops`) now carries `ownerId`: the active owner
+  member's `userId`, or `null` when the shop has no owner record. Read straight off the already-loaded
+  `shop.members` (no extra query).
+- `GetShopResultDto` (shared shop-detail endpoint, `GET /shops/{id}`) now carries `ownerName` and
+  `ownerEmail` for superadmin callers only (including Platform.ReadOnly), resolved via one
+  `findUserById` lookup — skipped entirely when the shop has no owner record. Both are `null` when
+  the owner user document was deleted. Not returned at all to the shop's own owner or staff.
+- Why: a superadmin looking at a shop with overdue documents had no way to find the person to
+  contact, and the Owners panel showed only a shop count, not which shops.
+- Out of scope: changing ownership (unchanged — read-only).
+
 ### Running shops: the legal-overdue takedown (decided by the product owner 2026-12-01)
 
 Until now only the paused→live switch was gated by `legalCriteria`; a shop already

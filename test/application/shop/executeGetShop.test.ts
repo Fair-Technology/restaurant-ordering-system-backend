@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ findShopById: vi.fn() }));
 vi.mock('../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository', () => ({ getDefaultCoverLibraryImage: vi.fn(async () => null) }));
+vi.mock('../../../src/infrastructure/cosmos/user/CosmosUserRepository', () => ({ findUserById: vi.fn() }));
 vi.mock('../../../src/infrastructure/auth/principal', () => ({ authenticate: vi.fn() }));
 vi.mock('../../../src/application/_shared/shopAccess', () => ({
   realDeps: {},
@@ -17,6 +18,7 @@ vi.mock('../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository
 import { executeGetShop } from '../../../src/application/shop/getShop/executeGetShop';
 import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
 import { getDefaultCoverLibraryImage } from '../../../src/infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
+import { findUserById } from '../../../src/infrastructure/cosmos/user/CosmosUserRepository';
 import { authenticate } from '../../../src/infrastructure/auth/principal';
 import { resolveShopAccess } from '../../../src/application/_shared/shopAccess';
 import { getSystemConfig } from '../../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository';
@@ -195,5 +197,68 @@ describe('executeGetShop legalWarning', () => {
     const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
     if (!result.ok) return;
     expect('legalWarning' in result.data).toBe(false);
+  });
+});
+
+describe('executeGetShop ownerName/ownerEmail', () => {
+  const SUPER = { actor: { actorType: 'superadmin' }, permissions: [] };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (authenticate as any).mockResolvedValue({ kind: 'staff', shopId: CARD_SHOP.id });
+    (findShopById as any).mockResolvedValue(CARD_SHOP);
+    (getSystemConfig as any).mockResolvedValue({ id: 'global' });
+    (getPlatformLegalIdentity as any).mockResolvedValue(COMPLETE_IDENTITY);
+    (getPlatformTerms as any).mockResolvedValue(PUBLISHED_TERMS);
+    (findUserById as any).mockResolvedValue({ id: 'u1', name: 'Olga Owner', email: 'olga@example.com' });
+  });
+
+  it('superadmin gets the owner name and email', async () => {
+    (resolveShopAccess as any).mockResolvedValue(SUPER);
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(findUserById).toHaveBeenCalledWith('u1');
+    expect(result.data.ownerName).toBe('Olga Owner');
+    expect(result.data.ownerEmail).toBe('olga@example.com');
+  });
+
+  it('is null/null and does no lookup when the shop has no owner member', async () => {
+    (findShopById as any).mockResolvedValue({ ...CARD_SHOP, members: [] });
+    (resolveShopAccess as any).mockResolvedValue(SUPER);
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.ownerName).toBeNull();
+    expect(result.data.ownerEmail).toBeNull();
+    expect(findUserById).toHaveBeenCalledTimes(0);
+  });
+
+  it('is null/null when the owner user was deleted', async () => {
+    (findUserById as any).mockResolvedValue(null);
+    (resolveShopAccess as any).mockResolvedValue(SUPER);
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.ownerName).toBeNull();
+    expect(result.data.ownerEmail).toBeNull();
+  });
+
+  it('is not returned at all to an owner or staff caller', async () => {
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'staff', role: 'owner' }, permissions: [] });
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect('ownerName' in result.data).toBe(false);
+    expect('ownerEmail' in result.data).toBe(false);
+    expect(findUserById).toHaveBeenCalledTimes(0);
+  });
+
+  it('a Platform.ReadOnly operator (actorType superadmin) resolves the same as superadmin', async () => {
+    (resolveShopAccess as any).mockResolvedValue({ actor: { actorType: 'superadmin' }, permissions: [] });
+    const result = await executeGetShop({ shopId: CARD_SHOP.id }, http);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.ownerName).toBe('Olga Owner');
+    expect(result.data.ownerEmail).toBe('olga@example.com');
   });
 });

@@ -1,6 +1,6 @@
 import { missedOrdersPauseLimitOf, ordersPauseFieldsOf } from '../../../domain/shop/ordersPause';
 import { isShopAddressComplete } from '../../../domain/shop/addressReadiness';
-import { isShopOffline } from '../../../domain/shop/Shop';
+import { isShopOffline, ownerIdOf } from '../../../domain/shop/Shop';
 import { HttpRequest } from '@azure/functions';
 import { findAllShopsIncludingDeleted } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { GetAllShopsRequestDto, GetAllShopsResultDto, ShopSummaryDto } from './dtos';
@@ -31,6 +31,7 @@ export async function executeGetAllShops(
 
     const shopDtos: ShopSummaryDto[] = shops.map((shop) => ({
       id: shop.id,
+      ownerId: ownerIdOf(shop),
       slug: shop.slug,
       name: shop.name,
       isDeleted: shop.isDeleted,

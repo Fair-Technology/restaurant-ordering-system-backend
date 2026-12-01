@@ -80,6 +80,8 @@ export interface GetShopResultDto {
   orderSettings: OrderSettings;
   scheduleHorizonDays: number; // platform-wide order-ahead limit (1-6 days); read-only here, set via PATCH /platform/config
   legalSummary?: ShopLegalSummaryDto; // superadmin callers only (spec §15)
+  ownerName?: string | null; // superadmin callers only; null = no owner record or the owner user was deleted
+  ownerEmail?: string | null; // superadmin callers only; same null rule as ownerName
   legalWarning?: ShopLegalWarningDto | null; // every resolved caller (owner, staff, superadmin); null = nothing open (spec §15)
   createdAt: string;
   updatedAt: string;

@@ -245,6 +245,11 @@ export function stripeAccountCreateIdempotencyKey(shop: Pick<Shop, 'id' | 'strip
 
 export const ORDERS_PAUSED_MESSAGE_MAX_LENGTH = 280;
 
+/** The shop's active owner member's userId, or null when no owner member is active (no owner record). */
+export function ownerIdOf(shop: Shop): string | null {
+  return shop.members.find((m) => m.role === 'owner' && m.isActive)?.userId ?? null;
+}
+
 /** Offline = not presented at all: switched off by the owner (isPaused) or by the platform. */
 export function isShopOffline(shop: Pick<Shop, 'isPaused' | 'offlineBySuperadmin'>): boolean {
   return shop.isPaused === true || shop.offlineBySuperadmin === true;

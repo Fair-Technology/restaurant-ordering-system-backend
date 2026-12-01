@@ -14487,6 +14487,10 @@
           "id": {
             "type": "string"
           },
+          "ownerId": {
+            "type": "string",
+            "nullable": true
+          },
           "slug": {
             "type": "string"
           },
@@ -14853,6 +14857,7 @@
         },
         "required": [
           "id",
+          "ownerId",
           "slug",
           "name",
           "isDeleted",
@@ -21729,6 +21734,14 @@
           },
           "legalSummary": {
             "$ref": "#/components/schemas/ShopLegalSummaryDto"
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "ownerEmail": {
+            "type": "string",
+            "nullable": true
           },
           "legalWarning": {
             "nullable": true,
