@@ -3174,7 +3174,7 @@ once the grace expires.
   reporting. It exists so the superadmin Shops UI (`rs-superadmin`, card t_c326ca44)
   need not fetch each shop's full legal settings separately.
 
-**As built in t_offline-legal-overdue-list (shop list carries the takedown fields, 2026-12-02):**
+**As built in t_0c79cce5 (shop list carries the takedown fields, 2026-12-02):**
 
 - `ShopSummaryDto` (superadmin shop list, `GET /shops`) now also carries
   `offlineLegalOverdue` and `offlineLegalOverdueAt`, read straight off the shop record
