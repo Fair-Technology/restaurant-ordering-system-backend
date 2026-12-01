@@ -9,6 +9,9 @@ import { authenticate } from '../../../infrastructure/auth/principal';
 import { realDeps, resolveShopAccess } from '../../_shared/shopAccess';
 import { menuLanguagesOf } from '../../../domain/menu/menuLanguage';
 import { getDefaultCoverLibraryImage } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
+import { getPlatformLegalIdentity } from '../../../infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository';
+import { getPlatformTerms } from '../../../infrastructure/cosmos/system/CosmosPlatformTermsRepository';
+import { toShopLegalSummaryDto } from '../../legal/toShopLegalSummaryDto';
 import { defaultHeroFieldsFor } from '../defaultHero';
 import { GetShopRequestDto, GetShopResultDto } from './dtos';
 import { ApplicationResult } from '../../_shared/types';
@@ -62,6 +65,12 @@ export async function executeGetShop(
     // Admin preview: ignores the banner switch so Settings → Look can show what would display.
     const defaultHero = defaultHeroFieldsFor(shop.branding, await getDefaultCoverLibraryImage(), { ignoreShowHero: true });
 
+    const isSuperadmin = access?.actor.actorType === 'superadmin';
+    // Only the platform sees the summary here; owners and staff use GET /shops/{id}/legal.
+    const [identity, platformTerms] = isSuperadmin
+      ? await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()])
+      : [null, null];
+
     const shopDto: GetShopResultDto = {
       id: shop.id,
       slug: shop.slug,
@@ -102,6 +111,7 @@ export async function executeGetShop(
         : null,
       orderSettings: orderSettingsOf(shop),
       scheduleHorizonDays: await getScheduleHorizonDays(),
+      ...(isSuperadmin && identity && platformTerms && { legalSummary: toShopLegalSummaryDto(shop, identity, platformTerms) }),
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     };

@@ -27,6 +27,8 @@ vi.mock('../../src/infrastructure/cosmos/usage/CosmosUsageRepository', () => ({
 vi.mock('../../src/infrastructure/cosmos/plan/CosmosPlanPricingRepository', () => ({
   findPricingByPlan: vi.fn(async () => []),
 }));
+vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', () => ({ getPlatformLegalIdentity: vi.fn(async () => ({})) }));
+vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', () => ({ getPlatformTerms: vi.fn(async () => ({ current: null, history: [] })) }));
 vi.mock('../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn(async () => undefined) }));
 vi.mock('../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository', () => ({
   getSystemConfig: vi.fn(async () => ({ id: 'global', maxShopsDefault: 3 })),

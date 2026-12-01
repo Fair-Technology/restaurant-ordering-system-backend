@@ -28,6 +28,8 @@ vi.mock('../../src/infrastructure/cosmos/plan/CosmosPlanRepository', () => ({
   findAllPlans: vi.fn(async () => []),
   findDefaultPlan: vi.fn(async () => null),
 }));
+vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformLegalIdentityRepository', () => ({ getPlatformLegalIdentity: vi.fn(async () => ({})) }));
+vi.mock('../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository', () => ({ getPlatformTerms: vi.fn(async () => ({ current: null, history: [] })) }));
 vi.mock('../../src/infrastructure/cosmos/system/CosmosSystemConfigRepository', () => ({
   upsertSystemConfig: vi.fn(),
 }));

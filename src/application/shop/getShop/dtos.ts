@@ -1,5 +1,6 @@
 import type { OrdersAutoPaused } from '../../../domain/shop/ordersPause';
 import { ShopBranding, ShopPermission, ShopRoleKey } from '../../../domain/shop/Shop';
+import type { ShopLegalSummaryDto } from '../../legal/toShopLegalSummaryDto';
 import { DefaultHeroFields } from '../defaultHero';
 import { OrderSettings } from '../../../domain/order/orderSettings';
 import { MenuLanguage } from '../../../domain/reference/ReferenceLists';
@@ -76,6 +77,7 @@ export interface GetShopResultDto {
   } | null;
   orderSettings: OrderSettings;
   scheduleHorizonDays: number; // platform-wide order-ahead limit (1-6 days); read-only here, set via PATCH /platform/config
+  legalSummary?: ShopLegalSummaryDto; // superadmin callers only (spec §15)
   createdAt: string;
   updatedAt: string;
 }
