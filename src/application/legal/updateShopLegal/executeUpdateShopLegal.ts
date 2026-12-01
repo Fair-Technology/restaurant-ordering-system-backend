@@ -44,7 +44,8 @@ export async function executeUpdateShopLegal(
     const access = await authorizeShopAction(httpRequest, shop, 'manage_shop');
     if (!access.ok) return access;
 
-    const nowIso = (input.now ?? new Date()).toISOString();
+    const nowDate = input.now ?? new Date();
+    const nowIso = nowDate.toISOString();
     const by = access.actor.actorId;
     const current = legalOf(shop);
     const legal: ShopLegal = { ...current, revisions: [...current.revisions] };
@@ -126,7 +127,7 @@ export async function executeUpdateShopLegal(
     const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
     const isOwner = access.actor.actorType === 'owner';
     if (changes.length === 0 && legal.impressum === current.impressum) {
-      return { ok: true, data: toShopLegalSettingsDto(shop, identity, platformTerms, isOwner) };
+      return { ok: true, data: toShopLegalSettingsDto(shop, identity, platformTerms, isOwner, nowDate) };
     }
 
     const saved = await updateShop({ ...shop, legal, updatedAt: nowIso });
@@ -140,7 +141,7 @@ export async function executeUpdateShopLegal(
       changes,
     });
 
-    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, isOwner) };
+    return { ok: true, data: toShopLegalSettingsDto(saved, identity, platformTerms, isOwner, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

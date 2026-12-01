@@ -353,6 +353,9 @@ describe('executeAcceptPlatformTerms', () => {
       currentVersion: PUBLISHED_VERSION.version,
       currentVersionLabel: 'Version 1',
       accepted: saved.platformTermsAcceptance,
+      needsAcceptance: false,
+      appliesFrom: null,
+      blocking: false,
     });
     expect(r.data.completeness.platformTermsAccepted).toBe(true);
   });

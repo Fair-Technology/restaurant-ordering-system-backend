@@ -14834,12 +14834,25 @@
           },
           "description": {
             "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "needsAcceptance": {
+            "type": "boolean"
+          },
+          "appliesFrom": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
           "key",
           "met",
-          "description"
+          "description",
+          "blocking",
+          "needsAcceptance",
+          "appliesFrom"
         ],
         "additionalProperties": false
       },
@@ -16836,12 +16849,25 @@
                     "$ref": "#/components/schemas/DpaAcceptance"
                   }
                 ]
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
               }
             },
             "required": [
               "currentVersion",
               "currentIsDraft",
-              "accepted"
+              "accepted",
+              "needsAcceptance",
+              "appliesFrom",
+              "blocking"
             ],
             "additionalProperties": false
           },
@@ -16861,12 +16887,25 @@
                     "$ref": "#/components/schemas/PrivacyNoticeAcceptance"
                   }
                 ]
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
               }
             },
             "required": [
               "currentVersion",
               "currentIsDraft",
-              "accepted"
+              "accepted",
+              "needsAcceptance",
+              "appliesFrom",
+              "blocking"
             ],
             "additionalProperties": false
           },
@@ -16888,12 +16927,25 @@
                     "$ref": "#/components/schemas/PlatformTermsAcceptance"
                   }
                 ]
+              },
+              "needsAcceptance": {
+                "type": "boolean"
+              },
+              "appliesFrom": {
+                "type": "string",
+                "nullable": true
+              },
+              "blocking": {
+                "type": "boolean"
               }
             },
             "required": [
               "currentVersion",
               "currentVersionLabel",
-              "accepted"
+              "accepted",
+              "needsAcceptance",
+              "appliesFrom",
+              "blocking"
             ],
             "additionalProperties": false
           },
@@ -17416,6 +17468,9 @@
           "updatedBy": {
             "type": "string",
             "nullable": true
+          },
+          "nextAppliesFrom": {
+            "type": "string"
           }
         },
         "required": [
@@ -17423,7 +17478,8 @@
           "current",
           "history",
           "updatedAt",
-          "updatedBy"
+          "updatedBy",
+          "nextAppliesFrom"
         ],
         "additionalProperties": false
       },

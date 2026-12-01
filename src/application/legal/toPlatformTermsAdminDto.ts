@@ -1,3 +1,4 @@
+import { nextPlatformTermsAppliesFrom } from '../../domain/legal/legalGrace';
 import { PlatformTerms, PlatformTermsVersion } from '../../domain/legal/platformTerms';
 import { findPlatformOperatorById } from '../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import { UNRESOLVED_PLATFORM_OPERATOR_LABEL } from '../contentReport/resolveContentReportDecisionLabels';
@@ -41,7 +42,7 @@ export async function resolvePlatformOperatorLabels(ids: string[]): Promise<Map<
   return new Map(entries);
 }
 
-export async function toPlatformTermsAdminDto(t: PlatformTerms): Promise<PlatformTermsAdminDto> {
+export async function toPlatformTermsAdminDto(t: PlatformTerms, now: Date = new Date()): Promise<PlatformTermsAdminDto> {
   const ids = t.history.map((h) => h.publishedBy);
   if (t.current) ids.push(t.current.publishedBy);
   const labels = await resolvePlatformOperatorLabels(ids);
@@ -57,5 +58,6 @@ export async function toPlatformTermsAdminDto(t: PlatformTerms): Promise<Platfor
     history: t.history.map(toDto),
     updatedAt: t.updatedAt,
     updatedBy: t.updatedBy,
+    nextAppliesFrom: nextPlatformTermsAppliesFrom(now),
   };
 }

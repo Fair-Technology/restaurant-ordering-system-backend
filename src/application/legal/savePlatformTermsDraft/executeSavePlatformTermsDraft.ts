@@ -28,10 +28,11 @@ export async function executeSavePlatformTermsDraft(
 
     const baseline = await getPlatformTerms();
     // Only the draft is touched — current and history are never altered by a save.
+    const nowDate = input.now ?? new Date();
     const doc: PlatformTerms = {
       ...baseline,
       draft,
-      updatedAt: (input.now ?? new Date()).toISOString(),
+      updatedAt: nowDate.toISOString(),
       updatedBy: adminId,
     };
     await savePlatformTerms(doc);
@@ -50,7 +51,7 @@ export async function executeSavePlatformTermsDraft(
       ],
     });
 
-    return { ok: true, data: await toPlatformTermsAdminDto(doc) };
+    return { ok: true, data: await toPlatformTermsAdminDto(doc, nowDate) };
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return { ok: false, code: 'FORBIDDEN', error: 'Authentication required' };

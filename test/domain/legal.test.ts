@@ -139,6 +139,10 @@ describe('platform identity', () => {
   });
 });
 
+// PRIVACY_TEMPLATE_VERSION is '2026-11-30', so an earlier acceptance is in grace until 2026-12-30 (Europe/Berlin).
+const IN_GRACE = new Date('2026-12-01T12:00:00Z');
+const GRACE_OVER = new Date('2026-12-30T12:00:00Z');
+
 describe('legal readiness', () => {
   it('platform_terms_accepted: met while unpublished; once published needs the current version', () => {
     const met = (shop: any, terms: any) =>
@@ -187,11 +191,45 @@ describe('legal readiness', () => {
     expect(canPublishPrivacyNotice({ ...base, isPaused: undefined }, COMPLETE_IDENTITY)).toBe(false);
     expect(canPublishPrivacyNotice({ ...base, privacyNoticeAcceptance: ACCEPTED_PRIVACY }, COMPLETE_IDENTITY)).toBe(true);
     expect(
-      canPublishPrivacyNotice({ ...base, privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: 'old' } }, COMPLETE_IDENTITY),
+      canPublishPrivacyNotice({ ...base, privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: 'old' } }, COMPLETE_IDENTITY, GRACE_OVER),
     ).toBe(false);
     expect(canPublishPrivacyNotice({ ...base, isPaused: false }, COMPLETE_IDENTITY)).toBe(true);
     expect(canPublishPrivacyNotice({ ...base, isPaused: false }, DEFAULT_PLATFORM_LEGAL_IDENTITY)).toBe(false);
     expect(canPublishPrivacyNotice({ ...base, isPaused: false, legal: { ...COMPLETE_LEGAL, impressum: null } }, COMPLETE_IDENTITY)).toBe(false);
+  });
+
+  it('canPublishPrivacyNotice: an offline shop inside its grace period keeps publishing, until the grace ends', () => {
+    const shop = { legal: COMPLETE_LEGAL, isPaused: true, privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: 'old' } } as any;
+    expect(canPublishPrivacyNotice(shop, COMPLETE_IDENTITY, IN_GRACE)).toBe(true);
+    expect(canPublishPrivacyNotice(shop, COMPLETE_IDENTITY, GRACE_OVER)).toBe(false);
+    // never accepted anything: no grace
+    expect(canPublishPrivacyNotice({ ...shop, privacyNoticeAcceptance: null }, COMPLETE_IDENTITY, IN_GRACE)).toBe(false);
+  });
+
+  it('legalCriteria exposes blocking / needsAcceptance / appliesFrom next to the strict met', () => {
+    const find = (shop: any, now: Date, key: string) =>
+      legalCriteria(shop, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS, now).find((c) => c.key === key)!;
+    const earlier = { legal: COMPLETE_LEGAL, dpaAcceptance: { ...ACCEPTED_DPA, version: '2026-10-13-draft' } } as any;
+    // in grace: open on the checklist, not blocking; deadline = CURRENT_DPA.publishedAt + 30 days
+    expect(find(earlier, IN_GRACE, 'dpa_accepted')).toMatchObject({
+      met: false, needsAcceptance: true, blocking: false, appliesFrom: '2026-12-30',
+    });
+    expect(find(earlier, GRACE_OVER, 'dpa_accepted')).toMatchObject({ met: false, blocking: true, appliesFrom: '2026-12-30' });
+    // never accepted: blocked at once
+    expect(find({ ...earlier, dpaAcceptance: null }, IN_GRACE, 'dpa_accepted')).toMatchObject({
+      met: false, needsAcceptance: true, blocking: true, appliesFrom: null,
+    });
+    // accepted current
+    expect(find({ ...earlier, dpaAcceptance: ACCEPTED_DPA }, IN_GRACE, 'dpa_accepted')).toMatchObject({
+      met: true, needsAcceptance: false, blocking: false, appliesFrom: null,
+    });
+    // privacy notice without a complete Impressum cannot be generated: immediate block
+    const noImpressum = { legal: { ...COMPLETE_LEGAL, impressum: null }, privacyNoticeAcceptance: { ...ACCEPTED_PRIVACY, version: 'old' } };
+    expect(find(noImpressum, IN_GRACE, 'privacy_notice')).toMatchObject({ blocking: true, appliesFrom: null });
+    // plain criterion
+    expect(find({ legal: { ...COMPLETE_LEGAL, terms: null } }, IN_GRACE, 'terms')).toMatchObject({
+      met: false, needsAcceptance: true, blocking: true, appliesFrom: null,
+    });
   });
 
   it('dpa criterion needs the current version', () => {
@@ -211,7 +249,7 @@ describe('legal readiness', () => {
     expect(legalCriteria(shop, COMPLETE_IDENTITY, DEFAULT_PLATFORM_TERMS).find((c) => c.key === 'dpa_accepted')!.met).toBe(false);
     expect(isLegalPackComplete(shop)).toBe(true);
     expect(canPublishPrivacyNotice(shop, COMPLETE_IDENTITY)).toBe(true);
-    expect(canPublishPrivacyNotice({ ...shop, isPaused: true }, COMPLETE_IDENTITY)).toBe(false);
+    expect(canPublishPrivacyNotice({ ...shop, isPaused: true }, COMPLETE_IDENTITY, GRACE_OVER)).toBe(false);
   });
 
   it('checkout pack needs a DPA acceptance, impressum, terms and withdrawal each', () => {

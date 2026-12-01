@@ -38,6 +38,7 @@ import { findShopById, updateShop } from '../../../src/infrastructure/cosmos/sho
 import { findProductsByShopId } from '../../../src/infrastructure/cosmos/product/CosmosProductRepository';
 import { findCategoriesByShopId } from '../../../src/infrastructure/cosmos/category/CosmosCategoryRepository';
 import { ACCEPTED_DPA, ACCEPTED_PRIVACY, ACCEPTED_TERMS, COMPLETE_LEGAL, PUBLISHED_TERMS } from '../../fixtures/legal';
+import { CURRENT_DPA, DPA_VERSIONS } from '../../../src/domain/legal/platformDocuments';
 import { DEFAULT_PLATFORM_TERMS } from '../../../src/domain/legal/platformTerms';
 import { getPlatformTerms } from '../../../src/infrastructure/cosmos/system/CosmosPlatformTermsRepository';
 import { GO_LIVE_TAX_ID_ERROR } from '../../../src/domain/order/orderErrors';
@@ -311,16 +312,38 @@ describe('executeUpdateShop go-live', () => {
     (updateShop as any).mockImplementation(async (s: any) => s);
   });
 
-  it('refuses to go live again while only an outdated DPA version is accepted', async () => {
+  // CURRENT_DPA is the version right after '2026-10-13-draft': its own date + 30 days is the grace deadline.
+  const EARLIER_DPA = '2026-10-13-draft';
+  const GRACE_DEADLINE = '2026-12-30';
+  const goLiveReadyMocks = () => {
     (findShopById as any).mockResolvedValue(
-      makeGoLiveReadyShop({ dpaAcceptance: { ...ACCEPTED_DPA, version: '2025-01-01' } }),
+      makeGoLiveReadyShop({ dpaAcceptance: { ...ACCEPTED_DPA, version: EARLIER_DPA } }),
     );
     (findProductsByShopId as any).mockResolvedValue([
       { isAvailable: true, isDeleted: false, allergenIds: [], additiveIds: [] },
     ]);
     (findCategoriesByShopId as any).mockResolvedValue([{ isDeleted: false }]);
+  };
 
-    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any);
+  it('lets going live while an earlier DPA version is still inside its 30-day grace period', async () => {
+    expect(CURRENT_DPA.version).toBe('2026-11-30');
+    expect(DPA_VERSIONS.map((v) => v.version)).toContain(EARLIER_DPA);
+    goLiveReadyMocks();
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any, {
+      now: new Date('2026-12-29T12:00:00Z'),
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('refuses to go live once the 30-day grace for an earlier DPA version has run out', async () => {
+    expect(CURRENT_DPA.version).toBe('2026-11-30');
+    goLiveReadyMocks();
+
+    const result = await executeUpdateShop({ shopId: 'shop-1', isPaused: false } as any, {} as any, {
+      now: new Date(`${GRACE_DEADLINE}T12:00:00Z`),
+    });
 
     expect(result).toMatchObject({
       ok: false,

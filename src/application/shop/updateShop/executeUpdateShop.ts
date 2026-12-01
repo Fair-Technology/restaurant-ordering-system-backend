@@ -35,7 +35,7 @@ const LEGAL_GO_LIVE_CODES: Record<keyof typeof LEGAL_GO_LIVE_ERRORS, string> = {
   platform_terms_accepted: 'GO_LIVE_PLATFORM_TERMS_REQUIRED',
 };
 
-async function validateGoLiveCriteria(shop: Shop): Promise<{ error: string; errorCode: string } | null> {
+async function validateGoLiveCriteria(shop: Shop, now: Date): Promise<{ error: string; errorCode: string } | null> {
   const fail = (error: string, errorCode: string) => ({ error, errorCode });
   if (!stripeReady(shop)) {
     return fail(GO_LIVE_STRIPE_ERROR, 'GO_LIVE_STRIPE_REQUIRED');
@@ -68,7 +68,7 @@ async function validateGoLiveCriteria(shop: Shop): Promise<{ error: string; erro
     return fail('At least one category is required', 'GO_LIVE_CATEGORY_REQUIRED');
   }
   const [identity, platformTerms] = await Promise.all([getPlatformLegalIdentity(), getPlatformTerms()]);
-  const unmetLegal = legalCriteria(shop, identity, platformTerms).find((c) => !c.met);
+  const unmetLegal = legalCriteria(shop, identity, platformTerms, now).find((c) => c.blocking);
   if (unmetLegal) return fail(LEGAL_GO_LIVE_ERRORS[unmetLegal.key], LEGAL_GO_LIVE_CODES[unmetLegal.key]);
   // Every order gets an invoice, and an invoice needs the seller's VAT ID or tax number.
   if (!hasInvoiceTaxId(shop)) return fail(GO_LIVE_TAX_ID_ERROR, 'GO_LIVE_TAX_ID_REQUIRED');
@@ -298,7 +298,7 @@ export async function executeUpdateShop(
     // re-checking then would block the save (e.g. after a new DPA version) while
     // the shop stays online anyway.
     if (request.isPaused === false && shop.isPaused !== false) {
-      const criteriaError = await validateGoLiveCriteria(shop);
+      const criteriaError = await validateGoLiveCriteria(shop, now);
       if (criteriaError) {
         return { ok: false, code: 'INVALID_INPUT', error: criteriaError.error, errorCode: criteriaError.errorCode };
       }
