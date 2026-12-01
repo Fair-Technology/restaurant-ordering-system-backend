@@ -3055,13 +3055,13 @@ its current slug.
   the rs-admin pattern above (a separate component in a separate repo, not
   shared code). There are two groups: **"Your company"** (section `identity`,
   "Operator details" — the default, shown with no `?section=` or an
-  unrecognised one) and **"For restaurants"** (section `terms`, "Terms and
-  conditions"; section `data`, "Data processing").
+  unrecognised one) and **"For restaurants"** (section `terms`, "Platform
+  terms"; section `data`, "Data processing agreement (DPA)").
 - **Operator details** is the "Platform and operator" card and the "EU
-  representative" card together, saved by one Save button. **Terms and
-  conditions** is the existing draft / publish / published-versions UI for
-  restaurants' platform terms. **Data processing** is the current
-  data-processing-agreement version/draft badge plus the sub-processors table
+  representative" card together, saved by one Save button. **Platform
+  terms** is the existing draft / publish / published-versions UI for
+  restaurants' platform terms. **Data processing agreement
+  (DPA)** is the current data-processing-agreement version/draft badge plus the sub-processors table
   (desktop) / list (phone). Content is unchanged; each is now its own section.
 - **Desktop menu look**: one bordered white panel with group headings and a
   divider between the two groups, the selected row styled like the main
@@ -3071,12 +3071,17 @@ its current slug.
   multiple lines (never truncated).
 - **Leaving a section with unsaved changes warns**, using the same dialog as
   leaving the page (identity form or terms draft dirty): switching sections is
-  treated like navigating away. Publish's own confirmation step inside Terms
-  and conditions is unchanged.
+  treated like navigating away. Publish's own confirmation step inside Platform
+  terms is unchanged.
 - A load failure in one section's data does not blank the other sections or
   the nav; each section's query/error state is scoped to that section.
 - Out of scope / unchanged: wording and legal texts, what is saved, and all
   backend behaviour and endpoints.
+- Renamed later (platform-terms rename): "Terms and conditions" -> "Platform
+  terms" and "Data processing" -> "Data processing agreement (DPA)" on this
+  page's nav/heading/publish dialog; added a one-line disambiguation note under
+  the Platform terms heading; and scoped the operator-details intro text to the
+  Operator details section only.
 
 ### 30 days' notice before a new legal version blocks switch-on (t_fa7af936, as built)
 
