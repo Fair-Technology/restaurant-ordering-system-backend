@@ -11,6 +11,7 @@ import { PLAN_LIMIT_KEYS } from '../_shared/planLimitKeys';
 import { render } from '../order/notifications/emailTemplates';
 import type { OrderEmailContent } from '../order/notifications/emailTemplates';
 import { errorBrief } from '../_shared/errorBrief';
+import { orderLimitTextsFor } from './translations';
 
 export function buildOrderLimitEmail(input: {
   shop: Pick<Shop, 'name' | 'menuLanguages'>;
@@ -20,31 +21,14 @@ export function buildOrderLimitEmail(input: {
   subscriptionUrl: string;
 }): OrderEmailContent {
   const { shop, level, count, limit, subscriptionUrl } = input;
-  const de = menuLanguagesOf(shop)[0] === 'de';
+  const t = orderLimitTextsFor(menuLanguagesOf(shop)[0]);
   const stopped = level === 100;
-  const subject = stopped
-    ? de
-      ? `${shop.name}: Bestelllimit erreicht – Online-Bestellungen pausiert`
-      : `${shop.name}: order limit reached – online ordering paused`
-    : de
-      ? `${shop.name}: ${level} % Ihres monatlichen Bestelllimits erreicht`
-      : `${shop.name}: ${level}% of your monthly order limit used`;
-  const second = stopped
-    ? de
-      ? 'Ihr Shop nimmt bis zum Monatsende keine Online-Bestellungen mehr an. Mit einem Upgrade geht es sofort weiter.'
-      : 'Your shop takes no more online orders until the end of the month. An upgrade lets you trade again immediately.'
-    : de
-      ? `Bei ${limit} Bestellungen pausiert Ihr Shop bis zum Monatsende. Ein Upgrade gilt sofort.`
-      : `At ${limit} orders your shop pauses until the end of the month. An upgrade takes effect immediately.`;
+  const subject = stopped ? t.stoppedSubject(shop.name) : t.percentSubject(shop.name, level);
+  const second = stopped ? t.stoppedSecond : t.limitSecond(limit);
   return render(subject, [
-    {
-      type: 'p',
-      text: de
-        ? `Diesen Monat wurden ${count} von ${limit} Bestellungen angenommen.`
-        : `${count} of ${limit} orders accepted this month.`,
-    },
+    { type: 'p', text: t.acceptedCount(count, limit) },
     { type: 'p', text: second },
-    { type: 'p', text: `${de ? 'Tarif ändern' : 'Change plan'}: ${subscriptionUrl}` },
+    { type: 'p', text: `${t.changePlan}: ${subscriptionUrl}` },
   ]);
 }
 
