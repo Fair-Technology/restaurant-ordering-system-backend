@@ -2,7 +2,7 @@ import { Category, isCategoryLive } from '../../../domain/category/Category';
 import { menuLanguagesOf, localize, resolveMenuLanguage, resolvePageLanguage, TranslationMap } from '../../../domain/menu/menuLanguage';
 import { isOnMenu, Product, ProductOption, ProductSchedule, sortByCategoryOrder, sortCategoryProducts } from '../../../domain/product/Product';
 import { DIETARY_TAGS, SPICE_LEVELS, SpiceLevel } from '../../../domain/product/dietary';
-import { LocalizedLabel, MenuLanguage, ReferenceListsDoc } from '../../../domain/reference/ReferenceLists';
+import { FALLBACK_MENU_LANGUAGE, LocalizedLabel, MenuLanguage, ReferenceListsDoc } from '../../../domain/reference/ReferenceLists';
 import { activeBasePriceCents } from '../../order/_shared/priceBasket';
 import { Shop } from '../../../domain/shop/Shop';
 import {
@@ -59,7 +59,7 @@ function scheduleHasEnded(schedule: ProductSchedule, timezone: string, now: Date
  * other non-empty text is used. Never an empty string.
  */
 function pickPlatformLabel(labels: LocalizedLabel, lang: MenuLanguage): string {
-  return labels[lang]?.trim() || labels.en?.trim() || Object.values(labels).find((l) => l?.trim()) || '';
+  return labels[lang]?.trim() || labels[FALLBACK_MENU_LANGUAGE]?.trim() || Object.values(labels).find((l) => l?.trim()) || '';
 }
 
 export function buildCatalog(input: {

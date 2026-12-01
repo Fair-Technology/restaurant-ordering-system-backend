@@ -4,8 +4,10 @@ import {
   localize,
   normaliseTranslations,
   resolveMenuLanguage,
+  resolvePageLanguage,
   validateMenuLanguagesChange,
 } from '../../src/domain/menu/menuLanguage';
+import { FALLBACK_MENU_LANGUAGE } from '../../src/domain/reference/ReferenceLists';
 
 describe('defaultMenuLanguageForCountry', () => {
   it('returns de for DE/AT/CH and en otherwise', () => {
@@ -66,5 +68,19 @@ describe('validateMenuLanguagesChange', () => {
 
   it('rejects a non-array value', () => {
     expect(validateMenuLanguagesChange(['de'], 'de')).toBe('menuLanguages must be an array');
+  });
+});
+
+describe('resolvePageLanguage', () => {
+  it('keeps a supported language, falls back for others, uses the given fallback when empty', () => {
+    expect(resolvePageLanguage('de', 'en')).toBe('de');
+    expect(resolvePageLanguage('en', 'de')).toBe('en');
+    expect(resolvePageLanguage('DE-at', 'en')).toBe('de');
+    expect(resolvePageLanguage('fr', 'de')).toBe(FALLBACK_MENU_LANGUAGE);
+    expect(resolvePageLanguage('zz', 'de')).toBe('en');
+    expect(resolvePageLanguage('', 'de')).toBe('de');
+    expect(resolvePageLanguage('  ', 'de')).toBe('de');
+    expect(resolvePageLanguage(undefined, 'de')).toBe('de');
+    expect(resolvePageLanguage(null, 'en')).toBe('en');
   });
 });

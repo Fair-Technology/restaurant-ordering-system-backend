@@ -1,4 +1,4 @@
-import { MenuLanguage, SUPPORTED_MENU_LANGUAGES } from '../reference/ReferenceLists';
+import { FALLBACK_MENU_LANGUAGE, MenuLanguage, SUPPORTED_MENU_LANGUAGES } from '../reference/ReferenceLists';
 
 export type TranslationMap = Partial<Record<MenuLanguage, string>>;
 
@@ -19,13 +19,13 @@ export function resolveMenuLanguage(requested: string | null | undefined, offere
 
 /**
  * The language of the diner's page, stored on the order (emails, order page).
- * Independent of the shop's menu languages: 'de' or 'en' is kept as asked, any other
- * language falls back to 'en', and a missing one falls back to the shop's original language.
+ * Independent of the shop's menu languages: a supported language is kept as asked, any other
+ * language falls back to FALLBACK_MENU_LANGUAGE, and a missing one falls back to the shop's original language.
  */
 export function resolvePageLanguage(requested: string | null | undefined, fallback: MenuLanguage): MenuLanguage {
   const code = (requested ?? '').trim().slice(0, 2).toLowerCase();
   if (code === '') return fallback;
-  return code === 'de' ? 'de' : 'en';
+  return (SUPPORTED_MENU_LANGUAGES as readonly string[]).includes(code) ? (code as MenuLanguage) : FALLBACK_MENU_LANGUAGE;
 }
 
 export function localize(

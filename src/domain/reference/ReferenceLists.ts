@@ -4,6 +4,10 @@ export type MenuLanguage = 'de' | 'en';
 
 export const SUPPORTED_MENU_LANGUAGES: readonly MenuLanguage[] = ['de', 'en'];
 
+/** English is the platform's base language and fallback (docs/specs.md §13). Always a member of
+ * SUPPORTED_MENU_LANGUAGES. */
+export const FALLBACK_MENU_LANGUAGE: MenuLanguage = 'en';
+
 export function isSupportedLanguage(value: unknown): value is MenuLanguage {
   return typeof value === 'string' && (SUPPORTED_MENU_LANGUAGES as readonly string[]).includes(value);
 }
