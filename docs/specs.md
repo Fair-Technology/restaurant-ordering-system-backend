@@ -4045,10 +4045,12 @@ stays its own page.* The shop's order list is no longer a standalone page; it is
   link of its own: the panel header already names the shop. Its nav status line is
   "N orders" (the total), "—" if the count failed to load, "Loading…" while it is loading.
 - **Links:** `/shops/:id/orders` redirects to `/shops?shop=<id>&section=orders`, like the
-  Subscription, Usage and Activity links. The sidebar's shop-scoped **Orders** item opens the
-  panel on that section (it is enabled while a shop panel is open; greyed out otherwise, as
-  before) and shows as current only while the Orders section is showing. "View orders" in
-  Details switches to the Orders section inside the open panel, without closing it.
+  Subscription, Usage and Activity links. **Removed 2026-12-02 (Manish, decided during the
+  superadmin audit): the sidebar's shop-scoped Orders item (a disabled link/greyed-out span
+  with "unavailable — open a shop first" text until a shop panel was open) is gone — Orders
+  is reached only via the Shops panel itself** ("View orders" in Details, or the panel's own
+  section tabs once a shop is open). "View orders" in Details switches to the Orders section
+  inside the open panel, without closing it.
 - **Unsaved changes:** switching to Orders is a section switch, so it asks the same
   "You have unsaved changes to this shop. Leave without saving?" as the other sections.
 
