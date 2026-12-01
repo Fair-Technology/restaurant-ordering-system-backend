@@ -3080,14 +3080,25 @@ it blocks.
   `needsAcceptance`, `appliesFrom` (`'YYYY-MM-DD'` Europe/Berlin, or `null`) and
   `blocking` — for the admin Legal page and the owner-facing banner (card
   t_7b214fc9).
+- **The owner banner (rs-admin):** `LegalAcceptanceBanner`
+  (`rs-admin/src/components/layout/LegalAcceptanceBanner.tsx`) shows on every
+  shop page, owner-only (gated on `ShopLegalSettingsDto.callerIsOwner`, so staff
+  and managers never see it), and lists each of the DPA, privacy notice and
+  platform terms that `needsAcceptance`. An item inside its grace says to accept
+  by its `appliesFrom` date or switching the shop online will be blocked from then;
+  an item that is `blocking` says switching online is blocked until it is
+  accepted. Each links to the right section of the Legal page. It disappears once
+  accepted (the item drops out of `needsAcceptance` via the existing cache
+  invalidation) and sits stacked beside the order-limit banner. EN and DE.
 - `GetGoLiveStatusResultDto.criteria[]` (`GoLiveCriterion`) carries the same three
   fields per criterion (non-legal criteria: `blocking = needsAcceptance = !met`,
   `appliesFrom: null`). `allMet` is unchanged and still means "every criterion
   fully satisfied". **The go-live checklist and the switch-on button follow each
   criterion's `blocking` flag, not `met`:** an item can show as open while not
   disabling switch-on because it is still inside its grace window (frontend
-  card t_7b214fc9; this changes the §16 "button disabled while anything is open"
-  rule, updated there).
+  card t_7b214fc9, shipped — see §16, where the "button disabled while anything
+  is open" rule is updated). The informational "N items open" counts (sidebar
+  Checklist badge, checklist footer) deliberately stay on `met`.
 - The real gate is `executeUpdateShop`'s go-live validation, which now refuses on
   the first legal criterion with `blocking` (previously the first with `!met`).
 - `PlatformTermsAdminDto.nextAppliesFrom` — the Berlin date a publish made right
@@ -3537,7 +3548,7 @@ on whether the shop is already live. For an Offline shop it shows how many items
 are still open, with "Switch shop online". The button is disabled while
 anything is **blocking** (each criterion's `blocking` flag, §15 — not merely open: an item
 inside its 30-day legal grace shows as open but does not disable the button; this
-is the backend contract, the frontend change is tracked separately as t_7b214fc9);
+is the backend contract; the rs-admin UI now follows it too (card t_7b214fc9, see §15));
 once nothing is blocking it makes the same update as the
 fast path (`isPaused: false`), and on failure it shows an inline error and
 stays on the page so the owner can retry. For a shop that is already Online or
