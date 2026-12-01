@@ -43,6 +43,8 @@ export async function executeGetAllShops(
       isOffline: isShopOffline(shop),
       offlineBySuperadmin: shop.offlineBySuperadmin === true,
       offlineBySuperadminReason: shop.offlineBySuperadminReason,
+      offlineLegalOverdue: shop.offlineLegalOverdue === true,
+      offlineLegalOverdueAt: shop.offlineLegalOverdueAt,
       orderAcceptanceMode: shop.orderAcceptanceMode,
       currency: shop.currency,
       timezone: shop.timezone,

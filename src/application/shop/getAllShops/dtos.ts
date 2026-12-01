@@ -22,6 +22,8 @@ export interface ShopSummaryDto {
   isOffline: boolean; // isPaused || offlineBySuperadmin
   offlineBySuperadmin: boolean;
   offlineBySuperadminReason?: string;
+  offlineLegalOverdue: boolean; // taken offline by the legal-overdue takedown (isPaused is true too); spec §15
+  offlineLegalOverdueAt?: string; // ISO moment the takedown ran; set only while offlineLegalOverdue is true
   orderAcceptanceMode: string;
   currency: string;
   timezone: string;
