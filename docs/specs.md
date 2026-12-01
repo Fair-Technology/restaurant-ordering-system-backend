@@ -4227,6 +4227,8 @@ list), Legal (sub-processors), Content reports and Shop orders (all columns, inc
 Received, Decision, Customer, Total and Date, which the table hides on narrow screens).
 From 640 px up the tables are unchanged.
 
+**Roles & Permissions — desktop checkboxes have accessible names (rs-superadmin, decided 2026-12-02, frontend-only, no backend change).** The desktop table's Owner/Manager/Staff checkboxes now carry the same `aria-label` pattern as the phone list (e.g. "View orders: Manager"), so screen readers and keyboard users can tell which checkbox they are on. No layout or permission-logic change.
+
 **Settings page layout (built 2026-11-26, rs-admin, t_fd82152e).** The owner
 Settings screen is organised into seven sections, chosen one at a time from a
 left nav (232 px on desktop; below `md` the nav becomes a horizontal scrolling
