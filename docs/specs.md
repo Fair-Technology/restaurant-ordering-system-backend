@@ -2392,6 +2392,15 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   cover-image upload (`src/features/shops/coverImage.ts`, used from
   `ShopSettingsPage.tsx`) has the same no-timeout, discard-on-failure behaviour and
   was not changed here (separate ticket if wanted).
+- **In-page confirmations in the superadmin panels (2026-12-02, rs-superadmin):**
+  the leave-with-unsaved-changes warnings in the shop, plan, owner and cover-image
+  panels and the delete-cover-image confirmation now use the app's own in-page
+  dialogs (`UnsavedChangesDialog` / `ConfirmChangesDialog`) instead of the browser's
+  native `confirm()`. What counts as unsaved and when delete is blocked is
+  unchanged, and the delete wording is the same (shops that already picked the
+  image keep their own copy). In the shop panel the offline-modal confirm button
+  for "Take offline" and "Block from going online" is now danger-red instead of
+  indigo; "Bring back online" and "Restore shop" stay indigo.
 - **Platform default cover (built, 2026-11-29):** superadmin picks one library
   image as the platform default (`POST platform/cover-images/{imageId}/default`,
   same superadmin-only write permission as the rest of the library). It is stored
