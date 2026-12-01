@@ -3604,6 +3604,11 @@ and is the restaurant's own content. This section is only about what a
   shows no age. From 7 full days (the platform's own response target, not a
   legal deadline) the age is shown in red with a warning icon, never colour
   alone.
+  Only the desktop table's age column reads the full "today" / "waiting 1 day" /
+  "waiting N days" form; the phone list row and the side panel's "Waiting" field,
+  both already prefixed with a visible "Waiting:" / "Waiting" label, read just
+  "today" / "1 day" / "N days" (e.g. "Waiting: 3 days") so "waiting" is not said
+  twice. Fixed 2026-12-02; frontend only.
 
 ### Cookies
 
@@ -4529,6 +4534,18 @@ request's details and its Approve / Reject buttons (see "Superadmin Change reque
 opens a side panel"); the tables no longer carry inline buttons or inline error banners. The
 heading, the "N pending requests" count, and the empty-state wording above are unchanged.
 Frontend only; no backend or API change.*
+
+*Amended 2026-12-02: each section's sub-heading ("Name", "Address") and its table (or its
+empty-state line) now sit together inside one bordered white card (the same `glass-card`
+styling every other superadmin list page uses for its table), instead of the heading floating
+directly under the page title with a separate card below it. Each row's table also gains a
+trailing **Review** button that opens the same side panel as clicking the row; the row stays
+clickable too (previously the only way to act on a row was clicking the blue requested-name
+text, with no visible control). The combined empty state ("No requests waiting.", shown when
+both sections are empty) is now inside a card as well, matching other pages' empty states,
+instead of a bare line of text. Long shop and requested names wrap inside their cell instead
+of overflowing. Frontend only; no backend or API change. Decided and fixed 2026-12-02 during
+the autonomous superadmin audit (per-UI-fix authority already granted by Manish).*
 
 ### Branding
 
