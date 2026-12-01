@@ -4466,32 +4466,44 @@ attention list fills the wider left column and the other two stack in the right
 column. On mobile everything is one column in the order attention list,
 restaurants, setup.
 
-**Needs your attention.** Up to seven rows, always in this order. Each row shows a
+**Needs your attention.** Up to nine rows, always in this order. Each row shows a
 count, a fixed label, optional restaurant names, and a link:
 
 1. **Change request waiting** — non-deleted restaurants with a pending name or
    address change (the address change wins if both are set). Names listed. Links to
    the change requests page.
-2. **Content report open** — content reports with status `received` only.
+2. **Documents overdue** — non-deleted restaurants whose legal-document acceptance
+   (DPA, privacy notice or platform terms) is overdue, from the same per-shop legal
+   summary the Shops list uses. Names listed. Links to the shops list filtered to
+   Overdue.
+3. **Documents due soon** — non-deleted restaurants that must still accept a legal
+   document, not yet overdue (a restaurant is never in both rows). Subtext names the
+   restaurants; the row label states the earliest acceptance date across them (or
+   "soon" if none has a known date). Links to the shops list filtered to Open.
+4. **Content report open** — content reports with status `received` only.
    Shows the oldest report's age as a subtext ("oldest waiting N days" / "oldest
    today"), red with a warning icon from 7 full days (our own response target,
    not a legal deadline). Links to content reports.
-3. **Restaurants on Decline watch** — only restaurants with at least one rejection
+5. **Restaurants on Decline watch** — only restaurants with at least one rejection
    flag. The rejection-watch endpoint returns every restaurant, so a restaurant
    with no flags does not count. Links to the rejection watch page.
-4. **Close to order limit** — the `nearOrderLimit` list, each shown with its
+6. **Close to order limit** — the `nearOrderLimit` list, each shown with its
    accepted count against its limit. Links to the usage page of the first (most
    urgent) restaurant.
-5. **Auto-paused after missed orders** — non-deleted restaurants whose orders were
+7. **Auto-paused after missed orders** — non-deleted restaurants whose orders were
    auto-paused. Names listed. Links to the shops list.
-6. **Subscription payment failed** — the `paymentFailed` list, each shown with days
+8. **Subscription payment failed** — the `paymentFailed` list, each shown with days
    left (0 shows as "0 days left"). Links to the subscription page of the first
    restaurant.
-7. **Online, card payments not working** — the `cardPaymentsNotReady` list. Names
+9. **Online, card payments not working** — the `cardPaymentsNotReady` list. Names
    listed. Links to the shops list.
 
 When a row names several restaurants, the first two are shown and the rest as
 "+N more".
+
+The Shops list's legal filter is driven by the `?legal=` URL query parameter
+(`all`, `open` or `overdue`; anything else means `all`), so the dashboard can link
+straight to a filtered list.
 
 **Restaurants.** Three counts over non-deleted restaurants: Online (not paused by
 the owner and not taken offline by the platform), Offline (either of those), and
@@ -4511,6 +4523,7 @@ still loading. A setup source that fails to load is simply not listed.
   placeholder, never a false zero and never the all-clear message.
 - A row whose source failed to load stays visible with its label and "Could not
   load". The all-clear message is never shown while any source has failed.
+- Every "Open" / "View all" link on the dashboard has a minimum 32px tap target.
 
 ### Superadmin: shop-scoped page headings
 
