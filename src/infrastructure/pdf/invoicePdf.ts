@@ -8,6 +8,7 @@ import {
   invoiceV2Table,
 } from '../../domain/invoice/invoice';
 import type { InvoiceDoc } from '../../domain/invoice/invoice';
+import { INVOICE_TOKENS } from '../../domain/invoice/translations';
 import { cleanText, splitIntoRuns, wrapText } from './textRuns';
 import type { TextRun } from './textRuns';
 import { loadFace } from './invoiceFonts';
@@ -232,7 +233,7 @@ export async function renderInvoicePdfV2(inv: InvoiceDoc): Promise<Uint8Array> {
     ...t.settlement.taxLines,
     t.closing,
     ...t.footer.flatMap((c) => c.lines),
-    `${inv.language === 'de' ? 'Seite' : 'Page'} 0123456789 ${inv.language === 'de' ? 'von' : 'of'}`,
+    `${INVOICE_TOKENS[inv.language].page} 0123456789 ${INVOICE_TOKENS[inv.language].pageOf}`,
   ];
 
   const latin = loadFace('latin');
@@ -483,7 +484,7 @@ export async function renderInvoicePdfV2(inv: InvoiceDoc): Promise<Uint8Array> {
   const totalPages = pageCountOf(plan);
 
   // ── drawing pass ──
-  const de = inv.language === 'de';
+  const tx = INVOICE_TOKENS[inv.language];
   const drawTableHeader = (top: number): number => {
     page.drawRectangle({
       x: X0,
@@ -578,7 +579,7 @@ export async function renderInvoicePdfV2(inv: InvoiceDoc): Promise<Uint8Array> {
     const wordEnd = drawWordmark(X0, base);
     drawText(title, wordEnd + 24, base, 9, regularChain, C.muted);
     drawRight(
-      `${de ? 'Seite' : 'Page'} ${n} ${de ? 'von' : 'of'} ${totalPages}`,
+      `${tx.page} ${n} ${tx.pageOf} ${totalPages}`,
       X1,
       base,
       9,

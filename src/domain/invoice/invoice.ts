@@ -13,6 +13,7 @@ import { baseByRate, refundPartsByRate } from '../order/refundAllocation';
 import type { RefundShape } from '../order/refundAllocation';
 import { buildTaxBreakdown, extractVatCents } from '../order/tax';
 import { menuLanguagesOf } from '../menu/menuLanguage';
+import { INVOICE_TOKENS } from './translations';
 
 export const INVOICE_TEMPLATE_VERSION_V1 = 'receipt-2026-10' as const;
 export const INVOICE_TEMPLATE_VERSION_V2 = 'invoice-2026-11' as const;
@@ -650,18 +651,18 @@ export function mergeInvoiceLines(
  * (German tax audit); plain invoices and German documents use the shared single-language title.
  */
 function v2Title(inv: InvoiceDoc): string {
-  if (inv.language === 'en') {
-    if (inv.documentType === 'cancellation')
-      return 'Stornorechnung / Cancellation invoice';
-    if (inv.documentType === 'correction')
-      return 'Rechnungskorrektur / Invoice correction';
-  }
+  const tx = INVOICE_TOKENS[inv.language];
+  if (inv.documentType === 'cancellation' && tx.cancellationTitle)
+    return tx.cancellationTitle;
+  if (inv.documentType === 'correction' && tx.correctionTitle)
+    return tx.correctionTitle;
   return invoiceTitle(inv.documentType, inv.language);
 }
 
 /** Everything the V2 template prints, formatted for the invoice's language and the restaurant's time zone. */
 export function invoiceV2Table(inv: InvoiceDoc): InvoiceV2Table {
   const de = inv.language === 'de';
+  const tx = INVOICE_TOKENS[inv.language];
   // Money and dates are German-formatted (29,80 €, 20.11.2026) on every V2 invoice, whatever the language
   // (product decision 2026-11-20) — only the words are translated.
   const locale = 'de-DE';
@@ -688,35 +689,30 @@ export function invoiceV2Table(inv: InvoiceDoc): InvoiceV2Table {
 
   // Meta grid is 3 rows only (no Bestellnr./Bestellart/Zahlungsart per product decision, ticket t_de6bdde8) — flag to product if this reads as sparse.
   const meta = [
-    { label: de ? 'Rechnungsnummer' : 'Invoice number', value: inv.number },
-    {
-      label: de ? 'Rechnungsdatum' : 'Invoice date',
-      value: date(inv.issuedAt),
-    },
-    {
-      label: de ? 'Leistungsdatum' : 'Date of supply',
-      value: date(inv.supplyDate),
-    },
+    { label: tx.invoiceNumber, value: inv.number },
+    { label: tx.invoiceDate, value: date(inv.issuedAt) },
+    { label: tx.supplyDate, value: date(inv.supplyDate) },
   ];
   const notes: string[] = [];
   if (inv.corrects) {
     meta.push({
-      label: de ? 'Bezieht sich auf' : 'Relates to',
-      value: de
-        ? `Rechnung ${inv.corrects.number} vom ${date(inv.corrects.issuedAt)}`
-        : `Invoice ${inv.corrects.number} of ${date(inv.corrects.issuedAt)}`,
+      label: tx.relatesTo,
+      value: tx.relatesToValue(
+        inv.corrects.number,
+        date(inv.corrects.issuedAt),
+      ),
     });
   }
   if (inv.reverses) {
     meta.push({
-      label: de ? 'Hebt auf' : 'Reverses',
-      value: `${invoiceTitle(inv.reverses.documentType, inv.language)} ${inv.reverses.number} ${de ? 'vom' : 'of'} ${date(inv.reverses.issuedAt)}`,
+      label: tx.reverses,
+      value: tx.reversesValue(
+        invoiceTitle(inv.reverses.documentType, inv.language),
+        inv.reverses.number,
+        date(inv.reverses.issuedAt),
+      ),
     });
-    notes.push(
-      de
-        ? 'Die Erstattung wurde von Stripe nicht ausgeführt.'
-        : 'Stripe did not carry out the refund.',
-    );
+    notes.push(tx.refundNotExecuted);
   }
 
   const rows: InvoiceV2Row[] = mergeInvoiceLines(inv.lines).map((m, i) => ({
@@ -734,30 +730,22 @@ export function invoiceV2Table(inv: InvoiceDoc): InvoiceV2Table {
     0,
   );
   const taxLines = inv.taxBreakdown.map((e) =>
-    de
-      ? `zzgl. ${rateLabel(e.rateBasisPoints, true)} MwSt. auf ${money(e.grossCents - e.taxCents)}: ${money(e.taxCents)}`
-      : `plus ${rateLabel(e.rateBasisPoints, false)} VAT on ${money(e.grossCents - e.taxCents)}: ${money(e.taxCents)}`,
+    tx.taxLine(
+      rateLabel(e.rateBasisPoints, de),
+      money(e.grossCents - e.taxCents),
+      money(e.taxCents),
+    ),
   );
-  const totalLabel = isCorrection
-    ? de
-      ? 'Korrekturbetrag (brutto)'
-      : 'Correction total (gross)'
-    : de
-      ? 'Gesamtbetrag (brutto)'
-      : 'Total (gross)';
+  const totalLabel = isCorrection ? tx.correctionTotalGross : tx.totalGross;
   const pi = inv.payment.stripePaymentIntentId;
   const note = isCorrection
-    ? de
-      ? `Erstattet am ${date(inv.issuedAt)} auf die ursprüngliche Zahlungsart (Stripe, Transaktion ${pi}).`
-      : `Refunded on ${date(inv.issuedAt)} to the original payment method (Stripe, transaction ${pi}).`
-    : de
-      ? `Bezahlt am ${date(inv.issuedAt)} per Online-Zahlung (Stripe, Transaktion ${pi}).`
-      : `Paid on ${date(inv.issuedAt)} by online payment (Stripe, transaction ${pi}).`;
+    ? tx.refundedNote(date(inv.issuedAt), pi)
+    : tx.paidNote(date(inv.issuedAt), pi);
 
   const footer: InvoiceV2FooterColumn[] = [];
   if (s.managingDirector)
     footer.push({
-      heading: de ? 'Geschäftsführer' : 'Managing director',
+      heading: tx.managingDirector,
       lines: [s.managingDirector],
     });
   const register =
@@ -768,7 +756,7 @@ export function invoiceV2Table(inv: InvoiceDoc): InvoiceV2Table {
         : '';
   if (register)
     footer.push({
-      heading: de ? 'Handelsregister' : 'Commercial register',
+      heading: tx.commercialRegister,
       lines: [register],
     });
   const bank = [
@@ -776,28 +764,22 @@ export function invoiceV2Table(inv: InvoiceDoc): InvoiceV2Table {
     ...(s.bic ? [`BIC: ${s.bic}`] : []),
   ];
   if (bank.length)
-    footer.push({
-      heading: de ? 'Bankverbindung' : 'Bank details',
-      lines: bank,
-    });
+    footer.push({ heading: tx.bankDetails, lines: bank });
 
   // Tax ids: English labels carry the German legal term first, for a German tax audit. The PDF footer is three
   // columns wide, so they get their own column only while there is room; otherwise they are listed under the
   // shortest existing column (keeps the footer no taller, so an 18-line invoice still fits on one page).
   const taxIdLines = [
     ...(s.taxNumber
-      ? [`${de ? 'Steuernummer' : 'Steuernummer / Tax ID'}: ${s.taxNumber}`]
+      ? [`${tx.taxNumber}: ${s.taxNumber}`]
       : []),
     ...(s.vatId
-      ? [`${de ? 'USt-IdNr.' : 'USt-IdNr. / VAT ID'}: ${s.vatId}`]
+      ? [`${tx.vatId}: ${s.vatId}`]
       : []),
   ];
   if (taxIdLines.length) {
     if (footer.length < 3)
-      footer.push({
-        heading: de ? 'Steuern' : 'Steuern / Taxes',
-        lines: taxIdLines,
-      });
+      footer.push({ heading: tx.taxHeading, lines: taxIdLines });
     else {
       const shortest = footer.reduce((m, c) =>
         c.lines.length < m.lines.length ? c : m,
@@ -808,48 +790,29 @@ export function invoiceV2Table(inv: InvoiceDoc): InvoiceV2Table {
 
   return {
     title: v2Title(inv),
-    priceNote: de
-      ? 'Alle Einzelpreise inklusive Mehrwertsteuer.'
-      : 'All unit prices include VAT.',
+    priceNote: tx.priceNote,
     sellerName: s.legalName,
     sellerAddressLine: `${s.street}, ${`${s.postcode} ${s.city}`.trim()}`,
     buyer,
     meta,
     notes,
-    columns: de
-      ? {
-          pos: 'Pos.',
-          description: 'Beschreibung',
-          quantity: 'Menge',
-          unit: 'Einzelpreis',
-          rate: 'MwSt.',
-          total: 'Betrag',
-        }
-      : {
-          pos: 'No.',
-          description: 'Description',
-          quantity: 'Qty',
-          unit: 'Unit price',
-          rate: 'VAT',
-          total: 'Amount',
-        },
+    columns: {
+      pos: tx.columnPos,
+      description: tx.columnDescription,
+      quantity: tx.columnQuantity,
+      unit: tx.columnUnit,
+      rate: tx.columnRate,
+      total: tx.columnTotal,
+    },
     rows,
     settlement: {
-      badge: isCorrection
-        ? de
-          ? 'Erstattet'
-          : 'Refunded'
-        : de
-          ? 'Bezahlt'
-          : 'Paid',
+      badge: isCorrection ? tx.badgeRefunded : tx.badgePaid,
       note,
-      net: `${de ? 'Nettobetrag' : 'Net amount'}: ${money(netCents)}`,
+      net: `${tx.netAmount}: ${money(netCents)}`,
       taxLines,
       total: `${totalLabel}: ${money(inv.totalCents)}`,
     },
-    closing: de
-      ? 'Vielen Dank für Ihre Bestellung.'
-      : 'Thank you for your order.',
+    closing: tx.closing,
     footer,
   };
 }
