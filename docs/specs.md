@@ -2553,7 +2553,8 @@ Translated by Manish. **Only German and English are supported today.**
 not a configurable list. rs-admin's own interface copy is genuinely a
 translation file (`rs-admin/public/locales/{en,de}/common.json`, loaded
 via i18next, with a test asserting both locales have identical keys); for
-rs-admin itself, "new language = new file" is already true. rs-storefront's own
+rs-admin itself, "new language = new file" is already true, and its remaining
+feature-level choices are now list-based too (see the list below). rs-storefront's own
 copy is now list-based the same way: one list (`SUPPORTED_PAGE_LANGUAGES` /
 `FALLBACK_PAGE_LANGUAGE` in `rs-storefront/src/utils/languages.ts`) and one
 shared `translationLookup` used by `siteCopy.ts`, `orderCopy.ts`,
@@ -2570,6 +2571,18 @@ What a third language would touch today (read from the code, not yet built):
 
 - **rs-admin UI texts** — already file-based (`public/locales/<lang>/common.json`);
   add a new locale file and widen the language list.
+- **rs-admin's other direct choices** (permission labels, delivery VAT line,
+  food-info label/tax-rate selection, table-card PDF copy, locale
+  default-country/VAT-suffix lookup) are now list-based too: one list
+  (`SUPPORTED_ACCOUNT_LANGUAGES` / `FALLBACK_ACCOUNT_LANGUAGE` /
+  `resolveAccountLanguage()` in `rs-admin/src/features/i18n/accountLanguage.ts`)
+  that every one of those call sites routes through, plus a shared
+  `formatVatLine()` in `rs-admin/src/utils/locale.ts` for the two VAT-line sites
+  instead of each re-deriving `de-DE`/`en-GB` and "% MwSt."/"% VAT" separately.
+  A third language there is now: widen the one list, add the new
+  VAT-suffix/locale-tag entries in `locale.ts`, and fill in any
+  `Record<AccountLanguage, ...>` table (e.g. `CARD_COPY`, `PERMISSION_LABELS`)
+  that the compiler will now flag as missing a key.
 - **rs-storefront UI texts** — list-based: a new `const <lang>` object in each
   of `siteCopy.ts`, `legalCopy.ts`, `reportCopy.ts`, `orderCopy.ts` and
   `menuLabels.ts`, a new entry in each file's `TRANSLATIONS` table, and widening
