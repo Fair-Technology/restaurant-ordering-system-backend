@@ -3643,6 +3643,38 @@ and is the restaurant's own content. This section is only about what a
   shows no age. From 7 full days (the platform's own response target, not a
   legal deadline) the age is shown in red with a warning icon, never colour
   alone.
+  Spam protection on the public submit route (t_448262a1), all checked after field
+  validation and before the shop lookup:
+  - The per-IP limit (5/hour) keys off the **last** `X-Forwarded-For` entry, not the
+    first. This Function App has no Front Door, CDN or Application Gateway in front
+    of it, so Azure's own front end always appends the true connecting client IP as
+    the last entry (creating the header if absent); earlier entries are supplied by
+    the caller and are never trusted. No header at all (local dev, no proxy) still
+    means no per-IP limiting.
+  - A per-shop cap (20 new reports/shop/hour) and a platform-wide cap (500/hour),
+    both IP-independent (so they also apply in local dev with no proxy); each
+    answers `429 RATE_LIMITED`.
+  - Exact/near-exact duplicate suppression: same shop, same category, same reason
+    after trimming, lower-casing and collapsing whitespace, within 24h, answers
+    success with the existing report's receipt (`reportId`/`status`/`receivedAt`)
+    and writes nothing new. The key is a sha256 `reasonHash` stored on the report
+    and never returned by the public API.
+  - A hidden honeypot field (`website`) that the storefront form never renders or
+    fills, and a minimum-fill-time field (`formRenderedAt`, the form's mount time).
+    A filled honeypot, or a submission less than 1.5s after the form mounted, gets
+    a normal-looking success receipt but is silently dropped (not persisted). Both
+    are invisible for a genuine user. `formRenderedAt` absent or unparsable is
+    neutral and never blocks, which keeps any non-storefront API caller (and the
+    admin console, should it ever resubmit) working.
+  - Blocked attempts are logged as counts only (shop id and which check fired),
+    never IP, email or report text.
+  - Follow-up for `frontend-engineer`: add `website`/`formRenderedAt` to the
+    storefront's own report form (kanban task id: to be linked once created).
+  - Out of scope, per the ticket: CAPTCHA (a new sub-processor) and requiring an
+    account.
+  - The superadmin Content reports list/detail already pages via `page`/`pageSize`
+    with a Cosmos `COUNT` + `OFFSET/LIMIT` query (`findContentReports`), so
+    thousands of rows need no change.
   Only the desktop table's age column reads the full "today" / "waiting 1 day" /
   "waiting N days" form; the phone list row and the side panel's "Waiting" field,
   both already prefixed with a visible "Waiting:" / "Waiting" label, read just

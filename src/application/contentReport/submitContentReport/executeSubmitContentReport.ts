@@ -1,17 +1,25 @@
 import { createHash } from 'node:crypto';
 import {
   ContentReport,
+  CONTENT_REPORT_DUPLICATE_WINDOW_MS,
+  CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX,
+  CONTENT_REPORT_MIN_FILL_TIME_MS,
   CONTENT_REPORT_RATE_LIMIT_MAX,
   CONTENT_REPORT_RATE_LIMIT_WINDOW_MS,
   CONTENT_REPORT_REASON_MAX_LENGTH,
+  CONTENT_REPORT_SHOP_RATE_LIMIT_MAX,
   CONTENT_REPORT_URL_MAX_LENGTH,
   CONTENT_REPORTER_EMAIL_MAX_LENGTH,
   CONTENT_REPORTER_NAME_MAX_LENGTH,
   isContentReportCategory,
+  normalizeContentReportReason,
 } from '../../../domain/contentReport/ContentReport';
 import {
   countRecentContentReportsByIpHash,
+  countRecentContentReportsByShopId,
+  countRecentContentReportsGlobal,
   createContentReport,
+  findRecentDuplicateContentReport,
 } from '../../../infrastructure/cosmos/contentReport/CosmosContentReportRepository';
 import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { ApplicationResult } from '../../_shared/types';
@@ -37,6 +45,13 @@ export function isHttpUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+type BlockReason = 'honeypot' | 'fast_fill' | 'rate_limited_ip' | 'rate_limited_shop' | 'rate_limited_global';
+
+/** Counts-only: shop id and which check fired. Never IP, email or report text. */
+function logBlockedContentReportAttempt(reason: BlockReason, shopId: string): void {
+  console.warn(`[content-report:blocked] reason=${reason} shopId=${shopId}`);
 }
 
 type OptionalText = { ok: true; value: string | undefined } | { ok: false; error: string };
@@ -94,17 +109,53 @@ export async function executeSubmitContentReport(
     return { ok: false, code: 'INVALID_INPUT', error: 'reporterEmail must be a valid email address' };
   }
 
+  // Bot checks: a filled honeypot or a too-fast submit gets a normal-looking receipt that is never stored.
+  // A missing/unparsable formRenderedAt is neutral. No I/O, so this cannot throw.
+  const websiteFilled = typeof body.website === 'string' && body.website.trim() !== '';
+  const renderedAt = typeof body.formRenderedAt === 'string' ? Date.parse(body.formRenderedAt) : NaN;
+  const isTooFast = Number.isFinite(renderedAt) && Date.now() - renderedAt < CONTENT_REPORT_MIN_FILL_TIME_MS;
+  if (websiteFilled || isTooFast) {
+    logBlockedContentReportAttempt(websiteFilled ? 'honeypot' : 'fast_fill', shopId.trim());
+    return {
+      ok: true,
+      data: { reportId: crypto.randomUUID(), status: 'received', receivedAt: new Date().toISOString() },
+    };
+  }
+
   const ipHash = clientIp ? createHash('sha256').update(clientIp).digest('hex') : undefined;
 
   try {
     // After validation, before the shop lookup: a throttled client learns nothing about shops
     // and costs no shop read. No IP (local dev, no proxy) -> no limiting.
+    const since = new Date(Date.now() - CONTENT_REPORT_RATE_LIMIT_WINDOW_MS).toISOString();
     if (ipHash) {
-      const since = new Date(Date.now() - CONTENT_REPORT_RATE_LIMIT_WINDOW_MS).toISOString();
       const recentCount = await countRecentContentReportsByIpHash(ipHash, since);
       if (recentCount >= CONTENT_REPORT_RATE_LIMIT_MAX) {
+        logBlockedContentReportAttempt('rate_limited_ip', shopId.trim());
         return { ok: false, code: 'RATE_LIMITED', error: 'Too many reports submitted recently. Please try again later.' };
       }
+    }
+
+    // IP-independent caps: apply even with no client IP (local dev).
+    if ((await countRecentContentReportsByShopId(shopId.trim(), since)) >= CONTENT_REPORT_SHOP_RATE_LIMIT_MAX) {
+      logBlockedContentReportAttempt('rate_limited_shop', shopId.trim());
+      return {
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: 'Too many reports submitted for this shop recently. Please try again later.',
+      };
+    }
+    if ((await countRecentContentReportsGlobal(since)) >= CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX) {
+      logBlockedContentReportAttempt('rate_limited_global', shopId.trim());
+      return { ok: false, code: 'RATE_LIMITED', error: 'Too many reports submitted recently. Please try again later.' };
+    }
+
+    // Exact/near-exact duplicate: answer with the existing receipt, write nothing.
+    const reasonHash = createHash('sha256').update(normalizeContentReportReason(reason)).digest('hex');
+    const dupSince = new Date(Date.now() - CONTENT_REPORT_DUPLICATE_WINDOW_MS).toISOString();
+    const dup = await findRecentDuplicateContentReport(shopId.trim(), body.category, reasonHash, dupSince);
+    if (dup) {
+      return { ok: true, data: { reportId: dup.id, status: dup.status, receivedAt: dup.receivedAt } };
     }
 
     const shop = await findShopById(shopId.trim());
@@ -119,6 +170,7 @@ export async function executeSubmitContentReport(
       shopName: shop.name,
       category: body.category,
       reason,
+      reasonHash,
       ...(contentUrl.value !== undefined && { contentUrl: contentUrl.value }),
       ...(reporterName.value !== undefined && { reporterName: reporterName.value }),
       ...(reporterEmail.value !== undefined && { reporterEmail: reporterEmail.value }),

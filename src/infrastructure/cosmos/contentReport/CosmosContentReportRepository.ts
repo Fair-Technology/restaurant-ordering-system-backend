@@ -71,3 +71,47 @@ export async function countRecentContentReportsByIpHash(ipHash: string, sinceIso
     .fetchAll();
   return resources[0] ?? 0;
 }
+
+export async function countRecentContentReportsByShopId(shopId: string, sinceIso: string): Promise<number> {
+  const { resources } = await contentReportContainer.items
+    .query<number>({
+      query: 'SELECT VALUE COUNT(1) FROM c WHERE c.shopId = @shopId AND c.receivedAt >= @since',
+      parameters: [
+        { name: '@shopId', value: shopId },
+        { name: '@since', value: sinceIso },
+      ],
+    })
+    .fetchAll();
+  return resources[0] ?? 0;
+}
+
+export async function countRecentContentReportsGlobal(sinceIso: string): Promise<number> {
+  const { resources } = await contentReportContainer.items
+    .query<number>({
+      query: 'SELECT VALUE COUNT(1) FROM c WHERE c.receivedAt >= @since',
+      parameters: [{ name: '@since', value: sinceIso }],
+    })
+    .fetchAll();
+  return resources[0] ?? 0;
+}
+
+export async function findRecentDuplicateContentReport(
+  shopId: string,
+  category: string,
+  reasonHash: string,
+  sinceIso: string,
+): Promise<ContentReport | null> {
+  const { resources } = await contentReportContainer.items
+    .query<ContentReport>({
+      query:
+        'SELECT * FROM c WHERE c.shopId = @shopId AND c.category = @category AND c.reasonHash = @reasonHash AND c.receivedAt >= @since ORDER BY c.receivedAt DESC',
+      parameters: [
+        { name: '@shopId', value: shopId },
+        { name: '@category', value: category },
+        { name: '@reasonHash', value: reasonHash },
+        { name: '@since', value: sinceIso },
+      ],
+    })
+    .fetchAll();
+  return resources.length > 0 ? stripCosmosMeta(resources[0]) : null;
+}

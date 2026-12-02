@@ -14,8 +14,11 @@ describe('getClientIp', () => {
   it('strips the port from IPv4:port', () => {
     expect(getClientIp(req('1.2.3.4:5678'))).toBe('1.2.3.4');
   });
-  it('takes the first of several, trimmed', () => {
-    expect(getClientIp(req('  1.2.3.4:5678 , 10.0.0.1:99, 10.0.0.2'))).toBe('1.2.3.4');
+  it('takes the LAST of several, trimmed', () => {
+    expect(getClientIp(req('  1.2.3.4:5678 , 10.0.0.1:99, 10.0.0.2'))).toBe('10.0.0.2');
+  });
+  it('ignores an attacker-prepended first entry (platform-appended last entry wins)', () => {
+    expect(getClientIp(req('9.9.9.9, 1.2.3.4:5678'))).toBe('1.2.3.4');
   });
   it('leaves a bare IPv6 unchanged', () => {
     expect(getClientIp(req('2001:db8::1'))).toBe('2001:db8::1');

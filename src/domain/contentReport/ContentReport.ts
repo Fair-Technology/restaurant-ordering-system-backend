@@ -44,6 +44,7 @@ export interface ContentReport {
   contentUrl?: string; // optional: which page/listing on the storefront
   reporterName?: string; // optional; anonymous reports are allowed
   reporterEmail?: string; // optional
+  reasonHash?: string; // sha256 of normalizeContentReportReason(reason); duplicate-detection key only, never returned by the public API
   ipHash?: string; // sha256 of the reporter's IP; abuse-detection only, never returned by the public API
   status: ContentReportStatus;
   receivedAt: string; // ISO
@@ -57,3 +58,23 @@ export const CONTENT_REPORTER_NAME_MAX_LENGTH = 200;
 export const CONTENT_REPORTER_EMAIL_MAX_LENGTH = 254;
 export const CONTENT_REPORT_RATE_LIMIT_MAX = 5; // max reports per ipHash in the window below
 export const CONTENT_REPORT_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour, global across shops
+
+// Per-shop and platform-wide caps, same 1h window as the per-IP limit above (reuses
+// CONTENT_REPORT_RATE_LIMIT_WINDOW_MS). These are IP-independent, so unlike the per-IP
+// check they are NOT skipped in local dev / when there is no client IP.
+export const CONTENT_REPORT_SHOP_RATE_LIMIT_MAX = 20; // max new reports per shop per hour
+export const CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX = 500; // max new reports platform-wide per hour
+
+// Exact/near-exact duplicate suppression: same shop + category + normalised reason within this window
+// answers success with the existing receipt and writes nothing new.
+export const CONTENT_REPORT_DUPLICATE_WINDOW_MS = 24 * 60 * 60 * 1000; // 24h
+
+// Anti-bot, invisible to honest users: the storefront form must have been open at least this
+// long before submit. Soft signal only (a client can lie about formRenderedAt) — real protection
+// is the caps above plus the honeypot; this just raises the bar for naive bots driving the real form.
+export const CONTENT_REPORT_MIN_FILL_TIME_MS = 1500;
+
+/** Trim, lower-case, collapse internal whitespace — the key used for duplicate detection. */
+export function normalizeContentReportReason(reason: string): string {
+  return reason.trim().toLowerCase().replace(/\s+/g, ' ');
+}
