@@ -1,15 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createHash } from 'node:crypto';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ findShopById: vi.fn() }));
 vi.mock('../../../src/infrastructure/cosmos/contentReport/CosmosContentReportRepository', () => ({
   createContentReport: vi.fn(async (r: any) => r),
   countRecentContentReportsByIpHash: vi.fn(async () => 0),
+  countRecentContentReportsByShopId: vi.fn(async () => 0),
+  countRecentContentReportsGlobal: vi.fn(async () => 0),
+  findRecentDuplicateContentReport: vi.fn(async () => null),
 }));
 
 import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShopRepository';
-import { createContentReport, countRecentContentReportsByIpHash } from '../../../src/infrastructure/cosmos/contentReport/CosmosContentReportRepository';
+import { createContentReport, countRecentContentReportsByIpHash, countRecentContentReportsByShopId, countRecentContentReportsGlobal, findRecentDuplicateContentReport } from '../../../src/infrastructure/cosmos/contentReport/CosmosContentReportRepository';
 import { executeSubmitContentReport, CONTENT_URL_ERROR } from '../../../src/application/contentReport/submitContentReport/executeSubmitContentReport';
-import { CONTENT_REPORT_RATE_LIMIT_MAX, CONTENT_REPORT_REASON_MAX_LENGTH, CONTENT_REPORT_URL_MAX_LENGTH } from '../../../src/domain/contentReport/ContentReport';
+import { CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX, CONTENT_REPORT_MIN_FILL_TIME_MS, CONTENT_REPORT_SHOP_RATE_LIMIT_MAX, normalizeContentReportReason, CONTENT_REPORT_RATE_LIMIT_MAX, CONTENT_REPORT_REASON_MAX_LENGTH, CONTENT_REPORT_URL_MAX_LENGTH } from '../../../src/domain/contentReport/ContentReport';
 
 const SHOP = { id: 'shop-1', slug: 'pizzeria', name: 'Pizzeria', isDeleted: false };
 
@@ -44,6 +48,7 @@ describe('executeSubmitContentReport', () => {
     const saved = (createContentReport as any).mock.calls[0][0];
     expect(saved.id).toMatch(/^[0-9a-f-]{36}$/);
     expect('decision' in saved).toBe(false);
+    expect(saved.reasonHash).toMatch(/^[0-9a-f]{64}$/);
     expect(r).toEqual({ ok: true, data: { reportId: saved.id, status: 'received', receivedAt: saved.receivedAt } });
   });
 
@@ -177,6 +182,118 @@ describe('executeSubmitContentReport', () => {
         ok: false, code: 'INTERNAL_ERROR',
       });
       spy.mockRestore();
+    });
+  });
+
+  describe('spam protection', () => {
+    const body = { category: 'other', reason: 'x' } as const;
+    const T = new Date('2026-06-01T12:00:00.000Z').getTime();
+    const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    const expectFakeSuccess = (r: any) => {
+      expect(r.ok).toBe(true);
+      expect(r.data.reportId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(r.data.status).toBe('received');
+      expect(typeof r.data.receivedAt).toBe('string');
+      expect(findShopById).not.toHaveBeenCalled();
+      expect(createContentReport).not.toHaveBeenCalled();
+    };
+
+    it('silently drops a filled honeypot', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expectFakeSuccess(await executeSubmitContentReport('shop-1', { ...body, website: 'http://spam.example' }));
+    });
+
+    it('ignores a blank honeypot', async () => {
+      const r = await executeSubmitContentReport('shop-1', { ...body, website: '   ' });
+      expect(r.ok).toBe(true);
+      expect(createContentReport).toHaveBeenCalled();
+    });
+
+    it('silently drops a too-fast submit, accepts one past the minimum fill time', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.useFakeTimers();
+      vi.setSystemTime(T);
+      expectFakeSuccess(
+        await executeSubmitContentReport('shop-1', { ...body, formRenderedAt: new Date(T - 100).toISOString() }),
+      );
+      const r = await executeSubmitContentReport('shop-1', {
+        ...body,
+        formRenderedAt: new Date(T - CONTENT_REPORT_MIN_FILL_TIME_MS - 100).toISOString(),
+      });
+      expect(r.ok).toBe(true);
+      expect(createContentReport).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([[undefined], ['not-a-date']])('treats formRenderedAt %p as neutral', async (formRenderedAt) => {
+      const r = await executeSubmitContentReport('shop-1', { ...body, formRenderedAt } as any);
+      expect(r.ok).toBe(true);
+      expect(createContentReport).toHaveBeenCalled();
+    });
+
+    it('rejects at the per-shop cap, succeeds one under', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      (countRecentContentReportsByShopId as any).mockResolvedValueOnce(CONTENT_REPORT_SHOP_RATE_LIMIT_MAX);
+      expect(await executeSubmitContentReport('shop-1', body, '1.2.3.4')).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
+      expect(createContentReport).not.toHaveBeenCalled();
+      expect(findShopById).not.toHaveBeenCalled();
+      (countRecentContentReportsByShopId as any).mockResolvedValueOnce(CONTENT_REPORT_SHOP_RATE_LIMIT_MAX - 1);
+      expect((await executeSubmitContentReport('shop-1', body, '1.2.3.4')).ok).toBe(true);
+    });
+
+    it('rejects at the global cap, succeeds one under', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      (countRecentContentReportsGlobal as any).mockResolvedValueOnce(CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX);
+      expect(await executeSubmitContentReport('shop-1', body, '1.2.3.4')).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
+      expect(createContentReport).not.toHaveBeenCalled();
+      expect(findShopById).not.toHaveBeenCalled();
+      (countRecentContentReportsGlobal as any).mockResolvedValueOnce(CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX - 1);
+      expect((await executeSubmitContentReport('shop-1', body, '1.2.3.4')).ok).toBe(true);
+    });
+
+    it('applies the shop and global caps with no client IP', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      (countRecentContentReportsByShopId as any).mockResolvedValueOnce(CONTENT_REPORT_SHOP_RATE_LIMIT_MAX);
+      expect(await executeSubmitContentReport('shop-1', body)).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
+      (countRecentContentReportsGlobal as any).mockResolvedValueOnce(CONTENT_REPORT_GLOBAL_RATE_LIMIT_MAX);
+      expect(await executeSubmitContentReport('shop-1', body)).toMatchObject({ ok: false, code: 'RATE_LIMITED' });
+      expect(countRecentContentReportsByIpHash).not.toHaveBeenCalled();
+    });
+
+    it('answers a duplicate with the existing receipt and writes nothing', async () => {
+      const existing = {
+        id: 'existing-id',
+        shopId: 'shop-1',
+        status: 'received',
+        receivedAt: '2026-01-01T00:00:00.000Z',
+      };
+      (findRecentDuplicateContentReport as any).mockResolvedValueOnce(existing);
+      const r = await executeSubmitContentReport('shop-1', { category: 'other', reason: ' Same  Reason ' });
+      expect(r).toEqual({
+        ok: true,
+        data: { reportId: 'existing-id', status: 'received', receivedAt: '2026-01-01T00:00:00.000Z' },
+      });
+      expect(createContentReport).not.toHaveBeenCalled();
+      expect(findShopById).not.toHaveBeenCalled();
+      expect(findRecentDuplicateContentReport).toHaveBeenCalledWith(
+        'shop-1',
+        'other',
+        sha(normalizeContentReportReason(' Same  Reason ')),
+        expect.any(String),
+      );
+    });
+
+    it('hashes near-exact duplicates to the same reasonHash', async () => {
+      await executeSubmitContentReport('shop-1', { category: 'other', reason: '  Selling   fake   watches  ' });
+      await executeSubmitContentReport('shop-1', { category: 'other', reason: 'selling fake watches' });
+      const calls = (findRecentDuplicateContentReport as any).mock.calls;
+      expect(calls[0][2]).toBe(calls[1][2]);
+      expect(calls[0][2]).toBe(sha('selling fake watches'));
     });
   });
 });
