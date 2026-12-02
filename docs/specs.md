@@ -4216,6 +4216,24 @@ mirrors the shop name-change request.
   in the coming week). An active dated closure or paused ordering keeps its
   own unrelated wording. The shop's own page intro badge uses the same "now"
   wording for its open states, for consistency. (Decided 2026-12-02, t_bf95ccf4.)
+- The open pill now reflects the shop's last-orders cutoff (`lastOrdersMinutes`), not
+  just the raw closing time, on both the home restaurant list and the shop's own
+  page. Last orders = closing time minus `lastOrdersMinutes` (shop timezone, windows
+  past midnight included; 0 means last orders is exactly at closing). More than 30
+  min before last orders: "Jetzt geöffnet · bis 23:00 Uhr" when it is 0, or
+  "Jetzt geöffnet · Bestellung bis 22:50 Uhr" when it is above 0. Within 30 min
+  (inclusive): an amber pill, "Schließt in 12 Min." (0) or "Letzte Bestellung in
+  12 Min." (above 0), minutes rounded up. From the last-orders moment until the
+  raw closing time the shop is still open but not taking orders: a neutral grey pill
+  "Bestellungen geschlossen · schließt um 23:00" instead of "open until", never the
+  plain "Geschlossen". On the shop's own page, when scheduled orders are on (the
+  guest can still book a later slot) it reads "Jetzt bestellen nicht mehr möglich ·
+  schließt um 23:00"; the list always uses the plain wording. Round the clock is
+  unaffected. The state flips exactly at the boundary, and the pill re-renders once
+  a minute while it can still change. This relies on `lastOrdersMinutes` being
+  present on both `GetPublicShopsResultDto` (t_d6367c56) and
+  `GetShopBySlugResultDto.fulfilment` (t_0c485010); if it is missing the shop page
+  keeps the plain open/until text. (Decided 2026-12-02, t_30b71567.)
 - During an active dated closure the menu page's closed popup now also says
   when the restaurant opens again, right under the owner's reason (which stays
   exactly as the owner typed it, never translated). When the closure end itself
@@ -5117,6 +5135,15 @@ in and end with the restaurant's Impressum. **Staff emails** (escalation, limit
 warnings) also carry the restaurant's name in the subject but are sent with **no
 reply-to**. Without email configured, emails are written to the log only (kind
 and order ref, never contents or addresses).
+
+**Branding: Speiseland.** The product is branded **Speiseland**. The platform
+default (`DEFAULT_PLATFORM_LEGAL_IDENTITY.platformName`) is `Speiseland`, and
+the mail's sender display name is `Speiseland` (the log transport prints it as
+`from: Speiseland`; on ACS the real name is set on the sender in Azure, and
+`ACS_EMAIL_SENDER` itself is unchanged). Order-email subjects start with the
+restaurant's name and carry no platform name. The legal operator name
+("Fair Australia Pty Ltd, trading as Fair Technology") and the legal texts are
+**not** changed here: they wait on the lawyer pack, t_1650265e.
 
 ---
 
