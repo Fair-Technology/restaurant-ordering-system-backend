@@ -4269,6 +4269,29 @@ those of the old dialog.
   address. Closing returns focus to the row that opened the panel; while open, Tab stays inside
   the panel and Escape closes it.
 
+**Superadmin Content reports — the decision form explains "Actioned" and "Dismissed"
+(rs-superadmin, decided 2026-12-02; frontend only — no backend or API change).**
+(Manish, 2026-12-02.) The "Record the platform's decision" form gave no indication of what
+either radio option means or what happens next, and the "Take storefront offline" action sat
+in a separate card below with no visible link between the two.
+
+- Under **Actioned**: "The report was justified and we acted (for example removed the content
+  or took the shop offline)." Under **Dismissed**: "No breach found, nothing changes." Both are
+  one-line hints, not validated input.
+- Only under Actioned, a note "Taking the storefront offline is a separate action below." with
+  a link-style button that scrolls the panel down to the Storefront card (no navigation, no
+  state change — a pure in-panel scroll).
+- The reason textarea's placeholder reads "What you checked and what you did" (a hint, not a
+  default value).
+- One short line above the "Record decision" button: "The decision and reason are kept in the
+  audit log and visible to the restaurant." — restating the general superadmin audit rule
+  (§ Superadmin intro) at the point the operator is about to create that record.
+- **Already-decided reports** keep today's read-only "Recorded decision" block unchanged — none
+  of the above applies once a decision exists. **Read-only operators** still see the hints (they
+  are informational, not a write control) inside the fieldset that disables the actual inputs.
+- No automatic action: deciding "Actioned" never itself takes the storefront offline — that
+  stays a distinct, explicit second step in the Storefront card.
+
 **Superadmin Change requests — a row opens a side panel (rs-superadmin, decided 2026-11-30;
 frontend only — no backend or API change).** (Manish, 2026-11-30.) See also "Superadmin:
 Change requests page". Clicking a row in either table (or pressing Enter / Space on it)
