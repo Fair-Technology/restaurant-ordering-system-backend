@@ -4292,6 +4292,20 @@ in a separate card below with no visible link between the two.
 - No automatic action: deciding "Actioned" never itself takes the storefront offline — that
   stays a distinct, explicit second step in the Storefront card.
 
+**Superadmin Content reports — the subtitle no longer implies shop owners can report
+(rs-superadmin, decided 2026-12-02; frontend only — no backend or API change).**
+(Manish, 2026-12-02.) The Content reports subtitle read "Illegal-content reports raised by
+visitors and shop owners, newest first.", which wrongly implied owners can file reports. Only
+the public "Report illegal content" link in the storefront footer (no account required) can
+create a report; the admin app has no report function and owners cannot report through the
+platform.
+
+- The subtitle now reads "Illegal-content reports sent by visitors from a storefront's footer
+  link, newest first."
+- The detail panel, under the reporter's report text, now states that a report is about the
+  whole storefront of the shop (the reporter may have included a link to the exact item in
+  their free-text reason), so admins do not assume a report is scoped to one item or page.
+
 **Superadmin Change requests — a row opens a side panel (rs-superadmin, decided 2026-11-30;
 frontend only — no backend or API change).** (Manish, 2026-11-30.) See also "Superadmin:
 Change requests page". Clicking a row in either table (or pressing Enter / Space on it)
