@@ -1916,6 +1916,20 @@ more staff than the lower tier allows must remove them first.
 > click or Cancel close it with no API call. The scheduled-cancellation banner and its keep-plan
 > button are unchanged.
 >
+> **Fixed 2026-12-02.** Subscribing to a paid plan for the first time — a brand-new Stripe Checkout
+> Session, before the shop has any `billingSubscriptionId` — applied the plan but wrote no Activity row:
+> `executeHandleCheckoutSessionCompleted` never called `logAudit`. It now logs `subscription.upgrade`
+> (area `subscription`) once the Checkout Session actually attaches a new `billingSubscriptionId`; the
+> actor is the owner/staff who returned to confirm the checkout, or `system`/`stripeWebhook` if only the
+> raw Stripe webhook landed. Because both the webhook and the owner's confirm call can fire for the same
+> checkout, the handler only logs when the stored `billingSubscriptionId` actually changes, so whichever
+> call runs second stays silent instead of writing a duplicate row. An in-place upgrade/interval switch
+> (`subscription.upgrade`), a scheduled downgrade (`subscription.change_scheduled`), cancelling a scheduled
+> downgrade (`subscription.change_cancelled`), scheduling the whole subscription's cancellation
+> (`subscription.cancelScheduled`), resuming it — "Plan behalten" (`subscription.cancelResumed`), and a
+> superadmin manual plan assignment or removal (`subscription.override` / `subscription.override_removed` /
+> `subscription.override_expired`) were already logged correctly and needed no change.
+>
 > **Open, needs a product decision:** whether the portal link should stay visible in every state
 > once a billing customer exists (the current choice) or only in specific ones (e.g. active only),
 > and whether it should open in a new tab instead of redirecting the whole page away from the admin.
