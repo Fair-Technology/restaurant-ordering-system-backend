@@ -2189,6 +2189,14 @@ UStDV), which covers almost every takeaway order.
   (`/<slug>/staff`) the owner bookmarks on the tablet. No self-service
   password reset — the owner resets from the staff list. Passwords hashed,
   attempts rate-limited, lockout after repeated failures.
+  **Staff page feedback (rs-admin, UI only):** deleting a login opens the app's own
+  confirm dialog naming the person ("Delete {{name}}'s access?" / "They won't be able
+  to sign in anymore.") with the red destructive confirm button, like every other
+  delete in admin — not a native browser confirm. Each action shows its own toast:
+  "Access created", "Password changed", "Access deactivated", "Access activated",
+  "Access deleted" (German: "Zugang angelegt", "Passwort geändert", "Zugang
+  deaktiviert", "Zugang aktiviert", "Zugang gelöscht"). A newly created login appears
+  in the list the moment its toast shows, with no wait for a background refetch.
 - **Customers have no accounts. Ever.** Guest checkout always; an optional
   "remember my details on this device" tickbox stored in the browser only.
 
