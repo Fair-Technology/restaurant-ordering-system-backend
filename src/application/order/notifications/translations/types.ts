@@ -53,7 +53,7 @@ export interface EmailTexts {
   orderReadyLine(dineIn: boolean): string;
   orderCancelledLine: string;
   /** Prefix before the reject sentence when the restaurant cancelled an order and refunded it. */
-  refundCancelledByRestaurant(sentence: string): string;
+  refundCancelledByRestaurant(sentence: string | null): string;
   orderRefundedLine(amount: string, closesOrder: boolean): string;
   paymentReserved(total: string, shopName: string): string;
   paidOnline(total: string): string;

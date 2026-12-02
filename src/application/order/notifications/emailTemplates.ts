@@ -197,7 +197,7 @@ export function buildOrderEmail(input: {
     case 'order_refunded': {
       const lastRefund = (order.refunds ?? []).at(-1);
       const last = f.money(lastRefund?.amountCents ?? 0);
-      const cancelled = lastRefund?.reasonCode ? t.refundCancelledByRestaurant(t.rejectSentences[lastRefund.reasonCode]) : '';
+      const cancelled = lastRefund?.reasonCode ? t.refundCancelledByRestaurant(lastRefund.reasonCode === 'other' ? null : t.rejectSentences[lastRefund.reasonCode]) : '';
       const closes = order.state === 'REFUNDED' && refundedCents(order) >= chargedCents(order);
       kindLine = cancelled + t.orderRefundedLine(last, closes);
       break;

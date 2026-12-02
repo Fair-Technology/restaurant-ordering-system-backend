@@ -78,7 +78,7 @@ export const de: EmailTexts = {
   orderOutForDeliveryLine: 'Ihre Bestellung ist unterwegs zu Ihnen.',
   orderReadyLine: (dineIn) => (dineIn ? 'Ihre Bestellung ist fertig.' : 'Ihre Bestellung ist abholbereit.'),
   orderCancelledLine: 'Sie haben Ihre Bestellung storniert.',
-  refundCancelledByRestaurant: (sentence) => `Das Restaurant hat Ihre Bestellung storniert: ${sentence} `,
+  refundCancelledByRestaurant: (sentence) => (sentence ? `Das Restaurant hat Ihre Bestellung storniert: ${sentence} ` : 'Das Restaurant hat Ihre Bestellung storniert. '),
   orderRefundedLine: (amount, closesOrder) =>
     `Wir haben Ihnen ${amount} erstattet. Die Gutschrift kann je nach Bank einige Tage dauern.${closesOrder ? ' Die Bestellung ist damit beendet.' : ''}`,
   paymentReserved: (total, shopName) => `Betrag reserviert: ${total} – abgebucht wird erst, wenn ${shopName} annimmt.`,
