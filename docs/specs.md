@@ -1597,8 +1597,13 @@ that takes one of the decline reasons (`too_busy`, `item_unavailable`,
 full-refund path (correction invoice, failure handling, ends the order exactly as
 any full refund does), but the reason **is** shown to the guest — in the refund
 email and on the order page, worded like the decline reasons, in de and en —
-unlike an ordinary refund's free-text reason, which stays internal. The activity
-log records it under its own `order.cancel` action.
+unlike an ordinary refund's free-text reason, which stays internal. Exception:
+reason `other` shows no guest-facing sentence at all here (just the "cancelled
+by the restaurant" status/email line with no reason detail), because the decline
+sentence for `other` ("the restaurant could not take your order") is only true
+for an order that was never accepted, and this action by definition cancels one
+that was (decided 2026-12-02, t_0e340757). The activity log records it under its
+own `order.cancel` action.
 
 ### Idempotency
 
