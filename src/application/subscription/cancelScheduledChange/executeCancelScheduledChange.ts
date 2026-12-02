@@ -55,7 +55,7 @@ export async function executeCancelScheduledChange(
       action: 'subscription.change_cancelled',
       entityType: 'subscription',
       entityId: sub.id,
-      entityName: `Shop ${shopId}`,
+      entityName: access.shop.name,
       shopId,
       changes: [{ field: 'scheduledChange.planId', from: sub.scheduledChange.planId, to: null }],
     });

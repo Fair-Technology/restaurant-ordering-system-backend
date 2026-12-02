@@ -1,5 +1,6 @@
 import { findSubscriptionByShopId, upsertSubscription } from '../../../infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
 import { findDefaultPlan } from '../../../infrastructure/cosmos/plan/CosmosPlanRepository';
+import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { logAudit } from '../../_shared/auditHelpers';
 import { defaultSubscription } from '../../../domain/subscription/ShopSubscription';
 import { FALLBACK_DEFAULT_PLAN_ID, isOverrideActive } from '../../../domain/subscription/entitlements';
@@ -17,6 +18,8 @@ export async function executeHandleCheckoutSessionCompleted(
   input: HandleCheckoutSessionCompletedInput,
 ): Promise<void> {
   const { shopId, planId, billingInterval, billingSubscriptionId, billingCustomerId } = input;
+
+  const shop = await findShopById(shopId);
 
   let subscription = await findSubscriptionByShopId(shopId);
 
@@ -58,7 +61,7 @@ export async function executeHandleCheckoutSessionCompleted(
       action: 'subscription.upgrade',
       entityType: 'subscription',
       entityId: shopId,
-      entityName: `Shop ${shopId}`,
+      entityName: shop?.name ?? `Shop ${shopId}`,
       shopId,
       changes: [{ field: 'planId', from: previousPlanId, to: planId }],
     });

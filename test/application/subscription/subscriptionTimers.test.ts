@@ -142,7 +142,7 @@ describe('subscription timers', () => {
     expect(upsertSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ planId: 'plan-pro', planSource: 'default', overrideExpiresAt: null, planBeforeOverride: null }),
     );
-    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'subscription.override_expired', actorType: 'system' }));
+    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'subscription.override_expired', actorType: 'system', entityName: 'Ma Pasta' }));
     expect(res.overridesExpired).toBe(1);
   });
 

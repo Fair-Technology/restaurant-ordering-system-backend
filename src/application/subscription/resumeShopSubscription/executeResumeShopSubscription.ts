@@ -67,7 +67,7 @@ export async function executeResumeShopSubscription(
       action: 'subscription.cancelResumed',
       entityType: 'subscription',
       entityId: subscription.id,
-      entityName: `Shop ${shopId}`,
+      entityName: shop.name,
       shopId,
       changes: [],
     });

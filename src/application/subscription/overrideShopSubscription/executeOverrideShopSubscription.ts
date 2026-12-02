@@ -11,6 +11,7 @@ import { FALLBACK_DEFAULT_PLAN_ID, effectivePlanId } from '../../../domain/subsc
 import { OVERRIDE_DURATIONS, overrideDurationToExpiresAt } from '../../../domain/subscription/overrideDuration';
 import { isApplicationError, stripeFromEnv } from '../_shared/billingAccess';
 import { upsertPlatformOperator } from '../../../infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
+import { findShopById } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { requirePlatformPrincipal } from '../../../infrastructure/auth/superAdminAuthHelpers';
 
 export async function executeOverrideShopSubscription(
@@ -40,6 +41,7 @@ export async function executeOverrideShopSubscription(
       return { ok: false, code: 'FORBIDDEN', error: 'Superadmin access required' };
     }
     const adminId = principal.userId;
+    const shop = await findShopById(shopId);
 
     const plan = await findPlanById(request.planId);
     if (!plan) {
@@ -114,7 +116,7 @@ export async function executeOverrideShopSubscription(
       action: 'subscription.override',
       entityType: 'subscription',
       entityId: shopId,
-      entityName: `Shop ${shopId}`,
+      entityName: shop?.name ?? `Shop ${shopId}`,
       changes: [
         { field: 'planId', from: current.planId, to: request.planId },
         { field: 'planSource', from: current.planSource, to: 'superadmin_override' },
