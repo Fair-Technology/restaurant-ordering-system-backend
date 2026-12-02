@@ -13,6 +13,9 @@ vi.mock('../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({ fi
 vi.mock('../../src/infrastructure/cosmos/contentReport/CosmosContentReportRepository', () => ({
   createContentReport: vi.fn(async (r: any) => r),
   countRecentContentReportsByIpHash: vi.fn(async () => 0),
+  countRecentContentReportsByShopId: vi.fn(async () => 0),
+  countRecentContentReportsGlobal: vi.fn(async () => 0),
+  findRecentDuplicateContentReport: vi.fn(async () => null),
 }));
 
 import { findShopById } from '../../src/infrastructure/cosmos/shop/CosmosShopRepository';
