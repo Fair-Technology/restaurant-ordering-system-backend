@@ -1073,8 +1073,26 @@ copy from; with no dishes yet (or while that list is still loading) the box does
 all — no empty picker, no flash. Once a first dish exists, it also appears for the next dish
 opened via "Add another dish".
 
-**After adding.** **With a photo**, a green banner at the top of the content reads "<dish> was added to the menu." **Without a photo**, the banner reads a distinct message: "saved, but not on the menu yet — add a photo to turn it on." It must never say the dish was added to the menu when it was not. In both cases the footer buttons become **View in menu** (closes the drawer back to the list) and **Add another dish** (clears the whole form and photo, back to Basics, stays open). Availability for a new dish reads "New dishes are available everywhere. Turn off
-any way of ordering that does not suit this dish."
+**After adding.** **With a photo**, a green banner at the top of the content reads "<dish>
+was added to the menu." **Without a photo**, the banner reads a distinct message: "saved,
+but not on the menu yet — add a photo to turn it on." (DE: "'<name>' wurde gespeichert, ist
+aber noch nicht auf der Karte. Fügen Sie ein Foto hinzu, um es einzuschalten.") It must never
+say the dish was added to the menu when it was not. In both cases the footer buttons become
+**View in menu** (closes the drawer back to the list) and **Add another dish** (clears the
+whole form and photo, back to Basics, stays open). Availability for a new dish reads "New
+dishes are available everywhere. Turn off any way of ordering that does not suit this dish."
+
+**Adding the photo after saving** (fixed 2026-12-02; previously a photo picked here was never
+uploaded and was lost silently). From the "saved, off the menu" state there is no save button,
+so picking and cropping a photo in the Basics section **uploads it to the dish immediately**,
+with no extra click. Once the upload succeeds the footer gains a third button, **Put on the
+menu** ("Auf die Karte setzen"), which calls the availability endpoint and flips the banner to
+the normal "<dish> was added to the menu." wording; the button then disappears, leaving the
+same two-button footer as the "with a photo" case. A failed upload shows an error toast and
+leaves the photo pickable again for a retry. **Closing** the panel (the header's close button)
+while a photo picked in this state has not finished uploading (in flight, or failed and not yet
+retried) asks for confirmation first, with the generic "Nicht gespeicherte Änderungen"
+unsaved-changes dialog used elsewhere in the admin, instead of discarding it silently.
 
 ### Duplicate dish (Dishes screen and dish editor)
 
