@@ -4191,6 +4191,16 @@ mirrors the shop name-change request.
   2026-11-28, t_142438d7.) The public shop list (`GET /shops/public`) returns
   `closures` in the same shape as shop-by-slug, so the home page restaurant
   list's status pill reflects a dated closure too, not only the opening hours.
+- The home page restaurant list's open pill always starts with "now" wording
+  ("Jetzt geöffnet"/"Open now"), whether it's open with a closing time
+  ("· bis HH:MM Uhr"/"· until HH:MM") or open round the clock
+  ("· rund um die Uhr"/"· 24 hours") — "Geöffnet bis HH:MM" alone read like a
+  general-hours statement, not "open right now". Closed-by-hours (no active
+  closure) now shows the next opening ("Geschlossen · öffnet um HH:MM", or
+  "öffnet <Tag> HH:MM" when not today; plain "Geschlossen" when none is known
+  in the coming week). An active dated closure or paused ordering keeps its
+  own unrelated wording. The shop's own page intro badge uses the same "now"
+  wording for its open states, for consistency. (Decided 2026-12-02, t_bf95ccf4.)
 - During an active dated closure the menu page's closed popup now also says
   when the restaurant opens again, right under the owner's reason (which stays
   exactly as the owner typed it, never translated). When the closure end itself
