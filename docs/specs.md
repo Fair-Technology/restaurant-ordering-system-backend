@@ -5118,6 +5118,15 @@ warnings) also carry the restaurant's name in the subject but are sent with **no
 reply-to**. Without email configured, emails are written to the log only (kind
 and order ref, never contents or addresses).
 
+**Branding: Speiseland.** The product is branded **Speiseland**. The platform
+default (`DEFAULT_PLATFORM_LEGAL_IDENTITY.platformName`) is `Speiseland`, and
+the mail's sender display name is `Speiseland` (the log transport prints it as
+`from: Speiseland`; on ACS the real name is set on the sender in Azure, and
+`ACS_EMAIL_SENDER` itself is unchanged). Order-email subjects start with the
+restaurant's name and carry no platform name. The legal operator name
+("Fair Australia Pty Ltd, trading as Fair Technology") and the legal texts are
+**not** changed here: they wait on the lawyer pack, t_1650265e.
+
 ---
 
 ## 18. Growth features

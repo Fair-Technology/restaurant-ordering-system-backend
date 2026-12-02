@@ -12,7 +12,7 @@ export interface PlatformLegalIdentity {
 
 export const DEFAULT_PLATFORM_LEGAL_IDENTITY: PlatformLegalIdentity = {
   id: 'platform_legal_identity',
-  platformName: 'Fair Technology',
+  platformName: 'Speiseland',
   salesSiteUrl: null,
   operator: { legalName: '', address: '', email: '' },
   euRepresentative: null,

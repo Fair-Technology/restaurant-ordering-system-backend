@@ -17,6 +17,13 @@ export interface OutgoingEmail {
   tag: string; // what kind of email this is; the only thing the log transport prints
 }
 
+/**
+ * The sender display name the platform mail should show. ACS fixes it per configured sender address
+ * (set on the sender username in Azure, not per email and not via the send API), so it is not sent
+ * to ACS: the log transport prints it so a non-ACS environment shows what recipients are meant to see.
+ */
+export const EMAIL_SENDER_DISPLAY_NAME = 'Speiseland';
+
 /** 'acs' only when explicitly selected and fully configured; otherwise every email is just logged. */
 export function emailTransportName(): 'acs' | 'log' {
   return process.env.EMAIL_TRANSPORT === 'acs' && process.env.ACS_EMAIL_CONNECTION_STRING && process.env.ACS_EMAIL_SENDER
@@ -42,7 +49,7 @@ export async function sendEmail(email: OutgoingEmail, options: { bypassPlatformS
   }
   if (emailTransportName() === 'log') {
     // Never the body or the addresses: they are personal data.
-    console.info('[email:log]', email.tag, `${email.to.length} recipient(s)`);
+    console.info('[email:log]', email.tag, `${email.to.length} recipient(s)`, `from: ${EMAIL_SENDER_DISPLAY_NAME}`);
     return;
   }
   const client = new EmailClient(process.env.ACS_EMAIL_CONNECTION_STRING as string, { retryOptions: EMAIL_RETRY_OPTIONS });

@@ -1,4 +1,4 @@
-# Restaurant Ordering System Backend - Azure Function App
+# Speiseland Backend - Azure Function App
 
 This is an Azure Function App that provides a simple HTTP API endpoint.
 
@@ -119,7 +119,7 @@ Notes:
 
 ## Where the product spec is
 
-The Restaurant Ordering System is one product across several repositories, and almost every rule that
+Speiseland (formerly the Restaurant Ordering System) is one product across several repositories, and almost every rule that
 matters — how money is represented, how orders move, who may see what — cuts
 across all of them. Keeping one copy of the spec is what stops several copies
 drifting apart.
