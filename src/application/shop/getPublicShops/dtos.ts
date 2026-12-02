@@ -24,6 +24,7 @@ export interface PublicShopSummaryDto {
   }>; // absent → []
   timezone: string;
   ordersPaused: boolean; // in force now (an expired timed pause reads false)
+  lastOrdersMinutes: number; // minutes before closing orders stop; smallest lead across the shop's offered fulfilment modes
 }
 
 export interface GetPublicShopsResultDto {

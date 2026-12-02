@@ -15238,6 +15238,9 @@
           },
           "ordersPaused": {
             "type": "boolean"
+          },
+          "lastOrdersMinutes": {
+            "type": "number"
           }
         },
         "required": [
@@ -15249,7 +15252,8 @@
           "openingHours",
           "closures",
           "timezone",
-          "ordersPaused"
+          "ordersPaused",
+          "lastOrdersMinutes"
         ],
         "additionalProperties": false
       },

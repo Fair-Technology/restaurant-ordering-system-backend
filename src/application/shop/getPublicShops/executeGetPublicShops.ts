@@ -1,5 +1,7 @@
 import { isOrdersPausedAt } from '../../../domain/shop/ordersPause';
 import { CoverLibraryImage } from '../../../domain/images/coverImageLibrary';
+import { lastOrdersLeadMinutes } from '../../../domain/order/kitchenTiming';
+import { orderableModesFor } from '../../../domain/order/fulfilment';
 import { Shop, isShopOffline } from '../../../domain/shop/Shop';
 import { findAllShops } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
 import { getDefaultCoverLibraryImage } from '../../../infrastructure/cosmos/system/CosmosCoverImageLibraryRepository';
@@ -7,6 +9,11 @@ import { defaultHeroFieldsFor, DefaultHeroFields } from '../defaultHero';
 import { ApplicationResult } from '../../_shared/types';
 import { GetPublicShopsResultDto, PublicShopSummaryDto } from './dtos';
 import { logServiceFailure } from '../../_shared/logServiceFailure';
+
+/** The latest moment ANY offered mode still takes orders: the smallest last-orders lead across the modes the shop offers. */
+function effectiveLastOrdersMinutes(shop: Shop): number {
+  return Math.min(...orderableModesFor(shop).map((mode) => lastOrdersLeadMinutes(shop, mode)));
+}
 
 /** Public fields only. Every field is picked by name so nothing private can leak through a spread. */
 export function toPublicShopSummary(shop: Shop, now: Date, defaultImage: CoverLibraryImage | null = null): PublicShopSummaryDto {
@@ -28,6 +35,7 @@ export function toPublicShopSummary(shop: Shop, now: Date, defaultImage: CoverLi
     closures: shop.closures ?? [],
     timezone: shop.timezone,
     ordersPaused: isOrdersPausedAt(shop, now),
+    lastOrdersMinutes: effectiveLastOrdersMinutes(shop),
   };
 }
 

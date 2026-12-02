@@ -18,13 +18,14 @@ describe('swagger public shop list', () => {
       'branding',
       'closures',
       'id',
+      'lastOrdersMinutes',
       'name',
       'openingHours',
       'ordersPaused',
       'slug',
       'timezone',
     ]);
-    expect(schemas.PublicShopSummaryDto.required).toHaveLength(9);
+    expect(schemas.PublicShopSummaryDto.required).toHaveLength(10);
     expect(schemas.GetPublicShopsResultDto.required).toEqual(['shops']);
   });
 });

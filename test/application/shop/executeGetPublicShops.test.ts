@@ -82,10 +82,11 @@ describe('executeGetPublicShops', () => {
         closures: [],
         timezone: 'Europe/Berlin',
         ordersPaused: true,
+        lastOrdersMinutes: 20,
       },
     ]);
     expect(Object.keys(res.data.shops[0]).sort()).toEqual([
-      'address', 'branding', 'closures', 'id', 'name', 'openingHours', 'ordersPaused', 'slug', 'timezone',
+      'address', 'branding', 'closures', 'id', 'lastOrdersMinutes', 'name', 'openingHours', 'ordersPaused', 'slug', 'timezone',
     ]);
     const json = JSON.stringify(res.data);
     for (const secret of ['acct_1', 'internal', 'Back at 6', 'Hauptstr', 'u1']) {

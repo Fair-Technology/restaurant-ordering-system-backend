@@ -557,6 +557,15 @@ for that time would be priced with. Omitting it behaves exactly as before.
 >   default. `PUT /shops/{shopId}/busy-mode` accepts an optional `minutes` (same
 >   5-120 range as Settings' busyExtraMinutes, validated server-side). The dialog
 >   itself is admin-UI work (rs-admin), tracked separately.
+>
+> - **Public shop list exposes the effective last-orders lead (Manish, 2026-12-02):**
+>   `GET` the public shop summary (diner home page's restaurant list) now returns
+>   `lastOrdersMinutes` — minutes before closing after which that shop no longer
+>   takes orders. Since the list isn't fulfilment-mode-specific but last orders is
+>   per mode, it is the SMALLEST lead across the modes the shop currently offers
+>   (collection, delivery, dine-in) — the latest moment any mode still takes
+>   orders, so the storefront never shows "still open" copy once every mode has
+>   stopped taking orders. No other order settings are exposed publicly.
 
 ---
 
