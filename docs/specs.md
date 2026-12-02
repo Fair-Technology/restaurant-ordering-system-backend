@@ -1899,6 +1899,31 @@ Monthly or yearly, yearly cheaper. **Upgrades take effect instantly.**
 until the restaurant is already under the target tier's limits** — a shop with
 more staff than the lower tier allows must remove them first.
 
+> Decided 2026-12-02: the rs-admin Subscription page (`src/pages/SubscriptionPage.tsx`) now shows
+> a "Manage invoices & payment method" link in the Current Plan section as soon as the shop has a
+> Stripe billing customer (`subscription.billingCustomerId` present), i.e. it has been on a paid
+> plan at some point — not only after a card payment has failed. It opens Stripe's customer portal
+> through the existing `/shops/{shopId}/subscription/portal` endpoint, the same one the
+> failed-payment banner's "Update card" button uses. A shop that has always been on the free plan
+> has no billing customer, so the link is hidden there (the backend would answer
+> `BILLING_ACCOUNT_MISSING`).
+>
+> Decided 2026-12-02: downgrading to a lower paid tier, or switching to the free plan, now opens a
+> confirm dialog first; it used to fire the mutation on click. The dialog states the date the
+> current plan stays active until (`currentPeriodEnd`) and the order limit that applies afterwards
+> (e.g. "Your current plan stays active until 2.1.2027. After that you switch to Basic (30 orders
+> per month)."). Only confirming calls the existing cancel/downgrade mutation; Escape, a backdrop
+> click or Cancel close it with no API call. The scheduled-cancellation banner and its keep-plan
+> button are unchanged.
+>
+> **Open, needs a product decision:** whether the portal link should stay visible in every state
+> once a billing customer exists (the current choice) or only in specific ones (e.g. active only),
+> and whether it should open in a new tab instead of redirecting the whole page away from the admin.
+>
+> Known, out of scope, tracked separately: Stripe Checkout and the portal open in English
+> regardless of the admin's own language, and the shop owner's email field can be empty. Neither is
+> touched by this change.
+
 ### Warnings and the hard stop
 
 - **80%, 90%, 95%** of the monthly order limit: a persistent banner in admin
