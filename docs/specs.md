@@ -1980,13 +1980,21 @@ more staff than the lower tier allows must remove them first.
 > superadmin manual plan assignment or removal (`subscription.override` / `subscription.override_removed` /
 > `subscription.override_expired`) were already logged correctly and needed no change.
 >
-> **Open, needs a product decision:** whether the portal link should stay visible in every state
-> once a billing customer exists (the current choice) or only in specific ones (e.g. active only),
-> and whether it should open in a new tab instead of redirecting the whole page away from the admin.
+> **Decided 2026-12-03:** the "Manage invoices & payment method" link stays visible in every
+> subscription status that has a billing customer (active, past_due, canceled, expired). This was
+> already the behaviour and is now confirmed, not changed.
+>
+> **Decided 2026-12-03:** the link now opens Stripe's customer portal in a new browser tab instead
+> of redirecting the whole admin page; the admin's Subscription page stays open in its own tab. It
+> is implemented by opening a blank tab synchronously on click, then pointing it at the portal URL
+> once the backend session request resolves; on failure the tab is closed and the existing error
+> message shows. No backend change: the portal's return URL still points back to the admin's own
+> Subscription page (`adminSubscriptionUrl` in
+> `src/application/subscription/_shared/billingAccess.ts`, unchanged).
 >
 > Known, out of scope, tracked separately: Stripe Checkout and the portal open in English
-> regardless of the admin's own language, and the shop owner's email field can be empty. Neither is
-> touched by this change.
+> regardless of the admin's own language (this applies to the new-tab portal link too), and the shop
+> owner's email field can be empty. Neither is touched by this change.
 
 ### Warnings and the hard stop
 
