@@ -16891,6 +16891,9 @@
           "reporterEmail": {
             "type": "string"
           },
+          "reasonHash": {
+            "type": "string"
+          },
           "ipHash": {
             "type": "string"
           },
@@ -16998,6 +17001,12 @@
             "type": "string"
           },
           "reporterEmail": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "formRenderedAt": {
             "type": "string"
           }
         },
@@ -19173,6 +19182,28 @@
           },
           "billingCustomerId": {
             "type": "string"
+          },
+          "actor": {
+            "type": "object",
+            "properties": {
+              "actorType": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "staff",
+                  "superadmin",
+                  "system"
+                ]
+              },
+              "actorId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "actorType",
+              "actorId"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
