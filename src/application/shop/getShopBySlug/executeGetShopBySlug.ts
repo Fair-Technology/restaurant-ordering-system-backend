@@ -1,7 +1,7 @@
 import { isOrdersPausedAt, ordersPauseFieldsOf } from '../../../domain/shop/ordersPause';
 import { isShopOffline } from '../../../domain/shop/Shop';
 import { orderableModesFor } from '../../../domain/order/fulfilment';
-import { effectivePrepByMode } from '../../../domain/order/kitchenTiming';
+import { effectivePrepByMode, lastOrdersLeadMinutes } from '../../../domain/order/kitchenTiming';
 import { orderSettingsOf } from '../../../domain/order/orderSettings';
 import { legalOf } from '../../../domain/legal/legalTexts';
 import { findShopBySlug, findShopByPreviousSlug } from '../../../infrastructure/cosmos/shop/CosmosShopRepository';
@@ -85,6 +85,7 @@ export async function executeGetShopBySlug(
       fulfilment: {
         modes,
         prepMinutes: effectivePrepByMode(shop, now),
+        lastOrdersMinutes: Math.min(...modes.map((m) => lastOrdersLeadMinutes(shop, m))),
         delivery: modes.includes('delivery')
           ? { zones: orderSettingsOf(shop).deliveryZones, hours: orderSettingsOf(shop).deliveryHours ?? null }
           : null,

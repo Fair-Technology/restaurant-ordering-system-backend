@@ -48,6 +48,7 @@ export interface GetShopBySlugResultDto {
   fulfilment: {
     modes: FulfilmentMode[];
     prepMinutes: Record<FulfilmentMode, number>;
+    lastOrdersMinutes: number; // minutes before closing orders stop; smallest lead across the shop's offered fulfilment modes
     delivery: { zones: DeliveryZone[]; hours: WeeklyHours | null } | null; // present while delivery is offered; hours null = same as opening hours
   };
   orderLimitReached: boolean; // true = online ordering is paused for this month

@@ -566,6 +566,12 @@ for that time would be priced with. Omitting it behaves exactly as before.
 >   (collection, delivery, dine-in) — the latest moment any mode still takes
 >   orders, so the storefront never shows "still open" copy once every mode has
 >   stopped taking orders. No other order settings are exposed publicly.
+>
+> - **Shop page exposes the effective last-orders lead too (Manish, 2026-12-02):**
+>   the shop's own page (`GET /shops/{slug}`) now returns the same `lastOrdersMinutes`
+>   in `fulfilment`, for the shop page's own open-pill countdown. It is computed
+>   identically to the public list: the smallest last-orders lead across the modes
+>   the shop currently offers.
 
 ---
 
