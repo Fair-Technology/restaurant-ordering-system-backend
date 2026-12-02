@@ -1033,10 +1033,12 @@ language's button while that language's description is empty.
 "Unsaved changes" (orange) while the form differs from what was last saved or a new photo
 is waiting, "All changes saved" (green) otherwise. **Discard** and **Save changes** are
 both `disabled` (not merely faded) until there is an unsaved change. Discard reverts
-every field, and a pending photo, to the last-saved dish. Save changes first checks name and at
-least one category (a failure jumps to Basics and says what is missing; a missing
-photo is not one, it never blocks a save), then calls the existing dish update with
-every field above; a new photo is
+every field, and a pending photo, to the last-saved dish. Save changes only checks the name (a missing
+name jumps to Basics and says so); a missing price, category or photo never blocks it —
+an edited dish can be saved as an incomplete draft the same way Add dish's "Save as draft"
+already allows *(changed 2026-12-03, t_50946b86: it used to also require a category, which
+silently refused the save with no message and dropped a pending photo upload)*, then calls
+the existing dish update with every field above; a new photo is
 uploaded after the update succeeds. A failed save leaves the panel open with the edits
 intact. Leaving the page, or closing the panel, with unsaved changes still asks for
 confirmation first. The footer's **Duplicate** button, next to Delete dish, starts a copy; see "Duplicate dish" below.
