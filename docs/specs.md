@@ -3207,6 +3207,12 @@ it blocks.
   accepted. Each links to the right section of the Legal page. It disappears once
   accepted (the item drops out of `needsAcceptance` via the existing cache
   invalidation) and sits stacked beside the order-limit banner. EN and DE.
+  *Corrected by t_5a7d0e49:* the displayed document name is NOT this DTO's
+  `name` field (always English, from `LEGAL_WARNING_DOCUMENT_NAMES`) — rs-admin
+  maps `item.document` to its own translated title keys
+  (`legal.dpaTitle`/`legal.privacyTitle`/`legal.platformTermsTitle`) so the
+  banner reads correctly in both EN and DE. The DTO's `name` field is kept
+  unchanged for other callers (e.g. superadmin, English only).
 - `GetGoLiveStatusResultDto.criteria[]` (`GoLiveCriterion`) carries the same three
   fields per criterion (non-legal criteria: `blocking = needsAcceptance = !met`,
   `appliesFrom: null`). `allMet` is unchanged and still means "every criterion
