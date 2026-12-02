@@ -3669,7 +3669,7 @@ and is the restaurant's own content. This section is only about what a
   - Blocked attempts are logged as counts only (shop id and which check fired),
     never IP, email or report text.
   - Follow-up for `frontend-engineer`: add `website`/`formRenderedAt` to the
-    storefront's own report form (kanban task id: to be linked once created).
+    storefront's own report form (kanban task id: t_c5448cd8).
   - Out of scope, per the ticket: CAPTCHA (a new sub-processor) and requiring an
     account.
   - The superadmin Content reports list/detail already pages via `page`/`pageSize`
