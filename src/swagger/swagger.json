@@ -22134,6 +22134,9 @@
                 ],
                 "additionalProperties": false
               },
+              "lastOrdersMinutes": {
+                "type": "number"
+              },
               "delivery": {
                 "type": "object",
                 "properties": {
@@ -22163,6 +22166,7 @@
             "required": [
               "modes",
               "prepMinutes",
+              "lastOrdersMinutes",
               "delivery"
             ],
             "additionalProperties": false
