@@ -2281,6 +2281,27 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   stays disabled until a shop is open. Routes and permissions are unchanged. **Account**
   is a read-only row showing who is signed in (the signed-in email); there is no account
   editing.
+- **Superadmin status chips and button touches (decided 2026-12-02):** every status
+  chip/tag in the console (shop status, legal "Due"/"Overdue"/"Not accepted",
+  content-report status, subscription state, plan flags, activity-log entity type,
+  decline-watch flags, dashboard counts) renders through one shared `Badge` component
+  (`rs-superadmin/src/components/ui/Badge.tsx`), never a hand-written class string. A
+  badge is a full pill (`rounded-full`), 2px/10px padding, 12px/weight-600 text, with an
+  optional 6px dot in the label's own colour before the text; the dot is decorative
+  only, the label always states the status in words. Six soft-tint variants, each
+  >= 4.5:1 text/background contrast: `success` (bg `#dcfce7` / text `#166534`),
+  `warning` (`#fef3c7` / `#92400e`), `attention` (`#ffedd5` / `#9a3412`; the in-between
+  state, worse than warning, not yet danger), `danger` (`#fee2e2` / `#991b1b`), `info`
+  (`#dbeafe` / `#1e40af`), `neutral` (`#f1f5f9` / `#334155`). A badge stays on one
+  line; if its label is too long for a narrow screen the whole pill wraps to its own
+  line, never mid-label. Buttons keep rs-admin's pill shape (unchanged) through the
+  shared `MyButton` component: primary adds a subtle shadow
+  (`0 1px 2px rgba(49,46,129,.25)`) on top of its existing weight-600 label; secondary
+  is a white pill with an indigo border; danger is a white pill with a red border and
+  red text; confirm dialogs keep their solid red confirm button as-is. Small secondary
+  text keeps using the existing `--color-muted` token; no new greys. Not a redesign:
+  layout, copy and behaviour are unchanged, this only unifies how existing chips and
+  buttons are painted.
 - **Owners API (built):** `GET /platform/owners` (read level; any platform
   role) lists restaurant owners, paginated (`page` default 1, `pageSize` default
   20, max 100) and searchable by email or name. Owners with zero shops are
