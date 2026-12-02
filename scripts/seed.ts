@@ -1159,7 +1159,7 @@ async function seedMaPasta(
 
 // ── main ──────────────────────────────────────────────────────────────────────
 async function main(): Promise<void> {
-  console.log('🌱 Restaurant Ordering System — Seed Script');
+  console.log('🌱 Speiseland — Seed Script');
   console.log('=========================================');
 
   await deleteAll();
