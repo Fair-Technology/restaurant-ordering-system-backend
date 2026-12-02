@@ -2302,6 +2302,21 @@ restricted later without a rewrite. **Impersonating an owner is not offered**
   text keeps using the existing `--color-muted` token; no new greys. Not a redesign:
   layout, copy and behaviour are unchanged, this only unifies how existing chips and
   buttons are painted.
+- **Superadmin "soft action button" (decided 2026-12-02):** every in-row/in-card
+  action that used to be a plain indigo text link with a trailing arrow (e.g. Dashboard
+  "Open"/"Review"/"Usage"/"View all", the shop panel's "+ Assign plan"/"+ Override
+  limit"/"View orders"/"Open owner", content reports' "Go to Storefront") now renders
+  through a shared `ActionButton` component
+  (`rs-superadmin/src/components/ui/ActionButton.tsx`) instead of a hand-written link
+  class. It is a pale-indigo pill: fill `#e0e7ff`, text `#312e81`, 600 weight, 13px,
+  `rounded-full`, padding `5px 14px`, hover fill `#c7d2fe`, a visible 2px focus ring,
+  and a minimum tap height of 44px on phone / 32px on desktop. It works
+  polymorphically as a `<Link>`/`<a>` or a `<button>`; disabled renders a real
+  disabled `<button>` with a grey fill and no hover. A long label wraps inside the
+  pill rather than truncating or forcing a second line of pills. Destructive actions
+  are excluded (danger stays `MyButton`'s red outline, unchanged). Plain prose/body-copy
+  links (e.g. "Open in Shops" inside a sentence, external URLs) are unaffected — they
+  stay ordinary links.
 - **Owners API (built):** `GET /platform/owners` (read level; any platform
   role) lists restaurant owners, paginated (`page` default 1, `pageSize` default
   20, max 100) and searchable by email or name. Owners with zero shops are
