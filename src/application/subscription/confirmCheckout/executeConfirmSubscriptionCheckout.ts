@@ -1,6 +1,7 @@
 import { logServiceFailure } from '../../_shared/logServiceFailure';
 import { HttpRequest } from '@azure/functions';
 import { subscriptionPeriod, subscriptionPriceId } from '../../../infrastructure/stripe/billingEventParsing';
+import { toAuditActor } from '../../_shared/shopAccess';
 import { ApplicationResult } from '../../_shared/types';
 import { executeHandleBillingSubscriptionEvent } from '../handleBillingSubscriptionEvent/executeHandleBillingSubscriptionEvent';
 import { executeHandleCheckoutSessionCompleted } from '../handleCheckoutSessionCompleted/executeHandleCheckoutSessionCompleted';
@@ -45,7 +46,7 @@ export async function executeConfirmSubscriptionCheckout(
       return { ok: false, code: 'INVALID_INPUT', error: 'Checkout is not complete' };
     }
 
-    await executeHandleCheckoutSessionCompleted({ shopId, planId, billingInterval, billingSubscriptionId, billingCustomerId });
+    await executeHandleCheckoutSessionCompleted({ shopId, planId, billingInterval, billingSubscriptionId, billingCustomerId, actor: toAuditActor(access.actor) });
     if (stripeSub && typeof stripeSub !== 'string') {
       // The same fold the webhook does, so the period dates are there at once.
       const period = subscriptionPeriod(stripeSub);

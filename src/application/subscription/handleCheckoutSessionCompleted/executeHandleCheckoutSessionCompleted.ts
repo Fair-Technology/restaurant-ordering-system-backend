@@ -1,5 +1,6 @@
 import { findSubscriptionByShopId, upsertSubscription } from '../../../infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
 import { findDefaultPlan } from '../../../infrastructure/cosmos/plan/CosmosPlanRepository';
+import { logAudit } from '../../_shared/auditHelpers';
 import { defaultSubscription } from '../../../domain/subscription/ShopSubscription';
 import { FALLBACK_DEFAULT_PLAN_ID, isOverrideActive } from '../../../domain/subscription/entitlements';
 
@@ -9,6 +10,7 @@ export interface HandleCheckoutSessionCompletedInput {
   billingInterval: 'monthly' | 'yearly';
   billingSubscriptionId: string;
   billingCustomerId: string;
+  actor?: { actorType: 'owner' | 'staff' | 'superadmin' | 'system'; actorId: string };
 }
 
 export async function executeHandleCheckoutSessionCompleted(
@@ -17,6 +19,9 @@ export async function executeHandleCheckoutSessionCompleted(
   const { shopId, planId, billingInterval, billingSubscriptionId, billingCustomerId } = input;
 
   let subscription = await findSubscriptionByShopId(shopId);
+
+  const previousBillingSubscriptionId = subscription?.billingSubscriptionId ?? null;
+  const previousPlanId = subscription?.planId ?? null;
 
   const now = new Date().toISOString();
 
@@ -44,4 +49,18 @@ export async function executeHandleCheckoutSessionCompleted(
     graceWarningsSent: 0,
     updatedAt: now,
   });
+
+  // Both the webhook and the owner's confirm call land for one checkout; only the one that attaches the subscription logs.
+  if (previousBillingSubscriptionId !== billingSubscriptionId) {
+    await logAudit({
+      actorType: input.actor?.actorType ?? 'system',
+      actorId: input.actor?.actorId ?? 'stripeWebhook',
+      action: 'subscription.upgrade',
+      entityType: 'subscription',
+      entityId: shopId,
+      entityName: `Shop ${shopId}`,
+      shopId,
+      changes: [{ field: 'planId', from: previousPlanId, to: planId }],
+    });
+  }
 }

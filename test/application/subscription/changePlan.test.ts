@@ -47,6 +47,8 @@ import { findShopById } from '../../../src/infrastructure/cosmos/shop/CosmosShop
 import { listStaffAccounts } from '../../../src/infrastructure/cosmos/staff/CosmosStaffAccountRepository';
 import { executeCreateSubscriptionCheckout } from '../../../src/application/subscription/createSubscriptionCheckout/executeCreateSubscriptionCheckout';
 import { executeConfirmSubscriptionCheckout } from '../../../src/application/subscription/confirmCheckout/executeConfirmSubscriptionCheckout';
+import { executeHandleCheckoutSessionCompleted } from '../../../src/application/subscription/handleCheckoutSessionCompleted/executeHandleCheckoutSessionCompleted';
+import { logAudit } from '../../../src/application/_shared/auditHelpers';
 import { executeCancelScheduledChange } from '../../../src/application/subscription/cancelScheduledChange/executeCancelScheduledChange';
 import { defaultSubscription } from '../../../src/domain/subscription/ShopSubscription';
 import { UPGRADE_DECLINED_ERROR } from '../../../src/domain/order/orderErrors';
@@ -275,5 +277,63 @@ describe('changing plan', () => {
       const saved = (upsertSubscription as any).mock.calls[0][0];
       expect(saved.planSource).toBe('billing');
     });
+  });
+});
+
+describe('first subscribe via Checkout', () => {
+  const completedSession = {
+    mode: 'subscription',
+    status: 'complete',
+    metadata: { shopId: 'shop-1', planId: 'plan-pro', billingInterval: 'monthly' },
+    // A bare id: the period fold that follows an expanded subscription is not under test here.
+    subscription: 'sub_new',
+    customer: 'cus_new',
+  };
+  const confirm = () =>
+    executeConfirmSubscriptionCheckout('shop-1', { json: async () => ({ sessionId: 'cs_1' }) } as unknown as HttpRequest);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.STRIPE_SECRET_KEY = 'sk_test';
+    stripeMock.checkout.sessions.retrieve.mockResolvedValue(completedSession as never);
+  });
+  afterEach(() => {
+    delete process.env.STRIPE_SECRET_KEY;
+  });
+
+  it('confirming logs one subscription.upgrade row attributed to the owner', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue(defaultSubscription('shop-1', 'plan-basic', 'x'));
+    await confirm();
+    expect(logAudit).toHaveBeenCalledTimes(1);
+    expect(logAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'subscription.upgrade',
+        actorType: 'owner',
+        actorId: 'u1',
+        shopId: 'shop-1',
+        changes: [{ field: 'planId', from: 'plan-basic', to: 'plan-pro' }],
+      }),
+    );
+  });
+
+  it('confirming after the webhook already attached the subscription logs nothing', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue({ ...paidOn('plan-pro'), billingSubscriptionId: 'sub_new' });
+    await confirm();
+    expect(logAudit).not.toHaveBeenCalled();
+  });
+
+  it('the raw webhook path logs as system/stripeWebhook', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue(defaultSubscription('shop-1', 'plan-basic', 'x'));
+    await executeHandleCheckoutSessionCompleted({
+      shopId: 'shop-1',
+      planId: 'plan-pro',
+      billingInterval: 'monthly',
+      billingSubscriptionId: 'sub_new',
+      billingCustomerId: 'cus_new',
+    });
+    expect(logAudit).toHaveBeenCalledTimes(1);
+    expect(logAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'subscription.upgrade', actorType: 'system', actorId: 'stripeWebhook' }),
+    );
   });
 });
