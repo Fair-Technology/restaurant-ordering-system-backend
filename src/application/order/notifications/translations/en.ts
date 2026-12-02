@@ -71,7 +71,7 @@ export const en: EmailTexts = {
   orderOutForDeliveryLine: 'Your order is on its way.',
   orderReadyLine: (dineIn) => (dineIn ? 'Your order is ready.' : 'Your order is ready to collect.'),
   orderCancelledLine: 'You cancelled your order.',
-  refundCancelledByRestaurant: (sentence) => `The restaurant has cancelled your order: ${sentence} `,
+  refundCancelledByRestaurant: (sentence) => (sentence ? `The restaurant has cancelled your order: ${sentence} ` : 'The restaurant has cancelled your order. '),
   orderRefundedLine: (amount, closesOrder) =>
     `We have refunded ${amount} to you. It can take a few days to appear, depending on your bank.${closesOrder ? ' This closes your order.' : ''}`,
   paymentReserved: (total, shopName) => `Amount reserved: ${total} – you are only charged when ${shopName} accepts.`,

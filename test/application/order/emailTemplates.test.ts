@@ -73,6 +73,40 @@ describe('order emails', () => {
     expect(mail.text).not.toContain('beendet');
   });
 
+  describe('staff cancel-order refund emails', () => {
+    const cancelled = (reasonCode: 'other' | 'too_busy', language: 'de' | 'en') =>
+      buildOrderEmail({
+        kind: 'order_refunded',
+        order: {
+          ...ACCEPTED_CARD_ORDER,
+          language,
+          refunds: [{ id: 'r1', amountCents: 300, reason: reasonCode, reasonCode, at: 'x', actor: { type: 'staff', id: 's1' }, stripeRefundId: 're_1' }],
+        },
+        shop: CARD_SHOP,
+        customerOrderUrl,
+        adminOrdersUrl,
+      });
+
+    it("reason 'other' shows no reason sentence (en)", () => {
+      const { text } = cancelled('other', 'en');
+      expect(text).toContain('The restaurant has cancelled your order.');
+      expect(text).not.toContain('cancelled your order:');
+      expect(text).not.toContain('could not take your order');
+    });
+
+    it("reason 'other' shows no reason sentence (de)", () => {
+      const { text } = cancelled('other', 'de');
+      expect(text).toContain('Das Restaurant hat Ihre Bestellung storniert.');
+      expect(text).not.toContain('storniert:');
+      expect(text).not.toContain('konnte Ihre Bestellung nicht annehmen');
+    });
+
+    it("reason 'too_busy' still appends its sentence", () => {
+      expect(cancelled('too_busy', 'en').text).toContain('cancelled your order: The restaurant is too busy right now.');
+      expect(cancelled('too_busy', 'de').text).toContain('Bestellung storniert: Das Restaurant ist gerade zu ausgelastet.');
+    });
+  });
+
   it('a refund that ends the order says so', () => {
     const mail = build('order_refunded', {
       ...ACCEPTED_CARD_ORDER,
