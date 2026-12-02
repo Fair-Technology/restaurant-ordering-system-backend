@@ -4919,9 +4919,10 @@ superadmin (§11 "Superadmin").
 **Platform default banner (2026-11-29, backend built; storefront/admin UI is a
 separate frontend ticket):** a shop with no cover of its own now shows the
 superadmin's chosen default (§ "Platform default cover") instead of the
-storefront's hardcoded built-in photo. It applies only when a default is
+storefront's built-in fallback. It applies only when a default is
 configured and, publicly, the shop's "Show banner" is not off; with no platform
-default the built-in photo stays the last-resort fallback. The shop's own
+default the generated accent-colour block with the shop name (not a photo; see
+"Generated last-resort cover" below) stays the last-resort fallback. The shop's own
 uploaded or picked cover is never affected, and the default is never copied onto
 the shop: it is computed at read time, so a swap by the superadmin shows
 immediately. It is exposed as `branding.defaultHeroImageUrl` /
@@ -4934,15 +4935,29 @@ regardless of "Show banner", so Settings → Look can preview what would display
 Image box in Settings → Look now always shows the exact photo guests see,
 labelled "Default photo" / "Standardfoto" whenever it isn't the shop's own:
 own cover → platform default (`branding.defaultHeroImageUrl`) → the
-storefront's bundled built-in photo as the last resort. That built-in photo
-is `rs-storefront/src/assets/default-cover.jpg`; since rs-admin and
-rs-storefront don't share a package, rs-admin keeps its own byte-identical
-copy at `rs-admin/src/assets/default-cover.jpg` — if the storefront's default
-image is ever replaced, copy it into rs-admin too so the two stay in sync.
+generated accent-colour block as the last resort (the former bundled photo
+was replaced 2026-12-03, t_b6cdbc5a). rs-admin and rs-storefront don't share a
+package, so each independently generates the same kind of block
+(`src/utils/defaultCoverImage.ts` in each repo): a rect filled with the shop's
+accent colour plus the shop's name as centred text, white or near-black for
+contrast, built as an inline SVG `data:` URI at render time. There is no asset
+file to keep in sync and no network request.
 Logo and Cover Image uploads now use the same hidden-input-plus-button
 pattern as dish/combo photos ("Add logo"/"Replace logo",
 "Add photo"/"Replace photo") instead of the native "Choose file" control;
 the underlying upload, validation and crop flow is unchanged.
+
+**Generated last-resort cover (2026-12-03, t_b6cdbc5a):** the bundled
+last-resort cover was replaced from a static stock-photo JPG with a generated
+neutral colour block (the shop's accent colour, `branding.accentColor`, falling
+back to the platform default `#C2410C`, plus the shop name), in both
+rs-storefront and rs-admin, to remove any third-party or licensed image content
+from the bundled fallback. This is unrelated to the superadmin-managed platform
+library, which is a separate concern tracked separately. Both bundled files
+(`rs-storefront/src/assets/default-cover.jpg` and rs-admin's copy) were deleted.
+Nothing downstream changed: the precedence (own cover → platform default →
+last resort), the API shape and `defaultHeroImageUrl` / `defaultHeroCardImageUrl`
+are as before; only the very-last-resort visual differs.
 
 **Logo includes name (2026-11-30, t_125a1e82):** `ShopBranding.logoIncludesName`
 is an optional boolean saying the uploaded logo image already contains the
