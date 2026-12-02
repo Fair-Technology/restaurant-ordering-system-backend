@@ -4888,6 +4888,15 @@ own cover photo.
 Cover image preview fix (2026-11-30): the preview always shows the full banner
 image, uncovered, at `w-36 sm:w-44`, and its aspect ratio follows the shared
 cover ratio constant (`COVER_IMAGE_RULE.aspect`) instead of a hard-coded value.
+
+**Admin Settings → Zeiten und Schliesstage (2026-12-02, rs-admin, t_36a515a1):**
+a single-day closure only needs the start date ("Datum"); the end date
+("Enddatum", now labelled "(optional)") defaults to the start date when left
+blank. This was already the behaviour in code and is now locked down by a
+regression test (same-day closure with only "Datum" filled). The "Add closure"
+button now always shows a reason when it is disabled: no date picked yet
+(neutral hint `shops.closuresPickDate`), the picked date is in the past, or the
+end date is before the start date (the latter two stay in red error styling).
 "Default photo" (localized, `shops.coverDefaultLabel`) is now plain text next to
 the row title, not drawn over the picture, and only shows when the image shown
 is a platform/bundled default (never once the shop has its own cover). The
