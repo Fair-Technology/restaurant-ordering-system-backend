@@ -1151,6 +1151,10 @@ count the same or reduces it still succeeds.
 
 - **Sizes** (variant groups): named options each with a price difference
   (26cm +€0, 32cm +€3.50) and its own availability.
+- The storefront dish popup labels a variant group's badge "Choose 1" / "1 wählen"
+  (not "Optional"): exactly one option is always selected and cannot be deselected,
+  matching the admin's own "Required · choose 1" wording for variants. Only extras
+  keep the "Optional" badge (fixed 2026-12-02; `rs-storefront` `ProductModal.tsx`).
 - **Extras** (add-on groups): one or more groups ("Choose a base", "Toppings"),
   each with a minimum and maximum number of picks, options with price
   differences and their own availability. An extra can also carry an optional
