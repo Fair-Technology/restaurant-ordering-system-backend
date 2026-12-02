@@ -62,7 +62,7 @@ export async function executeRetrySubscriptionPayment(
       action: 'subscription.payment_retried',
       entityType: 'subscription',
       entityId: sub.id,
-      entityName: `Shop ${shopId}`,
+      entityName: access.shop.name,
       shopId,
       changes: [],
     });

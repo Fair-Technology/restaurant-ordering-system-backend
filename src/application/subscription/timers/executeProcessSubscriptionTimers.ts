@@ -111,13 +111,14 @@ export async function executeProcessSubscriptionTimers(input: { now: Date }): Pr
           updatedAt: now.toISOString(),
         };
         await upsertSubscription(next);
+        const expiredShop = await findShopById(sub.shopId);
         await logAudit({
           actorType: 'system',
           actorId: 'system',
           action: 'subscription.override_expired',
           entityType: 'subscription',
           entityId: sub.id,
-          entityName: `Shop ${sub.shopId}`,
+          entityName: expiredShop?.name ?? `Shop ${sub.shopId}`,
           shopId: sub.shopId,
           changes: [{ field: 'planId', from: before, to: next.planId }],
         });

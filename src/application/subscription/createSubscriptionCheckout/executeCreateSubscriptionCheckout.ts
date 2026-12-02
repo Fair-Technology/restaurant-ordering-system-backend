@@ -136,7 +136,7 @@ export async function executeCreateSubscriptionCheckout(
         action: 'subscription.upgrade',
         entityType: 'subscription',
         entityId: sub.id,
-        entityName: `Shop ${shopId}`,
+        entityName: shop.name,
         shopId,
         changes: [{ field: 'planId', from: current.id, to: target.id }],
       });
@@ -172,7 +172,7 @@ export async function executeCreateSubscriptionCheckout(
       action: 'subscription.change_scheduled',
       entityType: 'subscription',
       entityId: sub.id,
-      entityName: `Shop ${shopId}`,
+      entityName: shop.name,
       shopId,
       changes: [{ field: 'planId', from: current.id, to: target.id }],
     });

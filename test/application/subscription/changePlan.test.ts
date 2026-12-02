@@ -308,6 +308,7 @@ describe('first subscribe via Checkout', () => {
     expect(logAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'subscription.upgrade',
+        entityName: CARD_SHOP.name,
         actorType: 'owner',
         actorId: 'u1',
         shopId: 'shop-1',
@@ -333,7 +334,7 @@ describe('first subscribe via Checkout', () => {
     });
     expect(logAudit).toHaveBeenCalledTimes(1);
     expect(logAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'subscription.upgrade', actorType: 'system', actorId: 'stripeWebhook' }),
+      expect.objectContaining({ action: 'subscription.upgrade', actorType: 'system', actorId: 'stripeWebhook', entityName: CARD_SHOP.name }),
     );
   });
 });

@@ -33,12 +33,16 @@ vi.mock('../../../src/infrastructure/cosmos/plan/CosmosPlanRepository', () => ({
   findPlanById: vi.fn(async (id: string) => PLANS[id] ?? null),
   findDefaultPlan: vi.fn(async () => PLANS['plan-basic']),
 }));
+vi.mock('../../../src/infrastructure/cosmos/shop/CosmosShopRepository', () => ({
+  findShopById: vi.fn(async () => ({ id: 'shop-1', name: 'Bella Pizza' })),
+}));
 vi.mock('../../../src/application/_shared/auditHelpers', () => ({ logAudit: vi.fn(async () => undefined) }));
 
 import {
   findSubscriptionByShopId,
   upsertSubscription,
 } from '../../../src/infrastructure/cosmos/subscription/CosmosSubscriptionRepository';
+import { logAudit } from '../../../src/application/_shared/auditHelpers';
 import { upsertPlatformOperator } from '../../../src/infrastructure/cosmos/platformOperator/CosmosPlatformOperatorRepository';
 import { executeOverrideShopSubscription } from '../../../src/application/subscription/overrideShopSubscription/executeOverrideShopSubscription';
 import { defaultSubscription } from '../../../src/domain/subscription/ShopSubscription';
@@ -103,6 +107,12 @@ describe('executeOverrideShopSubscription', () => {
     (upsertPlatformOperator as any).mockRejectedValueOnce(new Error('cosmos down'));
     const res = await run('plan-max');
     expect(res.ok).toBe(true);
+  });
+
+  it('logs the audit entry with the shop name, not the id', async () => {
+    (findSubscriptionByShopId as any).mockResolvedValue({ ...BASE, planId: 'plan-pro', planSource: 'billing' });
+    await run('plan-max');
+    expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({ entityName: 'Bella Pizza', shopId: 'shop-1' }));
   });
 
   it('rejects a lower plan than the one in force', async () => {
