@@ -1916,6 +1916,17 @@ more staff than the lower tier allows must remove them first.
 > click or Cancel close it with no API call. The scheduled-cancellation banner and its keep-plan
 > button are unchanged.
 >
+> Decided 2026-12-02: once a downgrade or cancel-to-free is scheduled (confirm dialog accepted), the
+> **target** plan's card on the rs-admin Subscription page (`src/pages/SubscriptionPage.tsx`) shows a
+> "Geplant"/"Scheduled" badge in its header and its CTA becomes a disabled "Ab {date}"/"From {date}" button
+> (the date is `subscription.currentPeriodEnd`, the same field the confirm dialog already shows), instead of
+> an empty footer or a live downgrade button. This applies both to a whole-subscription cancellation
+> (`cancelAtPeriodEnd`, target = the free/default plan) and to a scheduled downgrade between two paid plans
+> (`scheduledChange`, target = `scheduledChange.planId`). The card never gets a second "keep current plan"
+> button — the scheduled-change banner's "Plan behalten"/"Keep Plan" button stays the only way to resume;
+> clicking it (`cancelScheduledChange`) clears the schedule and the card returns to its normal state once the
+> subscription query refetches.
+>
 > **Fixed 2026-12-02.** Subscribing to a paid plan for the first time — a brand-new Stripe Checkout
 > Session, before the shop has any `billingSubscriptionId` — applied the plan but wrote no Activity row:
 > `executeHandleCheckoutSessionCompleted` never called `logAudit`. It now logs `subscription.upgrade`
