@@ -5555,12 +5555,25 @@ silently deploy as dev. Rollback after real data exists is re-promoting the
 previous tag; **production is never torn down once it holds data**, since
 deleting the Cosmos account destroys its continuous backups.
 
-**Front-ends bake their configuration in at build time** (Vite inlines every
-`VITE_*` value), so a front-end promoted unchanged from dev would call the dev
-API with the test Stripe key. **No front-end is promoted to production until its
-promote job rebuilds the tagged commit under the production environment's
-variables.** Every variable a front-end reads must also be mapped in its
-workflow's build step, or it silently becomes `undefined`.
+**The front-ends are in a mixed state.** rs-storefront builds once with no
+`VITE_*` values baked in: the app reads `API_BASE_URL` and `STRIPE_PUBLIC_KEY` at
+start from `/config.json` (fetched with `cache: 'no-store'`), and every
+environment (dev, preview, production) gets its own `config.json` written at
+**deploy** time from that environment's GitHub variables. The variable names are
+unchanged (`VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY`); only the file's own
+keys drop the prefix. Production never rebuilds the storefront: its promote job
+downloads the exact `dist-<sha>` artifact the dev run already tested, writes
+production's `config.json`, checks that file (non-empty, `https://`, no
+`-dev`/`localhost`, `pk_live_*`), and deploys. A variable not read into
+`config.json` becomes an empty string, which the app's own "Configuration error:
+missing X" guard catches; it is not a silent `undefined`.
+
+rs-admin and rs-superadmin still bake their configuration in at build time (Vite
+inlines every `VITE_*` value), so a build promoted unchanged from dev would call
+the dev API. **Neither is promoted to production until its promote job rebuilds
+the tagged commit under the production environment's variables**, and that is
+still how both promote today. Every variable they read must also be mapped in
+their workflow's build step, or it silently becomes `undefined`.
 
 The dev build also guards container creation: `npm test` fails if
 `infra/main.bicep` gains a Cosmos container that is not yet recorded in
