@@ -7622,57 +7622,6 @@
         }
       }
     },
-    "/shops/{shopId}/realtime/negotiate": {
-      "get": {
-        "summary": "Open the live order channel",
-        "description": "Returns a Web PubSub client URL and access token (valid 60 minutes) for the hub `orders`, joined to the group named by the shop id. The client receives `{\"type\":\"new-order\",\"orderId\":\"...\"}` and refetches the order queue. Both fields are null when Web PubSub is not configured; the client then keeps polling.",
-        "operationId": "negotiateRealtime",
-        "tags": [
-          "Orders"
-        ],
-        "security": [],
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RealtimeConnectionDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
     "/shops/{shopId}/reports/sales": {
       "get": {
         "description": "Access: the restaurant's owner or staff with the `view_reports` permission; platform operators (Platform.Owner, Platform.Support, Platform.ReadOnly) may also read. A read never writes.",
@@ -19087,24 +19036,6 @@
         "required": [
           "shopId",
           "items"
-        ],
-        "additionalProperties": false
-      },
-      "RealtimeConnectionDto": {
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string",
-            "nullable": true
-          },
-          "accessToken": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "url",
-          "accessToken"
         ],
         "additionalProperties": false
       },

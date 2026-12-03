@@ -50,21 +50,11 @@ Vault keys for the last three: `RESTAURANT_ORDERING_<ENV>_VAPID_PUBLIC_KEY`,
 `RESTAURANT_ORDERING_<ENV>_VAPID_PRIVATE_KEY` and
 `RESTAURANT_ORDERING_<ENV>_VAPID_SUBJECT`.
 
-`WEB_PUBSUB_CONNECTION_STRING` is template-managed and does not belong in this command.
+**Web Push loses its settings quietly.** Installed devices receive Web Push, and
+it is configured only by the VAPID app settings. If they are missing, push
+silently does nothing — no error, no failed request, nothing in the logs. The
+admin keeps polling, but installed devices stop getting notified.
 
-**The live order channel loses its settings quietly.** The kitchen board holds
-a WebSocket to Web PubSub and receives Web Push on installed devices; both are
-configured only by these app settings. If they are missing, `negotiate` answers
-`{ "url": null, "accessToken": null }` and the board falls back to polling —
-no error, no failed request, nothing in the logs. The board just stops updating
-on its own. Check `GET /api/shops/{shopId}/realtime/negotiate` after any
-deployment; a healthy channel returns a `wss://…/client/hubs/orders` URL.
-
-- `WEB_PUBSUB_CONNECTION_STRING` — a fresh template deploy sets this itself
-  from the resource's own key (`webPubSub.listKeys()` in `main.bicep`); it is
-  listed here because dev is not redeployed from the template and because the
-  value can always be re-read from Azure rather than regenerated:
-  `az rest --method post --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/rg-restaurant-ordering-system-<env>/providers/Microsoft.SignalRService/webPubSub/restaurant-ordering-system-wps-<env>/listKeys?api-version=2024-03-01"`.
 - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` — the template never
   sets these. The **private key cannot be regenerated without invalidating every
   browser push subscription already stored** (each one is bound to that key), so
@@ -72,10 +62,9 @@ deployment; a healthy channel returns a `wss://…/client/hubs/orders` URL.
   is derived from the private one (P-256, uncompressed point, base64url), so it
   is never a separate secret to keep. `VAPID_SUBJECT` is a `mailto:` address.
 
-The template picks the Web PubSub tier by environment: `Free_F1` for dev (20
-concurrent connections, 20 000 messages a day, $0) and `Standard_S1` otherwise.
-A dev channel that outgrows those limits needs a paid tier — change the `sku`
-line in `main.bicep`, or the board starts dropping its connection.
+The existing dev Web PubSub resource (`restaurant-ordering-system-wps-dev`) is now
+orphaned: the template no longer creates it and nothing in the app uses it. Manish
+will delete it by hand from Azure later.
 
 **2. The GitHub deployment credential — optional, the template can create it.**
 Set `githubFederatedSubject` (the classic form, e.g.
@@ -222,8 +211,8 @@ from the vault `.env` (step 1) straight after any deployment: `COSMOS_DB_KEY`,
 `STORAGE_ACCOUNT_KEY`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`,
 `ENTRA_TENANT_NAME`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `STRIPE_CONNECT_WEBHOOK_SECRET`, `STAFF_JWT_SECRET`, `VAPID_PUBLIC_KEY`,
-`VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Their absence disables the live order
-channel (VAPID) without any error. `WEB_PUBSUB_CONNECTION_STRING`, the email
+`VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Their absence disables Web Push
+(VAPID) without any error. The email
 settings and `STOREFRONT_BASE_URL` are template-managed and need no re-apply.
 
 ## Eight-year archive timer

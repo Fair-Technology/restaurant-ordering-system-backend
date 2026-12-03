@@ -1212,13 +1212,6 @@
         "Webhooks"
       ]
     },
-    "GET /shops/{shopId}/realtime/negotiate": {
-      "tags": [
-        "Orders"
-      ],
-      "summary": "Open the live order channel",
-      "description": "Returns a Web PubSub client URL and access token (valid 60 minutes) for the hub `orders`, joined to the group named by the shop id. The client receives `{\"type\":\"new-order\",\"orderId\":\"...\"}` and refetches the order queue. Both fields are null when Web PubSub is not configured; the client then keeps polling."
-    },
     "GET /shops/{shopId}/push/public-key": {
       "tags": [
         "Orders"

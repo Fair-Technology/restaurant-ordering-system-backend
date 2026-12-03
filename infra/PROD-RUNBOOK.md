@@ -118,15 +118,11 @@ mail not landing in spam. This is a rule, not a suggestion.
 
 ```bash
 az functionapp show -g rg-restaurant-ordering-system-prod -n restaurant-ordering-system --query state -o tsv   # Running
-curl -s https://restaurant-ordering-system.azurewebsites.net/api/shops/<shopId>/realtime/negotiate            # url must be a wss:// URL, not null
 az lock list -g rg-restaurant-ordering-system-prod -o table        # cosmos-delete-lock, CanNotDelete, on the Cosmos account
 az cosmosdb sql container list -g rg-restaurant-ordering-system-prod \
   -a restaurant-ordering-system-db-prod -d restaurant-ordering-system-db --query "[].name" -o tsv   # 17, matching infra/live-containers.json
 scripts/alerts/apply-alerts.sh prod                                  # specs §20 "Monitoring alerts"
 ```
-
-A `null` negotiate URL means the realtime settings (VAPID / `WEB_PUBSUB_CONNECTION_STRING`) are
-missing; it fails silently (see `infra/README.md`).
 
 ## 9. Known untested paths / open items before go-live
 
@@ -140,7 +136,7 @@ second hosting plan and move the Function App).
 - **Deployment storage via managed identity** (instead of dev's connection string) is untested end to end; the first deploy proves it.
 - **`records-archive` immutability policy** does not exist in dev and will be created fresh in prod. Locking is **irreversible**: confirm the 2922-day (8-year) retention figure first (prod-todo 4.4).
 - **Cosmos auto-failover** with `Continuous30Days` is untested (dev's account is on Continuous30Days with auto-failover on; the template has failover off). Open item, not assumed fine.
-- **Web PubSub network ACL — OPEN DECISION for the owner.** Dev restricts it with a `Deny` default ACL plus IP allow-rules; the template creates **no** ACL. This runbook does not decide which is right for prod. Decide before go-live.
+- **Web PubSub — moot.** The feature and its template resource were removed 2026-12-03, so the network ACL question is gone. The **dev** Web PubSub resource (`restaurant-ordering-system-wps-dev`) is an orphan Manish will delete by hand; nothing is left to decide for prod.
 - **Identity role assignments** (Cosmos data read, storage) are new vs dev; the Function App cannot read Cosmos without them, so verify the first deploy creates them.
 - **App settings** are replaced wholesale on every deploy (step 5/6).
 

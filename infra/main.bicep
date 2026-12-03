@@ -131,15 +131,6 @@ var staticApps = ['storefront', 'admin', 'superadmin']
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
-// Live order channel: the kitchen board holds a WebSocket here and refetches on a signal.
-// Free tier in dev; Standard otherwise.
-resource webPubSub 'Microsoft.SignalRService/webPubSub@2024-03-01' = {
-  name: '${prefix}-wps-${env}'
-  location: location
-  sku: { name: env == 'dev' ? 'Free_F1' : 'Standard_S1', capacity: 1 }
-  properties: {}
-}
-
 // Order emails (received, accepted, ready, declined, cancelled, "order waiting" alert) and
 // invoice PDFs go through this. Data location is EU-only like everything else (see header).
 resource emailService 'Microsoft.Communication/emailServices@2023-04-01' = {
@@ -406,7 +397,6 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'COSMOS_USAGE_CONTAINER', value: 'shop_usage' }
         { name: 'COSMOS_CHECKOUT_SESSION_CONTAINER', value: 'checkout_sessions' }
         { name: 'COSMOS_PUSH_SUBSCRIPTIONS_CONTAINER', value: 'push_subscriptions' }
-        { name: 'WEB_PUBSUB_CONNECTION_STRING', value: webPubSub.listKeys().primaryConnectionString }
         { name: 'EMAIL_TRANSPORT', value: emailTransport }
         { name: 'ACS_EMAIL_SENDER', value: emailSenderAddress }
         { name: 'ACS_EMAIL_CONNECTION_STRING', value: emailCommService.listKeys().primaryConnectionString }
