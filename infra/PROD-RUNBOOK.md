@@ -187,12 +187,13 @@ scripts/alerts/apply-alerts.sh prod                                  # specs §2
 
 Source: `~/HermesWorkspace/Reports/e2e-walkthrough/BICEP-VS-DEV-2026-12-03.md`. The template was
 checked only by a read-only `what-if` against **dev** on 2026-12-03. It is a clean-slate design,
-**not** an exact copy of dev, and has **never been deployed anywhere**. **No rehearsal (not even
-`what-if`) has run against a throwaway resource group yet**, and none may run until Manish approves
-it in kanban task t_b5358fd5's comments. Never apply this template to dev as is (it would create a
+**not** an exact copy of dev. A throwaway-group rehearsal **did** run on 2026-12-03 in
+`rg-speiseland-rehearsal` (§12/§12a) and its second deploy succeeded, but **production itself has
+still never been deployed to**. The items below, plus the "not proven" list in §12a (live traffic,
+secrets end to end, email, Stripe, sign-in), are still open. Never apply this template to dev as is (it would create a
 second hosting plan and move the Function App).
 
-- **Deployment storage via managed identity** (instead of dev's connection string) is untested end to end; the first deploy proves it.
+- **Deployment storage via managed identity** (instead of dev's connection string): the rehearsal's second deploy showed the Function App reaches `Running` and loads the package through identity-based deployment storage (§12a), so this is no longer fully untested. Production itself is still unproven, and the package-publish anomaly from §12a (502s from `az functionapp deploy --type zip`) is unresolved.
 - **`records-archive` immutability policy** does not exist in dev and will be created fresh in prod. Locking is **irreversible**: confirm the 2922-day (8-year) retention figure first (prod-todo 4.4).
 - **Cosmos auto-failover** with `Continuous30Days` is untested (dev's account is on Continuous30Days with auto-failover on; the template has failover off). Open item, not assumed fine. Decided: failover stays off in the template (single region, no benefit from auto-failover without a second region to fail over to); this is deliberate, not an oversight.
 - **Web PubSub — moot.** The feature and its template resource were removed 2026-12-03, so the network ACL question is gone. The **dev** Web PubSub resource (`restaurant-ordering-system-wps-dev`) is an orphan Manish will delete by hand; nothing is left to decide for prod.
