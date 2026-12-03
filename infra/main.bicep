@@ -193,6 +193,22 @@ resource database 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024-11-15
   properties: { resource: { id: databaseName } }
 }
 
+// Production hardening (docs/specs.md §20): blocks `az cosmosdb delete` and portal delete on
+// the account. Scoped to the Cosmos account only, not the resource group, so other prod
+// resources stay deletable if ever needed. This is deliberately NOT removable by a template
+// re-run with a different env value — only env=='prod' ever creates it, and removing it when
+// env stays 'prod' requires deleting this resource from the template, which is a reviewable
+// code change. To actually delete the account later (e.g. decommissioning), a human must first
+// run `az lock delete` by hand — see infra/README.md.
+resource cosmosDeleteLock 'Microsoft.Authorization/locks@2020-05-01' = if (env == 'prod') {
+  name: 'cosmos-delete-lock'
+  scope: cosmos
+  properties: {
+    level: 'CanNotDelete'
+    notes: 'Production Cosmos account (docs/specs.md §20). Remove deliberately with az lock delete before any intended deletion of the account — see infra/README.md.'
+  }
+}
+
 resource cosmosContainers 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = [for c in containers: {
   parent: database
   name: c.name

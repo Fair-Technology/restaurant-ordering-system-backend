@@ -235,6 +235,24 @@ the Cosmos data-plane **Built-in Data Reader** role on the app database — the
 template creates that assignment (`identityCosmosRead`). Blob write comes from the
 existing Storage Blob Data Owner assignment (`identityStorageAccess`).
 
+## Cosmos delete lock (production only)
+
+When `env == 'prod'`, `main.bicep` creates a `CanNotDelete` management lock named
+`cosmos-delete-lock` on the Cosmos account (the account only, not the resource group).
+It blocks `az cosmosdb delete` and the portal's delete button; it does **not** block
+writes, schema changes or container operations.
+
+To delete the account on purpose later, a human must remove the lock first, deliberately:
+
+```bash
+az lock delete --name cosmos-delete-lock \
+  -g rg-restaurant-ordering-system-prod \
+  --resource-name restaurant-ordering-system-db-prod \
+  --resource-type Microsoft.DocumentDB/databaseAccounts
+```
+
+then proceed with the deletion. Never automate this removal.
+
 ## Card payments and invoices
 
 Every order is paid by card. At checkout the diner's card is only **reserved**
