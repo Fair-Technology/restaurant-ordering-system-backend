@@ -175,6 +175,39 @@ describe('logo upload is capped, type-checked and normalised', () => {
     expect(deleteBlob).not.toHaveBeenCalled();
   });
 
+  it('deletes the previous logo only after the shop update succeeds', async () => {
+    vi.mocked(findShopById).mockResolvedValue(
+      makeShop({ logoUrl: BASE + 'shops/shop-1/branding/old.png', heroImageUrl: null, accentColor: null }),
+    );
+    vi.mocked(deleteBlob).mockClear();
+    expect((await executeSetShopLogo(setReq, httpRequest)).ok).toBe(true);
+    expect(vi.mocked(updateShop).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(deleteBlob).mock.invocationCallOrder[0],
+    );
+  });
+
+  it('keeps the previous logo blob when the shop update fails', async () => {
+    vi.mocked(findShopById).mockResolvedValue(
+      makeShop({ logoUrl: BASE + 'shops/shop-1/branding/old.png', heroImageUrl: null, accentColor: null }),
+    );
+    vi.mocked(deleteBlob).mockClear();
+    vi.mocked(updateShop).mockRejectedValue(new Error('cosmos down'));
+    const r = await executeSetShopLogo(setReq, httpRequest);
+    expect(r.ok).toBe(false);
+    expect(deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('still succeeds when deleting the previous logo blob throws', async () => {
+    vi.mocked(findShopById).mockResolvedValue(
+      makeShop({ logoUrl: BASE + 'shops/shop-1/branding/old.png', heroImageUrl: null, accentColor: null }),
+    );
+    vi.mocked(deleteBlob).mockRejectedValue(new Error('storage down'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await executeSetShopLogo(setReq, httpRequest);
+    spy.mockRestore();
+    expect(r.ok).toBe(true);
+  });
+
   it('does not delete the previous logo when the upload is refused', async () => {
     vi.mocked(findShopById).mockResolvedValue(
       makeShop({ logoUrl: BASE + 'shops/shop-1/branding/old.png', heroImageUrl: null, accentColor: null }),
