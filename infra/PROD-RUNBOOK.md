@@ -30,6 +30,22 @@ route in `docs/prod-runbook.md` is **superseded**; do not mix the two (names and
 The 17 Cosmos containers in `main.bicep`'s `containers` array (including `option_groups`) match
 `infra/live-containers.json` exactly.
 
+## 1a. Deploy order — hard rule
+
+Always deploy in this order:
+
+1. **Infrastructure (Bicep)** first (section 5).
+2. **Secret app settings** second (section 6; the exact command is in `infra/README.md`,
+   "Creating a new environment", point 1, so it is not repeated here).
+3. **App package** (the function code zip) last.
+
+Why: the Function App's worker loads the code (`dist/index.js`) regardless of order, but it
+**refuses to index or start the functions until the required secrets exist**. Observed failure,
+2026-12-03 rehearsal: `Worker was unable to load entry point dist/index.js: STORAGE_ACCOUNT_NAME and
+STORAGE_ACCOUNT_KEY environment variables are required`. The app loads its code but fails to index
+functions until the secrets exist. Deploying the package before the secrets exist does not fail
+loudly at deploy time; it fails at runtime/startup.
+
 ## 2. Local compile checks (no Azure calls)
 
 ```bash
@@ -77,6 +93,35 @@ Cosmos delete lock would block deleting the dry-run group's Cosmos account (and 
 real rehearsal is run with `env=prod`: remove the lock first (see `infra/README.md`) or override
 `env` for the rehearsal. Global names used in a rehearsal are also globally occupied until deleted.
 
+## 4a. Rehearsal recipe (repeat for the next rehearsal)
+
+Distinct from section 4 (what-if only): a real deploy into a disposable group, from the
+2026-12-03 rehearsal (§12). Any command shown is an example: documentation only, do not run
+without approval.
+
+1. **Temporary parameter file with overridden names.** Copy `infra/main.prod.bicepparam` to a
+   temporary file and override `functionAppName`, `storageAccountName` and `cosmosAccountName` so
+   they do not collide with the real prod globally-unique names. Keep this file **outside the
+   repo** (not committed, not tracked); it exists only on the operator's machine for the
+   rehearsal.
+2. **Deploy with `env=prod`**, not another throwaway value, so the Cosmos delete lock is created
+   and exercised exactly as a real prod deploy would.
+3. **Remove the Cosmos delete lock before deleting the group** (§12 point 3; `infra/README.md`,
+   "Cosmos delete lock"). Otherwise deleting anything under the Cosmos account (account,
+   database, containers) is blocked.
+4. **Force-delete the Log Analytics workspace** as part of teardown. Azure soft-deletes these by
+   default, so a normal group delete can leave a soft-deleted workspace that still occupies the
+   name.
+5. **Verify the global names are free again** after teardown (Function App, storage account,
+   Cosmos account) with the name-availability checks in section 3.
+6. **Operator note:** Manish deleted nothing in dev or production during the 2026-12-03
+   rehearsal; only resources inside the disposable throwaway group were touched and removed.
+
+```bash
+# Example only (documentation only, do not run without approval); <tmp-params> lives outside the repo
+az deployment group create -g rg-speiseland-rehearsal -f infra/main.bicep -p <tmp-params>
+```
+
 ## 5. Real deploy (do not run until approved)
 
 ```bash
@@ -100,6 +145,20 @@ restaurant-ordering-system`. It sets, by name: `COSMOS_DB_KEY`, `STORAGE_ACCOUNT
 
 GitHub production-environment secrets (`AZURE_CLIENT_ID_PROD`, per-frontend
 `AZURE_STATIC_WEB_APPS_API_TOKEN_PROD`; prod-todo 2.3) are separate: they are set in GitHub, not Azure.
+
+## 6a. Build once, promote the same backend package
+
+`promote.yml` deploys the dev-**built** backend artifact for a given commit into each
+environment; the backend build is never re-run per environment. Settings and secrets always come
+from the target environment (Azure app settings / GitHub environment secrets), never baked into
+or sourced from the build itself. The three frontends are the exception: see section 6b.
+
+## 6b. Production frontend builds (storefront, admin, superadmin)
+
+Unlike the backend, each of the three Vite frontends (storefront, admin, superadmin) bakes its
+`VITE_*` environment values into the built static files at build time. Each therefore needs its
+**own dedicated production build**, made with the prod `VITE_*` values; the dev build must not be
+reused. The check that nothing from dev leaked is row 14 of the evidence table (section 11).
 
 ## 7. Email before the legal takedown timer — hard go-live ordering rule
 
@@ -178,6 +237,7 @@ Nothing on this list counts as "done" without a named piece of evidence recorded
 | 11. Takedown timer enabled | Unattended daily timer runs before email works (notices dropped), or wrongly takes a restaurant offline unwatched | Enabled only after item 7 is evidenced done; first scheduled run observed in the Function App log, confirming no restaurant wrongly taken offline | Function App log stream / Application Insights, morning after first enablement | Manish | | Disable the timer (flag or function-level); manually check any restaurant it actioned |
 | 12. Friendly-restaurant dry run | Full real-world flow has never run end to end | One real restaurant through onboarding, menu setup, Stripe Connect, real order, real refund, invoice, confirmation email, and owner's explicit acceptance of the three legal documents (terms/takedown/content policy per specs); evidence noted per step | Production, one cooperative restaurant | Manish | | Pause that restaurant's shop (owner-visible toggle); test order/refund nets to zero |
 | 13. Rollback (general) | Not covered by per-row notes | n/a (documents policy, not an event) | Runbook §10 "Rollback" | Manish | | Standing rule: re-promote the previous tag via `promote.yml`, or switch the specific setting/flag back, or use the relevant restore point; production is never torn down once it holds data, whichever row failed |
+| 14. Production frontend builds are prod-only (no dev leakage) | A dev-built frontend is shipped to production, leaking dev infrastructure identifiers/URLs client-side | `grep -r` the built production output of storefront, admin and superadmin for the dev API host `restaurant-ordering-system-dev`, the dev Entra tenant/client ids, and the literal string `localhost`: ZERO hits across all three apps' built files | `grep -r` on each app's build output dir (`dist/`) after a production build, before any deploy (§6b) | Manish | | n/a; re-run the production build with correct `VITE_*` values and redeploy |
 
 ## 12. Found by the rehearsal 2026-12-03
 
@@ -202,3 +262,26 @@ proves a template, which is exactly why this rehearsal step exists.
    including during a rehearsal teardown.
 
 Both fixes are in `infra/main.bicep`; see git history for this section's companion commit.
+
+## 12a. Rehearsal result 2026-12-03
+
+Outcome of the rehearsal in `rg-speiseland-rehearsal` (since deleted):
+
+- `az bicep build`/`build-params`/`lint` and `what-if` all passed, but the **first real
+  deployment failed** (the two bugs in §12, fixed in a companion commit).
+- The **second deployment succeeded**, in about 2 minutes.
+- Confirmed after deploy: 17 Cosmos containers matching `infra/live-containers.json`; the Cosmos
+  delete lock present; `records-archive` confirmed **unlocked**, with the 8-year (2922-day)
+  retention figure set; the Function App (identity-based deployment storage, not a connection
+  string) reached `Running` and loaded the app package from that storage; both federated
+  credentials (`githubCredential` and `githubCredentialImmutable`) were created, so the
+  race-condition fix held.
+
+**Not proven by this rehearsal** (a limitation, not a success): live traffic, secrets (real
+values were not exercised end to end), email, Stripe, sign-in.
+
+**Package publish anomaly.** The first publish used `az functionapp deployment source config-zip`
+and worked. Two later attempts with `az functionapp deploy --type zip` each returned a 502 from
+the SCM (Kudu) endpoint; the cause is unexplained and unresolved. Production deploys go through
+the CI action in `promote.yml`, which this rehearsal did **not** exercise. So the 502s are a
+noted anomaly, not a blocker, but not something to assume is fixed.
