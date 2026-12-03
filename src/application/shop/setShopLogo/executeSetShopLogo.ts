@@ -60,14 +60,7 @@ export async function executeSetShopLogo(
     ]);
     if (uploadError) return uploadError;
 
-    // Delete old logo blob if it exists and differs from the new URL
     const oldLogoUrl = shop.branding?.logoUrl;
-    if (oldLogoUrl && oldLogoUrl !== request.url) {
-      const oldPath = ownedBlobPath(oldLogoUrl, shopBrandingFolder(shop.id));
-      if (oldPath) {
-        await deleteBlobWithVariants(oldPath, ['thumb']);
-      }
-    }
 
     const updatedBranding = {
       ...(shop.branding ?? { logoUrl: null, heroImageUrl: null, accentColor: null, logoIncludesName: false }),
@@ -81,6 +74,18 @@ export async function executeSetShopLogo(
     };
 
     const result = await updateShopInRepo(updatedShop);
+
+    // Delete the replaced file only after the database write succeeded.
+    if (oldLogoUrl && oldLogoUrl !== request.url) {
+      const oldPath = ownedBlobPath(oldLogoUrl, shopBrandingFolder(shop.id));
+      if (oldPath) {
+        try {
+          await deleteBlobWithVariants(oldPath, ['thumb']);
+        } catch (e: unknown) {
+          console.error('[setShopLogo] old blob delete failed:', e instanceof Error ? e.message : e);
+        }
+      }
+    }
 
     await logAudit({
       shopId: result.id,
