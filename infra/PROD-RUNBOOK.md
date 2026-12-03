@@ -155,10 +155,11 @@ or sourced from the build itself. The three frontends are the exception: see sec
 
 ## 6b. Production frontend builds (storefront, admin, superadmin)
 
-Unlike the backend, each of the three Vite frontends (storefront, admin, superadmin) bakes its
-`VITE_*` environment values into the built static files at build time. Each therefore needs its
-**own dedicated production build**, made with the prod `VITE_*` values; the dev build must not be
-reused. The check that nothing from dev leaked is row 14 of the evidence table (section 11).
+Unlike the backend, rs-admin and rs-superadmin bake their `VITE_*` environment values into the
+built static files at build time, so each needs its **own dedicated production build**, made with
+the prod `VITE_*` values; the dev build must not be reused. rs-storefront is the exception: it
+builds once with no environment values and reads `/config.json` at runtime, so production reuses
+the dev-built artifact and only its `config.json` is production-specific. The check that nothing from dev leaked is row 14 of the evidence table (section 11).
 
 ## 7. Email before the legal takedown timer — hard go-live ordering rule
 
@@ -293,7 +294,7 @@ noted anomaly, not a blocker, but not something to assume is fixed.
 
 | App | Promotion mechanism | What actually happens | Source refs |
 |---|---|---|---|
-| rs-storefront | `promote.yml` **rebuilds** the released commit under `environment: production` | Builds with the production `VITE_*` variables, deploys that output. Correct design. | `.github/workflows/promote.yml` (`environment: production`, "Build under the production variables" step) |
+| rs-storefront | `promote.yml` does **not** rebuild: it downloads the dev-built `dist-<sha>` artifact and deploys it with a production `config.json` (`environment: production`) | Finds the dev run that tested the released commit by SHA, downloads its artifact with `actions/download-artifact@v4`, writes `dist/config.json` from the `production` `VITE_API_BASE_URL` / `VITE_STRIPE_PUBLIC_KEY` variables, runs the guards on that file, deploys. No `npm ci` or `npm run build`; the bundle holds no environment values and reads `/config.json` at runtime. | `.github/workflows/promote.yml` ("Download the dev-built artifact", "Write dist/config.json ..." steps); `src/config/runtimeConfig.ts` |
 | rs-admin | Same: **rebuilds** under `environment: production` | Same as storefront. Correct design. | `.github/workflows/promote.yml` (`environment: production`, "Build under the production variables" step) |
 | rs-superadmin | Same: **rebuilds** the released commit under `environment: production` ("Promote commit to production") | Checks out the released commit, runs `npm ci` and `npm run build` with the production `VITE_*` variables, copies `staticwebapp.config.json` into `dist`, deploys that output. Same design as storefront/admin; it no longer reuses the dev-built artifact (previously a bug: the dev dist carried the dev `VITE_API_BASE_URL` and MSAL ids). | `.github/workflows/promote.yml` (`environment: production`, "Build under the production variables" step) |
 
@@ -301,7 +302,7 @@ noted anomaly, not a blocker, but not something to assume is fixed.
 
 | App | Required variables | Guards in `promote.yml` today |
 |---|---|---|
-| rs-storefront | `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY` | Both required (missing-var check); `VITE_API_BASE_URL` must be `https://` and not contain `-dev`; `VITE_STRIPE_PUBLIC_KEY` must start with `pk_live_`. Automatic promotion gated by repo variable `PROD_DEPLOY_ENABLED == 'true'` (present, confirmed). |
+| rs-storefront | `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY` (unchanged names; now written into the generated `dist/config.json` as `API_BASE_URL` / `STRIPE_PUBLIC_KEY`, not baked into a build) | The guards run against that generated `config.json`, not build-time env: both non-empty; `API_BASE_URL` must be `https://` and not contain `-dev` or `localhost`; `STRIPE_PUBLIC_KEY` must start with `pk_live_`. Automatic promotion gated by repo variable `PROD_DEPLOY_ENABLED == 'true'` (present, confirmed). |
 | rs-admin | `VITE_MSAL_CLIENT_ID`, `VITE_MSAL_TENANT_ID`, `VITE_MSAL_TENANT_NAME`, `VITE_MSAL_API_SCOPE`, `VITE_API_BASE_URL`, `VITE_SHOP_BASE_URL`, `VITE_STRIPE_PUBLISHABLE_KEY` | All seven required (missing-var check); `VITE_API_BASE_URL` and `VITE_SHOP_BASE_URL` must each be `https://` and not contain `-dev` (both present, confirmed); `VITE_STRIPE_PUBLISHABLE_KEY` must start with `pk_live_`; `PROD_DEPLOY_ENABLED` gate present. **No guard compares the MSAL ids to the dev tenant/client ids**; that gap is covered by the leakage scan below, run manually as evidence before go-live, not wired into the workflow. |
 | rs-superadmin | `VITE_MSAL_CLIENT_ID`, `VITE_MSAL_AUTHORITY`, `VITE_MSAL_TENANT_ID`, `VITE_MSAL_TENANT_NAME`, `VITE_MSAL_API_SCOPE`, `VITE_API_BASE_URL` | All six required (missing-var check); `VITE_API_BASE_URL` must be `https://` and not contain `-dev`; `PROD_DEPLOY_ENABLED` gate present. **No guard compares the MSAL ids to the dev tenant/client ids**; that gap is covered by the leakage scan below, run manually as evidence before go-live, not wired into the workflow. |
 
