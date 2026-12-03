@@ -585,10 +585,8 @@ customer and a cancelled subscription.
 A web page in the admin app, run on a tablet in the kitchen. No native app in
 v1 (React Native later, against the same API). It provides:
 
-1. **An instant on-screen badge** over an open connection — new orders appear
-   without a refresh, with a 10-second poll kept as a fallback; the connection
-   indicator turns red after 30 s without contact. The open connection (Azure
-   Web PubSub) and push notifications (item 3) are **built**.
+1. **New orders appear by polling.** The admin polls the order queue every
+   10 seconds; push notifications (item 3, Web Push) are **built**.
 2. **A looping alarm sound.** Browsers refuse audio until the page has been
    interacted with, so the screen asks for one "enable sound" tap at the start
    of each shift, then rings freely.
@@ -596,7 +594,8 @@ v1 (React Native later, against the same API). It provides:
    screen (works on Android and desktop; on iPad only when installed — a plain
    Safari tab gets nothing).
 4. **A screen wake-lock** so the tablet does not sleep on that page.
-5. **A visible "connected — waiting for orders" indicator.**
+5. **A visible "connected — waiting for orders" indicator**, shown while push
+   notifications (item 3) are active.
 
 ### Accept, reject, ready
 
@@ -5887,24 +5886,7 @@ bringing it back means undoing a decision something else depends on.
   shop names, instead of ids, in the activity log. (Since built, so no longer
   parked: the option-group library admin screens; translated offer labels; removing a
   logo once set — see §6.)
-- **Parked 2026-11-25 (Manish chose to stay with polling for now): instant
-  order updates over Azure Web PubSub in the admin.** Today the admin polls:
-  `order-queue` every 10 s on the Orders page and phone view, every 30 s from
-  the sidebar badge, and `order-limit` every 60 s on every shop page. The
-  backend half already exists (`publishToShop` sends `{type:'new-order'}` to the
-  shop's group; `GET /shops/{id}/realtime/negotiate` hands out a 60-minute
-  connection token; `main.bicep` provisions Web PubSub, Free in dev, Standard
-  S1 elsewhere), but on 2026-11-25 a search of `rs-admin/src` found nothing that
-  opens the connection, so the item-1 "open connection ... built" claim in §6
-  holds for the backend only. To pick it up: have the admin negotiate, open the
-  WebSocket, refetch the queue on `new-order`, fall back to polling when
-  negotiate returns `url: null`, and slow the poll to about 60 s while the
-  socket is healthy (keep the poll as a safety net). Cost: Standard S1 is a flat
-  fee, guessed at about 50 EUR a month and unconfirmed; polling for 20 shops was
-  guessed at about 10 EUR a month; break-even is around 100 shops. Worth doing
-  for speed more than for savings, and only needs the Standard unit once there
-  are real shops. Cheap polling trims to do first: skip the sidebar poll while
-  the Orders page is open, and stop the fixed `order-limit` timer.
+- Instant order updates over a socket were removed 2026-12-03; the admin polls. A future socket channel would be a new decision.
 - **Dependency majors:** admin i18next 26 / react-i18next 17 /
   i18next-http-backend 4 are **adopted** (browser pass done, commit `83deaad`);
   the backend is on Stripe **23** (§20); Tailwind **4** is in use in all four
