@@ -238,7 +238,7 @@ Nothing on this list counts as "done" without a named piece of evidence recorded
 | 11. Takedown timer enabled | Unattended daily timer runs before email works (notices dropped), or wrongly takes a restaurant offline unwatched | Enabled only after item 7 is evidenced done; first scheduled run observed in the Function App log, confirming no restaurant wrongly taken offline | Function App log stream / Application Insights, morning after first enablement | Manish | | Disable the timer (flag or function-level); manually check any restaurant it actioned |
 | 12. Friendly-restaurant dry run | Full real-world flow has never run end to end | One real restaurant through onboarding, menu setup, Stripe Connect, real order, real refund, invoice, confirmation email, and owner's explicit acceptance of the three legal documents (terms/takedown/content policy per specs); evidence noted per step | Production, one cooperative restaurant | Manish | | Pause that restaurant's shop (owner-visible toggle); test order/refund nets to zero |
 | 13. Rollback (general) | Not covered by per-row notes | n/a (documents policy, not an event) | Runbook §10 "Rollback" | Manish | | Standing rule: re-promote the previous tag via `promote.yml`, or switch the specific setting/flag back, or use the relevant restore point; production is never torn down once it holds data, whichever row failed |
-| 14. Production frontend builds are prod-only (no dev leakage) | A dev-built frontend is shipped to production, leaking dev infrastructure identifiers/URLs client-side | `grep -r` the built production output of storefront, admin and superadmin for the dev API host `restaurant-ordering-system-dev`, the dev Entra tenant/client ids, and the literal string `localhost`: ZERO hits across all three apps' built files | `grep -r` on each app's build output dir (`dist/`) after a production build, before any deploy (§6b) | Manish | | n/a; re-run the production build with correct `VITE_*` values and redeploy |
+| 14. Production frontend builds are prod-only (no dev leakage) | A dev-built frontend is shipped to production, leaking dev infrastructure identifiers/URLs client-side | `grep -r` the built production output of storefront, admin and superadmin for the dev API host `restaurant-ordering-system-dev`, the dev Entra tenant/client ids, and the literal string `localhost`: ZERO hits across all three apps' built files | `infra/scripts/check-prod-build-leakage.sh <dist-dir> [dev-id...]` on each app's build output dir (`dist/`) after a production build, before any deploy (§6b, §13) | Manish | | n/a; re-run the production build with correct `VITE_*` values and redeploy |
 
 ## 12. Found by the rehearsal 2026-12-03
 
@@ -286,3 +286,54 @@ and worked. Two later attempts with `az functionapp deploy --type zip` each retu
 the SCM (Kudu) endpoint; the cause is unexplained and unresolved. Production deploys go through
 the CI action in `promote.yml`, which this rehearsal did **not** exercise. So the 502s are a
 noted anomaly, not a blocker, but not something to assume is fixed.
+
+## 13. Frontend promotion
+
+### Per-app mechanism
+
+| App | Promotion mechanism | What actually happens | Source refs |
+|---|---|---|---|
+| rs-storefront | `promote.yml` **rebuilds** the released commit under `environment: production` | Builds with the production `VITE_*` variables, deploys that output. Correct design. | `.github/workflows/promote.yml` (`environment: production`, "Build under the production variables" step) |
+| rs-admin | Same: **rebuilds** under `environment: production` | Same as storefront. Correct design. | `.github/workflows/promote.yml` (`environment: production`, "Build under the production variables" step) |
+| rs-superadmin | **Does not rebuild** ("Promote artifact to production") | Downloads the artifact the **dev** workflow already built (`actions/download-artifact@v4`, `name: dist-${{ env.RELEASE_SHA }}`, from the dev run) and deploys it as-is. Vite inlines every `VITE_*` at build time, so that dist already carries the **dev** `VITE_API_BASE_URL`, MSAL ids etc.; deploying it ships a dev-configured bundle to a production URL. **This is a bug.** Filed as a separate ticket (tracked: see kanban card filed by t_8c9e45f2). | `.github/workflows/promote.yml` (download-artifact step ~l.103-105; deploy step ~l.118) |
+
+### Required `VITE_*` variables (`production` GitHub environment) and current guards
+
+| App | Required variables | Guards in `promote.yml` today |
+|---|---|---|
+| rs-storefront | `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY` | Both required (missing-var check); `VITE_API_BASE_URL` must be `https://` and not contain `-dev`; `VITE_STRIPE_PUBLIC_KEY` must start with `pk_live_`. Automatic promotion gated by repo variable `PROD_DEPLOY_ENABLED == 'true'` (present, confirmed). |
+| rs-admin | `VITE_MSAL_CLIENT_ID`, `VITE_MSAL_TENANT_ID`, `VITE_MSAL_TENANT_NAME`, `VITE_MSAL_API_SCOPE`, `VITE_API_BASE_URL`, `VITE_SHOP_BASE_URL`, `VITE_STRIPE_PUBLISHABLE_KEY` | All seven required (missing-var check); `VITE_API_BASE_URL` and `VITE_SHOP_BASE_URL` must each be `https://` and not contain `-dev` (both present, confirmed); `VITE_STRIPE_PUBLISHABLE_KEY` must start with `pk_live_`; `PROD_DEPLOY_ENABLED` gate present. **No guard compares the MSAL ids to the dev tenant/client ids**; that gap is covered by the leakage scan below, run manually as evidence before go-live, not wired into the workflow. |
+| rs-superadmin | `VITE_MSAL_CLIENT_ID`, `VITE_MSAL_AUTHORITY`, `VITE_MSAL_TENANT_ID`, `VITE_MSAL_TENANT_NAME`, `VITE_MSAL_API_SCOPE`, `VITE_API_BASE_URL` | **None on variables.** `promote.yml` never builds (see above); only the deployment-token presence and the `PROD_DEPLOY_ENABLED` gate are checked. No variable/dev-value guard is possible until the rebuild bug is fixed. |
+
+### What a human must create in GitHub before the first production promotion (per app)
+
+1. `AZURE_STATIC_WEB_APPS_API_TOKEN_PROD`: environment secret on each app repo's `production`
+   environment. Value = that app's **production** Static Web App deployment token, from the Azure
+   portal (Static Web App -> Overview -> "Manage deployment token") or
+   `az staticwebapp secrets list --name <prod-swa-name> --query properties.apiKey -o tsv`.
+   Never paste the value into a ticket, log, chat or this doc.
+2. `PROD_DEPLOY_ENABLED`: repository (or `production` environment) variable, value `true`. Every
+   app's `promote.yml` (storefront, admin, superadmin) now has this gate.
+3. The app-specific `VITE_*` variables from the table above, on the `production` environment:
+   `gh variable set <NAME> --env production -R <repo> --body <value>`. Not secret, but they must
+   be the correct per-app **production** values, never dev values.
+
+### Post-build leakage check
+
+Run `infra/scripts/check-prod-build-leakage.sh <dist-dir> [dev-id...]` against each app's
+production build output before it is deployed (or as retroactive evidence against an artifact
+already produced). It greps for the dev host fragment `-dev`, `localhost` and the Stripe test-key
+prefix `pk_test_` unconditionally, plus any extra literal strings passed in; pass the dev Entra
+client id and tenant id, read live via `gh variable get VITE_MSAL_CLIENT_ID --env dev -R <repo>`
+(never hard-coded). Exits 1 and names the offending file(s) and pattern(s) if anything is found;
+exits 0 otherwise. This is the mechanism backing §11 row 14's evidence requirement.
+
+### When custom domains are added later (list only, not done here)
+
+- Update backend app settings `ADMIN_APP_URL` and `STOREFRONT_BASE_URL` to the custom domains.
+- Update the backend's CORS allow-list to include the custom domains.
+- Update Entra app registration redirect URIs (admin + superadmin) to the custom domains.
+- Update Stripe Connect/Checkout return URLs to the custom domains.
+- Re-point the `VITE_*` production variables (and any DNS/Azure custom-domain binding) before
+  those backend/Entra/Stripe changes go live, so there is no window where the new domain is live
+  but these targets still point at the azurestaticapps.net/azurewebsites.net defaults.
