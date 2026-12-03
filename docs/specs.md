@@ -5432,6 +5432,10 @@ is unaffected.
 
 ### Production environment (decided 2026-11-10; nothing created yet)
 
+**Provisioning route decided 2026-12-02: `infra/main.bicep` + `infra/main.prod.bicepparam`
+(Bicep), not the manual `az` route in `docs/prod-runbook.md` (superseded).** See
+`infra/PROD-RUNBOOK.md` for the ordered deployment runbook.
+
 Production mirrors dev one-for-one (same resource types and SKUs), with these
 deliberate differences:
 
@@ -5475,7 +5479,8 @@ deliberate differences:
   (one email receiver) must exist first, because ARM rejects a rule pointing at
   a missing action group.
 - **Hardening dev lacks:** HTTPS-only function app, 30-day blob soft-delete,
-  Cosmos delete lock, Cosmos TLS 1.2, no localhost CORS origin.
+  Cosmos delete lock (`CanNotDelete`, implemented in `infra/main.bicep` for
+  `env=='prod'`, see `infra/README.md`), Cosmos TLS 1.2, no localhost CORS origin.
 - **Backups:** Cosmos **continuous 30-day point-in-time restore** (not periodic —
   periodic could lose up to four hours of orders), restored only into a new
   account, with a restore drill once after go-live and quarterly after. App
