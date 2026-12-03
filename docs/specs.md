@@ -5555,31 +5555,26 @@ silently deploy as dev. Rollback after real data exists is re-promoting the
 previous tag; **production is never torn down once it holds data**, since
 deleting the Cosmos account destroys its continuous backups.
 
-**The front-ends are in a mixed state.** rs-storefront and rs-admin build once with no
-`VITE_*` values baked in: the app reads its settings at
+**All three front-ends build once.** rs-storefront, rs-admin and rs-superadmin build
+with no `VITE_*` values baked in: the app reads its settings at
 start from `/config.json` (fetched with `cache: 'no-store'`), and every
 environment (dev, preview, production) gets its own `config.json` written at
 **deploy** time from that environment's GitHub variables. The variable names are
 unchanged (storefront: `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY`; admin: the
-seven `VITE_MSAL_*`, `VITE_API_BASE_URL`, `VITE_SHOP_BASE_URL`,
-`VITE_STRIPE_PUBLISHABLE_KEY`); only the file's own keys drop the prefix.
-Production never rebuilds either app: its promote job
+four `VITE_MSAL_*`, `VITE_API_BASE_URL`, `VITE_SHOP_BASE_URL`,
+`VITE_STRIPE_PUBLISHABLE_KEY`; superadmin: the five `VITE_MSAL_*` including the
+optional `VITE_MSAL_AUTHORITY`, and `VITE_API_BASE_URL`); only the file's own keys drop the prefix.
+Production never rebuilds any of them: its promote job
 downloads the exact `dist-<sha>` artifact the dev run already tested, writes
 production's `config.json`, checks that file (non-empty, `https://`, no
-`-dev`/`localhost`, `pk_live_*`), and deploys. A variable not read into
+`-dev`/`localhost`, `pk_live_*` where a Stripe key exists), and deploys. A variable not read into
 `config.json` becomes an empty string, which the app's own "Configuration error:
-missing X" guard catches; it is not a silent `undefined`. rs-admin's promote
-guard additionally fails if production's MSAL tenant or client id equals the
+missing X" guard catches; it is not a silent `undefined`. The rs-admin and rs-superadmin promote
+guards additionally fail if production's MSAL tenant or client id equals the
 dev environment's (compared against repo variables `DEV_MSAL_TENANT_ID` /
 `DEV_MSAL_CLIENT_ID`, because a production-environment job cannot read dev's
-variables).
-
-rs-superadmin still bakes its configuration in at build time (Vite inlines every
-`VITE_*` value), so a build promoted unchanged from dev would call the dev API.
-**It is not promoted to production until its promote job rebuilds the tagged
-commit under the production environment's variables**, and that is still how it
-promotes today. Every variable it reads must also be mapped in its workflow's
-build step, or it silently becomes `undefined`.
+variables). rs-superadmin's `MSAL_AUTHORITY` may be empty (the authority is then derived
+from the tenant name and id); when set it must be `https://`.
 
 The dev build also guards container creation: `npm test` fails if
 `infra/main.bicep` gains a Cosmos container that is not yet recorded in
