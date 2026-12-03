@@ -228,10 +228,14 @@ existing Storage Blob Data Owner assignment (`identityStorageAccess`).
 
 When `env == 'prod'`, `main.bicep` creates a `CanNotDelete` management lock named
 `cosmos-delete-lock` on the Cosmos account (the account only, not the resource group).
-It blocks `az cosmosdb delete` and the portal's delete button; it does **not** block
-writes, schema changes or container operations.
+It blocks deleting the Cosmos account (`az cosmosdb delete`, the portal's delete button) **and
+deleting any database or container inside it** — a `CanNotDelete` lock on a parent also blocks
+delete on its children. It does **not** block reads, writes or non-destructive schema changes
+(creating a container, updating an indexing policy); only delete operations are blocked, at any
+level under the account.
 
-To delete the account on purpose later, a human must remove the lock first, deliberately:
+So the lock must be removed before deleting the account **or any database or container in it**
+(a rehearsal teardown included). A human must remove it first, deliberately:
 
 ```bash
 az lock delete --name cosmos-delete-lock \

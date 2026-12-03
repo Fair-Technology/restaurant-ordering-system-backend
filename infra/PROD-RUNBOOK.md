@@ -166,7 +166,7 @@ Nothing on this list counts as "done" without a named piece of evidence recorded
 | Item | Risk | Evidence required | Where to get it | Who | Done (date + link or note) | Rollback |
 |---|---|---|---|---|---|---|
 | 1. Template builds | Template doesn't compile | Saved stdout of `az bicep build`, `build-params`, `lint`, all clean (§2) | Local shell, output redirected to a log file | Manish | | n/a (nothing deployed) |
-| 2. Rehearsal in a throwaway group | Deploy fails, or a resource is wrong/missing in a way dev never caught | What-if reviewed before apply; deploy succeeds; 17 Cosmos containers present, diffed against `infra/live-containers.json` (saved list); delete lock present, then removed before teardown; `records-archive` exists and is UNLOCKED (no immutability policy) before teardown; group absent from `az group list` | Runbook §4, group `rg-speiseland-prod-dryrun` | Manish | | Delete the throwaway group (only place teardown is fine: no real data) |
+| 2. Rehearsal in a throwaway group | Deploy fails, or a resource is wrong/missing in a way dev never caught | What-if reviewed before apply; deploy succeeds; 17 Cosmos containers present, diffed against `infra/live-containers.json` (saved list); delete lock present, then removed before teardown; `records-archive` exists and is UNLOCKED (no immutability policy) before teardown; group absent from `az group list`. Note: the first real rehearsal (2026-12-03) failed even though build/lint/what-if all passed — see §12; a clean what-if is not sufficient evidence for this row, only a successful real deploy is. | Runbook §4, group `rg-speiseland-prod-dryrun` | Manish | | Delete the throwaway group (only place teardown is fine: no real data) |
 | 3. Function App starts with identity-based deployment storage | Managed-identity deployment storage (new vs dev) fails or app never starts | First app-package deploy succeeds; `az functionapp show --query state` = `Running`; `az functionapp function list` non-empty | Runbook §8 post-deploy checks | Manish | | Re-promote the previous working tag via `promote.yml` |
 | 4. Cosmos access works (key-based for now) | `COSMOS_DB_KEY` missing/wrong or role misconfigured; API can't read/write | `COSMOS_DB_KEY` confirmed set (name only, never the value); one real read and one real write through the API on a non-destructive endpoint, responses captured | Runbook §6; manual API smoke test | Manish | | Re-apply the previous known-good app settings |
 | 5. Secrets present | A required app setting is missing; app fails at runtime | Every setting name in `infra/README.md` ("Creating a new environment", point 1) present via `az functionapp config appsettings list --query "[].name"` (names only); `STAFF_JWT_SECRET` present | Runbook §6 | Manish | | Re-run the `appsettings set` command from the vault `.env` |
@@ -178,3 +178,27 @@ Nothing on this list counts as "done" without a named piece of evidence recorded
 | 11. Takedown timer enabled | Unattended daily timer runs before email works (notices dropped), or wrongly takes a restaurant offline unwatched | Enabled only after item 7 is evidenced done; first scheduled run observed in the Function App log, confirming no restaurant wrongly taken offline | Function App log stream / Application Insights, morning after first enablement | Manish | | Disable the timer (flag or function-level); manually check any restaurant it actioned |
 | 12. Friendly-restaurant dry run | Full real-world flow has never run end to end | One real restaurant through onboarding, menu setup, Stripe Connect, real order, real refund, invoice, confirmation email, and owner's explicit acceptance of the three legal documents (terms/takedown/content policy per specs); evidence noted per step | Production, one cooperative restaurant | Manish | | Pause that restaurant's shop (owner-visible toggle); test order/refund nets to zero |
 | 13. Rollback (general) | Not covered by per-row notes | n/a (documents policy, not an event) | Runbook §10 "Rollback" | Manish | | Standing rule: re-promote the previous tag via `promote.yml`, or switch the specific setting/flag back, or use the relevant restore point; production is never torn down once it holds data, whichever row failed |
+
+## 12. Found by the rehearsal 2026-12-03
+
+The first REAL (non-what-if) rehearsal deployment, in throwaway group `rg-speiseland-rehearsal`,
+found two template bugs that `az bicep build`, `build-params`, `lint` and `what-if` ALL passed —
+only the real deploy exposed them. **Validate and what-if are not enough**; only an actual deploy
+proves a template, which is exactly why this rehearsal step exists.
+
+1. **16 of 17 Cosmos containers failed** with `BadRequest "One of the specified inputs is invalid"`.
+   Cause: `cosmosContainers`'s `resource` object had `uniqueKeyPolicy`/`indexingPolicy`/`defaultTtl`
+   set to Bicep's `null` literal when a container didn't use that property, instead of omitting the
+   property entirely. ARM rejects a present-but-null property at deploy time even though build/lint/
+   what-if accept it. Fixed by composing the `resource` object with `union()` so each optional
+   property is included only when it has a real value, never present as `null`.
+2. **`ConcurrentFederatedIdentityCredentialsWritesForSingleManagedIdentity`** on the deployment
+   identity: `githubCredential` and `githubCredentialImmutable` are both children of the same
+   `identity` resource and ARM wrote them in parallel. Fixed with `dependsOn: [ githubCredential ]`
+   on `githubCredentialImmutable` so the two writes serialize.
+3. Tearing down the throwaway group also showed the Cosmos `CanNotDelete` lock blocks deleting
+   containers and the database inside the account, not only the account itself — remove the lock
+   first (`infra/README.md`, "Cosmos delete lock") before deleting anything under the account,
+   including during a rehearsal teardown.
+
+Both fixes are in `infra/main.bicep`; see git history for this section's companion commit.

@@ -204,22 +204,29 @@ resource cosmosContainers 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/co
   parent: database
   name: c.name
   properties: {
-    resource: {
-      id: c.name
-      partitionKey: { paths: [ c.pk ], kind: 'Hash' }
-      uniqueKeyPolicy: empty(c.uniqueKeys) ? null : { uniqueKeys: [ { paths: c.uniqueKeys } ] }
+    // Optional properties are composed in with union() so they are only PRESENT when they have a
+    // real value. A property set to Bicep's null literal passes build/lint/what-if but ARM rejects
+    // it at deploy time (BadRequest "One of the specified inputs is invalid").
+    resource: union(
+      {
+        id: c.name
+        partitionKey: { paths: [ c.pk ], kind: 'Hash' }
+      },
+      empty(c.uniqueKeys) ? {} : { uniqueKeyPolicy: { uniqueKeys: [ { paths: c.uniqueKeys } ] } },
       // Only containers that declare composite indexes get an explicit policy (today's defaults plus
       // the composites); every other container keeps Cosmos's default indexing untouched.
-      indexingPolicy: empty(c.?compositeIndexes ?? []) ? null : {
-        indexingMode: 'consistent'
-        automatic: true
-        includedPaths: [ { path: '/*' } ]
-        excludedPaths: [ { path: '/"_etag"/?' } ]
-        compositeIndexes: c.compositeIndexes
-      }
+      empty(c.?compositeIndexes ?? []) ? {} : {
+        indexingPolicy: {
+          indexingMode: 'consistent'
+          automatic: true
+          includedPaths: [ { path: '/*' } ]
+          excludedPaths: [ { path: '/"_etag"/?' } ]
+          compositeIndexes: c.compositeIndexes
+        }
+      },
       // -1 = each item's own ttl applies (checkout sessions set 3600); nothing expires without one
-      defaultTtl: c.name == 'checkout_sessions' ? -1 : null
-    }
+      c.name == 'checkout_sessions' ? { defaultTtl: -1 } : {}
+    )
   }
 }]
 
@@ -467,6 +474,9 @@ resource githubCredential 'Microsoft.ManagedIdentity/userAssignedIdentities/fede
 resource githubCredentialImmutable 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = if (!empty(githubFederatedSubjectImmutable)) {
   parent: identity
   name: 'github-${env}-immutable'
+  // Two writes under one managed identity must not run in parallel
+  // (ConcurrentFederatedIdentityCredentialsWritesForSingleManagedIdentity).
+  dependsOn: [ githubCredential ]
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
     subject: githubFederatedSubjectImmutable
