@@ -135,7 +135,7 @@ second hosting plan and move the Function App).
 
 - **Deployment storage via managed identity** (instead of dev's connection string) is untested end to end; the first deploy proves it.
 - **`records-archive` immutability policy** does not exist in dev and will be created fresh in prod. Locking is **irreversible**: confirm the 2922-day (8-year) retention figure first (prod-todo 4.4).
-- **Cosmos auto-failover** with `Continuous30Days` is untested (dev's account is on Continuous30Days with auto-failover on; the template has failover off). Open item, not assumed fine.
+- **Cosmos auto-failover** with `Continuous30Days` is untested (dev's account is on Continuous30Days with auto-failover on; the template has failover off). Open item, not assumed fine. Decided: failover stays off in the template (single region, no benefit from auto-failover without a second region to fail over to); this is deliberate, not an oversight.
 - **Web PubSub — moot.** The feature and its template resource were removed 2026-12-03, so the network ACL question is gone. The **dev** Web PubSub resource (`restaurant-ordering-system-wps-dev`) is an orphan Manish will delete by hand; nothing is left to decide for prod.
 - **Identity role assignments** (Cosmos data read, storage) are new vs dev; the Function App cannot read Cosmos without them, so verify the first deploy creates them.
 - **App settings** are replaced wholesale on every deploy (step 5/6).

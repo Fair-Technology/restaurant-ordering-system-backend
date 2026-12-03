@@ -58,7 +58,7 @@ param databaseName string = 'restaurant-ordering-system-db'
 
 @description('Cosmos continuous-backup retention window.')
 @allowed(['Continuous7Days', 'Continuous30Days'])
-param cosmosBackupTier string = 'Continuous7Days'
+param cosmosBackupTier string = 'Continuous30Days'
 
 @description('Create an explicit Log Analytics workspace and make Application Insights workspace-based. false keeps dev\'s shape (Azure-managed workspace).')
 param createLogAnalytics bool = false
