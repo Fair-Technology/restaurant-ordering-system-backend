@@ -5434,6 +5434,8 @@ is unaffected.
 **Provisioning route decided 2026-12-02: `infra/main.bicep` + `infra/main.prod.bicepparam`
 (Bicep), not the manual `az` route in `docs/prod-runbook.md` (superseded).** See
 `infra/PROD-RUNBOOK.md` for the ordered deployment runbook.
+Nothing on the production path counts as "done" without recorded evidence — see
+`infra/PROD-RUNBOOK.md` §11 "Go-live evidence" for the table and the confidence ladder.
 
 Production mirrors dev one-for-one (same resource types and SKUs), with these
 deliberate differences:
