@@ -125,23 +125,22 @@ already says to add that redirect URI again; this guide only covers the first (d
 
 ## C. Production superadmin (workforce) app registration
 
-### Decision point for Manish: which workforce tenant?
+### Decided: same workforce tenant as dev
 
-Production needs its own superadmin **app registration** (own client id, never dev's). The specs
-(§20) do not say whether it must also be a different workforce *tenant*. Two options:
+Production needs its own superadmin **app registration** (own client id and own app roles, never
+dev's). **Decided: production uses the same workforce tenant as dev**; only a new app registration
+is needed. The API checks both issuer and audience (`trustedIssuers.ts`), so a dev superadmin token
+(dev client id as `aud`) is rejected by production even though the tenant is identical.
 
-1. **Same workforce tenant as dev** (probably your existing Microsoft 365 / Azure directory), new app
-   registration only. Simpler; you keep one set of staff accounts.
-2. **A brand-new workforce tenant** for production. Platform staff identities fully isolated from dev.
+`promote.yml`'s guard has been updated (rs-superadmin `scripts/check-production-superadmin-config.sh`)
+to require only that the client id differs from `DEV_MSAL_CLIENT_ID`, and to require
+`MSAL_AUTHORITY` to be set to the `https://login.microsoftonline.com/<workforce-tenant-id>` form (it
+is no longer optional). The tenant id may equal dev's.
 
-**I am not choosing for you, but note a conflict I found:** rs-superadmin's `promote.yml` refuses to
-promote if production's `MSAL_TENANT_ID` equals the repo variable `DEV_MSAL_TENANT_ID`
-(rs-superadmin `.github/workflows/promote.yml` lines 172 to 174). With option 1 the two tenant ids
-are the same, so **the guard would fail** until that check is relaxed (a change in the rs-superadmin
-repo, not made here). Option 2 passes the guard as written. So: pick option 2 for "works with the
-pipeline as-is"; pick option 1 only if you are happy to also change that guard.
+A brand-new workforce tenant remains an option later if platform staff identities ever need to be
+isolated from dev, but it is not the current plan.
 
-### Steps (in whichever workforce tenant you chose)
+### Steps (in dev's workforce tenant)
 
 1. Register an app, name e.g. `Speiseland Superadmin (prod)`. Platform **Single-page application**,
    redirect URI `https://<rs-superadmin-prod-hostname>`: same timing advice as section B (do it
@@ -179,11 +178,12 @@ pipeline as-is"; pick option 1 only if you are happy to also change that guard.
 
 > **Callout: set `MSAL_AUTHORITY` explicitly in production.**
 > Always set `VITE_MSAL_AUTHORITY` to `https://login.microsoftonline.com/<workforce-tenant-id>`
-> for superadmin in production. **Do not rely on the empty-string fallback**: when it is empty the
+> for superadmin in production. The empty-string fallback is **not** acceptable: when it is empty the
 > app derives `https://<tenantName>.ciamlogin.com/<tenantId>`, the *customer* (CIAM) form, which is
 > wrong for a workforce tenant (verified against code: rs-superadmin `src/auth/msalConfig.ts`
 > lines 23 to 28; the comment there says it is a leftover so deployments not yet switched over keep
-> working). The promote guard allows it empty (`promote.yml` line 146), so nothing will warn you.
+> working). The promote guard now enforces this: it fails closed if `MSAL_AUTHORITY` is empty or
+> does not start with `https://login.microsoftonline.com/` (for example the `ciamlogin.com` form).
 
 ---
 
@@ -191,8 +191,7 @@ pipeline as-is"; pick option 1 only if you are happy to also change that guard.
 
 Names and destinations only. Never put real values in this file.
 
-"Workforce" rows follow your decision in section C; if you choose option 1 they hold the same
-tenant id as dev.
+"Workforce" rows follow the decision in section C: they hold the same tenant id as dev.
 
 | Value | Produced in | Backend app setting (rs-backend Function App) | GitHub `production` environment variable | Repo variable |
 |---|---|---|---|---|
@@ -200,18 +199,18 @@ tenant id as dev.
 | Production customer (CIAM) tenant name | A.4 | `ENTRA_TENANT_NAME` | rs-admin: `VITE_MSAL_TENANT_NAME` | none |
 | Admin app client ID | B.3 | `ENTRA_CLIENT_ID` | rs-admin: `VITE_MSAL_CLIENT_ID` | none |
 | Admin app exposed API scope URI (`api://<client-id>/<scope>`) | B.4 | none (backend checks the audience, i.e. the client id, not the scope) | rs-admin: `VITE_MSAL_API_SCOPE` | none |
-| Workforce tenant ID (new, or dev's, per C) | C | `WORKFORCE_TENANT_ID` | rs-superadmin: `VITE_MSAL_TENANT_ID` | none |
+| Workforce tenant ID (same as dev's, per C) | C | `WORKFORCE_TENANT_ID` | rs-superadmin: `VITE_MSAL_TENANT_ID` | none |
 | Superadmin app client ID | C.3 | `WORKFORCE_API_CLIENT_ID` | rs-superadmin: `VITE_MSAL_CLIENT_ID` | none |
 | Superadmin API scope URI | C.2 | none | rs-superadmin: `VITE_MSAL_API_SCOPE` | none |
 | Superadmin authority: `https://login.microsoftonline.com/<workforce-tenant-id>` | C callout | none | rs-superadmin: `VITE_MSAL_AUTHORITY` (always set) | none |
 | Workforce tenant domain name | C.3 | none | rs-superadmin: `VITE_MSAL_TENANT_NAME` | none |
-| DEV's own tenant ID, for the "prod must differ from dev" guard | exists already (dev) | none | none | rs-admin repo and rs-superadmin repo: `DEV_MSAL_TENANT_ID` (each repo holds its own dev value) |
+| DEV's own tenant ID, for the "prod must differ from dev" guard (rs-admin only; rs-superadmin compares the client id only) | exists already (dev) | none | none | rs-admin repo: `DEV_MSAL_TENANT_ID` |
 | DEV's own client ID, same guard | exists already (dev) | none | none | rs-admin repo and rs-superadmin repo: `DEV_MSAL_CLIENT_ID` (each repo holds its own dev value) |
 
 Notes:
 
-- The two `DEV_MSAL_*` repo variables hold **dev's own** public ids (not secrets). They are separate
-  per app repo, and must exist **before the first production promotion** of each app, or the guard
+- The `DEV_MSAL_*` repo variables hold **dev's own** public ids (not secrets): rs-admin needs both,
+  rs-superadmin needs only `DEV_MSAL_CLIENT_ID`. They are separate per app repo, and must exist **before the first production promotion** of each app, or the guard
   fails closed (specs.md §20 "Release pipeline"; `infra/PROD-RUNBOOK.md` §13).
 - rs-admin also needs `VITE_API_BASE_URL`, `VITE_SHOP_BASE_URL`, `VITE_STRIPE_PUBLISHABLE_KEY`
   (seven variables in total) and rs-superadmin needs `VITE_API_BASE_URL` (six in total). Those are
