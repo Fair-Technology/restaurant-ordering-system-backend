@@ -140,41 +140,56 @@ is no longer optional). The tenant id may equal dev's.
 A brand-new workforce tenant remains an option later if platform staff identities ever need to be
 isolated from dev, but it is not the current plan.
 
-### Steps (in dev's workforce tenant)
+### Steps (in dev's workforce tenant): two app registrations, mirroring dev
 
-1. Register an app, name e.g. `Speiseland Superadmin (prod)`. Platform **Single-page application**,
-   redirect URI `https://<rs-superadmin-prod-hostname>`: same timing advice as section B (do it
-   after the first production deploy, option (a)). The origin is used as-is (verified against code:
-   rs-superadmin `src/auth/msalConfig.ts` line 34).
-2. Same self-contained pattern as B: Expose an API, Application ID URI `api://<its-own-client-id>`,
-   one scope (match dev's, or `access_as_admin`), token version v2 (`accessTokenAcceptedVersion: 2`).
-   The backend's `WORKFORCE_API_CLIENT_ID` must equal rs-superadmin's `VITE_MSAL_CLIENT_ID` (verified
-   against code: `trustedIssuers.ts` lines 41 and 47; same audience pattern as B).
-3. Write down: **workforce tenant ID** → `WORKFORCE_TENANT_ID` (backend) and `VITE_MSAL_TENANT_ID`
-   (rs-superadmin); **client id** → `WORKFORCE_API_CLIENT_ID` (backend) and `VITE_MSAL_CLIENT_ID`;
-   **scope URI** → `VITE_MSAL_API_SCOPE`. rs-superadmin also requires `VITE_MSAL_TENANT_NAME`
-   (verified against code: its `runtimeConfig.ts` line 23); use the workforce tenant's domain name.
-   It is only used for the CIAM-form fallback below.
-4. **App roles.** In the app registration's manifest (App roles blade → Create app role), add
-   three roles, with **value and display name both set to the role string**, allowed member type
-   **Users/Groups**:
+Dev's superadmin sign-in is **two** app registrations, read back from the live dev tenant on
+2026-12-04 (read-only, `az ad app show`). Production copies that shape, because it is the one
+that is proven to work:
+
+| Dev app | Role | What it holds |
+|---|---|---|
+| `restaurant-ordering-api-workforce` | the **API** app (the token audience) | Application ID URI `api://<own client id>`, one scope `access_as_user`, token version 2, the three app roles. No redirect URIs. |
+| `restaurant-ordering-superadmin-workforce` | the **browser** app (what the sign-in page uses) | Platform Single-page application with the redirect URIs. No API, no roles of its own. |
+
+1. **API app.** Register `Speiseland API (prod)` (this tenant only). Expose an API: Application ID URI
+   `api://<its client id>`, one scope `access_as_user` (type User), and set the token version to 2
+   (`accessTokenAcceptedVersion: 2`). Add the three **app roles** (step 4). No redirect URI.
+2. **Browser app.** Register `Speiseland Superadmin (prod)`. Platform **Single-page application**,
+   redirect URI `https://<rs-superadmin-prod-hostname>` (the origin is used as-is, verified against
+   code: rs-superadmin `src/auth/msalConfig.ts` line 34). Grant it the delegated permission
+   `access_as_user` on the API app and give **tenant-wide admin consent** (this tenant: Microsoft
+   Graph `openid profile offline_access` plus `access_as_user`, which is what dev holds).
+3. **Write down** (which id goes where matters here, see the table in section D):
+   - **workforce tenant ID** → `WORKFORCE_TENANT_ID` (backend), `VITE_MSAL_TENANT_ID` (rs-superadmin);
+   - **the API app's client id** → `WORKFORCE_API_CLIENT_ID` (backend). This is the token audience the
+     backend checks (verified against code: `trustedIssuers.ts` lines 41 and 47);
+   - **the browser app's client id** → `VITE_MSAL_CLIENT_ID` (rs-superadmin). This is the id the
+     promote guard compares with `DEV_MSAL_CLIENT_ID`, which holds dev's *browser* app id (checked);
+   - **scope** `api://<API app client id>/access_as_user` → `VITE_MSAL_API_SCOPE`;
+   - the workforce tenant's domain name → `VITE_MSAL_TENANT_NAME` (required by rs-superadmin's
+     `runtimeConfig.ts` line 23; only used for the CIAM-form fallback).
+
+   Note: dev's own `config.json` still carries the *customer* tenant id and name in `MSAL_TENANT_ID` /
+   `MSAL_TENANT_NAME` (a leftover; `MSAL_AUTHORITY` overrides them). Production uses the workforce
+   tenant's values there.
+4. **App roles** (on the API app; manifest, App roles → Create app role), **value exactly the role
+   string** (display name is free text; dev uses "Platform Owner" and so on), allowed member type
+   **Users/Groups**, enabled:
    - `Platform.Owner` (write access)
    - `Platform.Support` (write access)
    - `Platform.ReadOnly` (read-only)
 
    (Microsoft Learn: https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps)
-   Status: the role names are hardcoded in `src/infrastructure/auth/principal.ts` lines 25 to 27
-   (verified against code), but **no manifest in this repo declares them** on an app registration, so
-   the declaration itself is **unverified against code, confirmed only by specs.md**'s role table.
-   The roles count only on tokens from the platform (workforce) issuer: a customer-tenant token can
-   never reach platform access (from the brief, previously verified; `principal.ts` is where roles
-   are read).
-5. **Give yourself `Platform.Owner`.** Roles are assigned on the *Enterprise application*, not the
-   app registration: Entra ID → Enterprise applications → find this app → Users and groups → Add
-   user/group → your account → role `Platform.Owner`. (Microsoft Learn:
-   https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps)
-6. Grant admin consent for the app's delegated permissions in this tenant too (specs.md §20 lists the
-   superadmin registration among those needing it; from specs.md only).
+   Verified: dev's API app holds exactly these three, enabled, member type User; the names are
+   hardcoded in `src/infrastructure/auth/principal.ts` lines 25 to 27. The roles count only on tokens
+   from the platform (workforce) issuer: a customer-tenant token can never reach platform access.
+5. **Give yourself `Platform.Owner`.** Roles are assigned on the *Enterprise application* of the
+   **API app**, not on an app registration: Entra ID → Enterprise applications → `Speiseland API
+   (prod)` → Users and groups → Add user/group → your account → role `Platform.Owner`.
+   (Microsoft Learn: https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps)
+6. Both apps need an enterprise application (service principal) in this tenant for steps 2 and 5;
+   the portal creates it with the registration, `az ad app create` does not (create it with
+   `az ad sp create`).
 
 > **Callout: set `MSAL_AUTHORITY` explicitly in production.**
 > Always set `VITE_MSAL_AUTHORITY` to `https://login.microsoftonline.com/<workforce-tenant-id>`
@@ -200,8 +215,9 @@ Names and destinations only. Never put real values in this file.
 | Admin app client ID | B.3 | `ENTRA_CLIENT_ID` | rs-admin: `VITE_MSAL_CLIENT_ID` | none |
 | Admin app exposed API scope URI (`api://<client-id>/<scope>`) | B.4 | none (backend checks the audience, i.e. the client id, not the scope) | rs-admin: `VITE_MSAL_API_SCOPE` | none |
 | Workforce tenant ID (same as dev's, per C) | C | `WORKFORCE_TENANT_ID` | rs-superadmin: `VITE_MSAL_TENANT_ID` | none |
-| Superadmin app client ID | C.3 | `WORKFORCE_API_CLIENT_ID` | rs-superadmin: `VITE_MSAL_CLIENT_ID` | none |
-| Superadmin API scope URI | C.2 | none | rs-superadmin: `VITE_MSAL_API_SCOPE` | none |
+| Superadmin **API** app client ID (token audience) | C.3 | `WORKFORCE_API_CLIENT_ID` | none | none |
+| Superadmin **browser** app client ID | C.3 | none | rs-superadmin: `VITE_MSAL_CLIENT_ID` | none |
+| Superadmin API scope URI (`api://<API app client id>/access_as_user`) | C.3 | none | rs-superadmin: `VITE_MSAL_API_SCOPE` | none |
 | Superadmin authority: `https://login.microsoftonline.com/<workforce-tenant-id>` | C callout | none | rs-superadmin: `VITE_MSAL_AUTHORITY` (always set) | none |
 | Workforce tenant domain name | C.3 | none | rs-superadmin: `VITE_MSAL_TENANT_NAME` | none |
 | DEV's own tenant ID, for the "prod must differ from dev" guard (rs-admin only; rs-superadmin compares the client id only) | exists already (dev) | none | none | rs-admin repo: `DEV_MSAL_TENANT_ID` |
@@ -236,7 +252,7 @@ Do these once production is deployed and the values from D are in place.
      customer `https://<ENTRA_TENANT_ID>.ciamlogin.com/<ENTRA_TENANT_ID>/v2.0`;
      platform `https://login.microsoftonline.com/<WORKFORCE_TENANT_ID>/v2.0`.
    - `aud` equals the expected client id (admin: `ENTRA_CLIENT_ID`; superadmin:
-     `WORKFORCE_API_CLIENT_ID`).
+     `WORKFORCE_API_CLIENT_ID`, the API app's id, which is *not* the browser app's id).
    - Superadmin only: `roles` contains `Platform.Owner` for you.
 2. **Wrong-audience refusal.** Present a dev token (or any token with a different audience/issuer)
    to the **production API**; it must be refused with "Authentication required". This is enforced by

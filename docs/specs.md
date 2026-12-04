@@ -5509,8 +5509,9 @@ deliberate differences:
   registrations and the admin consent that must be repeated for it:
   `infra/PROD-SIGNIN-GUIDE.md`. **Resolved (Claude, 2026-12-04, under standing
   production go-ahead): production's workforce (superadmin) tenant is the SAME
-  tenant as dev** — only a new app registration is required (own client id, own
-  app roles), never a second workforce tenant. The API's issuer/audience check
+  tenant as dev** — only two new app registrations are required (an API app with its own client
+  id and app roles, and a browser app; the same two-app shape dev has), never a
+  second workforce tenant. The API's issuer/audience check
   (`trustedIssuers.ts`) authenticates on BOTH the tenant's issuer URL and the
   token's audience (client id); a dev superadmin token carries the dev client id
   as `aud` and is rejected by production because `WORKFORCE_API_CLIENT_ID`
