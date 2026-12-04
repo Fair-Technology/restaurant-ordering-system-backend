@@ -26,100 +26,71 @@ Why there are two kinds of sign-in:
 ## A. Create the production External ID tenant
 
 > **The data location must be Europe. It cannot be changed after the tenant is created.**
-> Pick it at creation time and double check before you press Create.
 
-Decision already made (2026-12-02): production gets its **own** customer tenant, separate from dev,
-EU data location, product name "Speiseland" (from specs.md §20, unverified against code).
+**Done 2026-12-04** (Claude, on Manish's instruction): the tenant `speiselandprod` exists
+(`speiselandprod.onmicrosoft.com`, display name Speiseland, data location Europe, country DE,
+billed per monthly active user). It was created through the documented Azure REST API for
+external tenants (Preview; Microsoft: https://learn.microsoft.com/en-us/entra/external-id/customers/azure-rest-api-operations-tenant-management),
+not the portal. Its Azure resource lives in resource group `rg-restaurant-ordering-auth-prod`
+(dev's is `rg-restaurant-ordering-auth`). **Do not delete that resource group or the resource:
+deleting it deletes the tenant and every owner account in it.**
 
-1. Follow Microsoft's guide to create an External ID tenant for customers:
-   https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-create-external-id-tenant
-   (Microsoft Learn: that URL)
-2. Name the tenant after the product and environment. Suggestions: `speiselandprod` or
-   `speiseland-prod`. The exact string is your call. The `.onmicrosoft.com` name must be
-   unique across all of Microsoft Entra, so if it is rejected, just try another suffix.
-   (Dev is `restaurantorderingdev.onmicrosoft.com`, from specs.md §20.)
-3. Set the data location to **Europe**.
-4. **Immediately write down two values somewhere safe**, you will need them repeatedly below:
-   - the new **tenant ID** (a GUID) → becomes `ENTRA_TENANT_ID`
-   - the **`.onmicrosoft.com` name** (just the part before `.onmicrosoft.com` is what the code
-     wants) → becomes `ENTRA_TENANT_NAME`
+The request, for the record or a rebuild (the name is the `.onmicrosoft.com` prefix, at most 26
+letters and digits, unique worldwide, **permanent**):
 
-   The backend uses the tenant ID as the issuer subdomain and the tenant name for the key-fetch
-   URL (verified against code: `src/infrastructure/auth/trustedIssuers.ts` lines 27 to 38).
+```bash
+az group create -n rg-restaurant-ordering-auth-prod -l germanywestcentral
+az rest --method PUT --headers Content-Type=application/json \
+  --url "https://management.azure.com/subscriptions/<subscription-id>/resourceGroups/rg-restaurant-ordering-auth-prod/providers/Microsoft.AzureActiveDirectory/ciamDirectories/speiselandprod?api-version=2023-05-17-preview" \
+  --body '{"location":"Europe","sku":{"name":"Standard","tier":"A0"},"properties":{"createTenantProperties":{"displayName":"Speiseland","countryCode":"DE"}}}'
+```
+
+It returns while still provisioning; poll the same URL with GET until `provisioningState` is
+`Succeeded` (took about a minute). The portal route (Microsoft:
+https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-create-external-id-tenant)
+gives the same result. Values to keep: the tenant ID → `ENTRA_TENANT_ID`; the name `speiselandprod` →
+`ENTRA_TENANT_NAME` (the backend uses the tenant ID as the issuer subdomain and the name for the
+key-fetch URL, verified against code: `src/infrastructure/auth/trustedIssuers.ts` lines 27 to 38).
 
 ---
 
-## B. App registration for the production customer sign-in (admin app)
+## B. Production customer sign-in apps (admin app): two registrations, mirroring dev
 
-**Only one app registration is needed.** It is both the single-page app (rs-admin) and the API the
-backend validates tokens for. The SPA's own client id *is* the token audience, so the backend's
-`ENTRA_CLIENT_ID` must equal rs-admin's `VITE_MSAL_CLIENT_ID` (verified against code:
-`trustedIssuers.ts` line 29 and 36; rs-admin `src/config/msalConfig.ts` line 13 and
-`apiRequest` line 31 to 33). The storefront needs none (see top).
+Dev's customer side is **two** app registrations, read back from the live dev customer tenant on
+2026-12-04 (read-only Graph). Production copies that shape (the storefront needs none, see top):
 
-### Timing: do this after the first production deploy (recommended)
+| Dev app | Role | What it holds |
+|---|---|---|
+| `restaurant-ordering-system-api-dev` | the **API** app (the token audience) | Application ID URI `api://<own client id>`, one scope `api.access`, token version 2, optional claim `email` on the **access** token. No redirect URIs. |
+| `restaurant-ordering-system-admin-dev` | the **browser** app (rs-admin signs in with it) | Platform Single-page application with the redirect URIs, token version 2, optional claim `email` on the **ID** token, requests Graph `openid` and `offline_access` plus the API scope. |
 
-Static Web App addresses are random names Azure assigns when the resource is created
-(for example `black-beach-003798903.6.azurestaticapps.net` in dev), so **you cannot know the redirect
-URI until the production infra is deployed**.
+Backend `ENTRA_CLIENT_ID` is the **API** app's id; rs-admin `VITE_MSAL_CLIENT_ID` is the **browser**
+app's id; rs-admin `VITE_MSAL_API_SCOPE` is `api://<API app id>/api.access` (checked against dev's
+live `config.json` and the dev Function App settings; `trustedIssuers.ts` checks `aud` against
+`ENTRA_CLIENT_ID`). The tenant-wide consent dev holds: Graph `openid offline_access` and
+`api.access`, both `AllPrincipals`.
 
-- **Option (a), recommended:** deploy the production infra first (`infra/PROD-RUNBOOK.md`), read the
-  rs-admin Static Web App's real hostname, then create this app registration with the right
-  redirect URI from the start. No throwaway placeholder.
-- **Option (b), possible:** create the registration now with a placeholder redirect URI and edit it
-  after the deploy. Works, but you touch the registration twice and a stale placeholder is easy
-  to forget.
+**Done 2026-12-04** (Claude, on Manish's instruction) with `infra/scripts/entra-prod-customer.py`
+(ran once successfully; refuses to run if the apps already exist):
 
-This guide assumes (a). When custom domains are added later, the list in `infra/PROD-RUNBOOK.md` §13
-already says to add that redirect URI again; this guide only covers the first (default hostname) one.
+- `Speiseland Owner API (prod)`: the API app as above.
+- `Speiseland Admin (prod)`: the browser app, redirect URI = the admin production site's origin
+  (default Azure hostname; the app signs in with `redirectUri: window.location.origin`, verified
+  against code: rs-admin `src/config/msalConfig.ts` line 15, so it must be exactly the origin).
+- Enterprise applications, tenant-wide admin consent for both grants, and the sign-up/sign-in
+  flow `speiseland-susi`: email with password, sign-up allowed, collecting `email` (hidden, required)
+  and `displayName` ("Your name", required), creating members, attached to the browser app only
+  (dev's flow also lists a leftover superadmin app, which production does not need).
 
-### Steps (in the new production customer tenant)
+Read back afterwards and compared with dev: both apps on token v2, the `email` claims on the right
+tokens, scope `api.access`, grants as above, flow as above.
 
-1. Register a new application: Entra admin centre → App registrations → New registration. Name it
-   e.g. `Speiseland Admin (prod)`. (Microsoft Learn:
-   https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)
-2. Platform type **Single-page application (SPA)**, redirect URI `https://<rs-admin-prod-hostname>`
-   (the origin only, no path). The app signs in with `redirectUri: window.location.origin`
-   (verified against code: rs-admin `src/config/msalConfig.ts` line 15), so the registered URI must
-   be exactly the site's origin.
-3. Write down the **Application (client) ID** → becomes backend `ENTRA_CLIENT_ID` and rs-admin
-   `VITE_MSAL_CLIENT_ID`.
-4. **Expose an API**: set the Application ID URI to `api://<this-app's-own-client-id>`, then add one
-   scope. I could not find dev's scope name in the repo (the value lives only in the dev GitHub
-   environment variable), so match whatever dev uses (see Appendix F, `api.oauth2PermissionScopes`).
-   If you have no preference, `access_as_admin` is the convention used in the sibling copyshop-system
-   codebase (convention seen elsewhere, not required by this repo's code). The full scope string,
-   `api://<client-id>/<scope-name>`, → rs-admin `VITE_MSAL_API_SCOPE` (rs-admin sends it as
-   `apiRequest.scopes`, verified against code: `msalConfig.ts` line 32).
-5. **Access token version must be v2.** In the app's Manifest set
-   `accessTokenAcceptedVersion` to `2` (in the newer manifest format it sits under `api`).
-   (Microsoft Learn:
-   https://learn.microsoft.com/en-us/entra/identity-platform/reference-app-manifest)
-   Why it matters: the backend only trusts issuer URLs ending `/v2.0`; a v1.0 token (issuer
-   `sts.windows.net`) would be refused (verified against code: `trustedIssuers.ts` lines 34 and 45,
-   no v1.0 issuer exists).
-6. **Optional claim `email`**: Token configuration → Add optional claim → add `email` to the **ID**
-   token and the **Access** token (accept the prompt to add the Graph `email` permission if
-   offered). Entra does not put the email on the token otherwise, and requesting the scope does
-   nothing. The spec's own words: "copyshop lost a debugging session to it" (specs.md §20 / the
-   sign-in section; from specs.md only, unverified against code). Self-service sign-ups store their
-   address where it is not a claim source, so do this now, not after the first sign-up fails.
-7. **API permissions**: add Microsoft Graph → Delegated → `openid` and `offline_access`
-   (the app requests `openid`, `profile`, `offline_access`, verified against code: rs-admin
-   `msalConfig.ts` line 28).
-8. **Grant tenant-wide admin consent**, required, and repeated for prod (specs.md §20, dev done
-   2026-11-28; from specs.md only). Portal: API permissions → "Grant admin consent for <tenant>".
-   CLI equivalent: `az ad app permission admin-consent --id <appId>`. **That is a write**, so you
-   run it yourself; nothing in this ticket or Claude runs it.
-9. **Sign-up user flow**: External ID → User flows → create a sign-up/sign-in flow and attach this
-   app. **Unverified:** I could not find the dev user flow's exact attribute list in `specs.md` or
-   the repo. Before building the prod one, open the dev tenant's flow (External ID → User flows),
-   screenshot it, and match the collected attributes exactly.
-10. Record the values (names only here; real values go in the vault, never in tickets/chat):
-    `ENTRA_TENANT_ID`, `ENTRA_TENANT_NAME`, `ENTRA_CLIENT_ID` (backend app settings) and
-    `VITE_MSAL_TENANT_ID`, `VITE_MSAL_TENANT_NAME`, `VITE_MSAL_CLIENT_ID`, `VITE_MSAL_API_SCOPE`
-    (rs-admin `production` GitHub environment). All four are required by rs-admin at runtime
-    (verified against code: rs-admin `src/config/runtimeConfig.ts` lines 20 to 23).
+**When a custom domain is added later**, add that origin to the browser app's redirect URIs (list in
+`infra/PROD-RUNBOOK.md` section 13). Production keeps no localhost redirect.
+
+**Still unverified until a real sign-in:** that a new owner can sign up and reach the admin (checklist
+E.3), that no consent screen appears (E.4), and that the access token really carries `email`
+(E.1). Reading the configuration back is not the same as a token.
 
 ---
 
@@ -210,10 +181,11 @@ Names and destinations only. Never put real values in this file.
 
 | Value | Produced in | Backend app setting (rs-backend Function App) | GitHub `production` environment variable | Repo variable |
 |---|---|---|---|---|
-| Production customer (CIAM) tenant ID | A.4 | `ENTRA_TENANT_ID` | rs-admin: `VITE_MSAL_TENANT_ID` | none |
-| Production customer (CIAM) tenant name | A.4 | `ENTRA_TENANT_NAME` | rs-admin: `VITE_MSAL_TENANT_NAME` | none |
-| Admin app client ID | B.3 | `ENTRA_CLIENT_ID` | rs-admin: `VITE_MSAL_CLIENT_ID` | none |
-| Admin app exposed API scope URI (`api://<client-id>/<scope>`) | B.4 | none (backend checks the audience, i.e. the client id, not the scope) | rs-admin: `VITE_MSAL_API_SCOPE` | none |
+| Production customer (CIAM) tenant ID | A | `ENTRA_TENANT_ID` | rs-admin: `VITE_MSAL_TENANT_ID` | none |
+| Production customer (CIAM) tenant name | A | `ENTRA_TENANT_NAME` | rs-admin: `VITE_MSAL_TENANT_NAME` | none |
+| Admin **API** app client ID (token audience) | B | `ENTRA_CLIENT_ID` | none | none |
+| Admin **browser** app client ID | B | none | rs-admin: `VITE_MSAL_CLIENT_ID` | none |
+| Admin API scope URI (`api://<API app client id>/api.access`) | B | none (backend checks the audience, i.e. the client id, not the scope) | rs-admin: `VITE_MSAL_API_SCOPE` | none |
 | Workforce tenant ID (same as dev's, per C) | C | `WORKFORCE_TENANT_ID` | rs-superadmin: `VITE_MSAL_TENANT_ID` | none |
 | Superadmin **API** app client ID (token audience) | C.3 | `WORKFORCE_API_CLIENT_ID` | none | none |
 | Superadmin **browser** app client ID | C.3 | none | rs-superadmin: `VITE_MSAL_CLIENT_ID` | none |
@@ -251,7 +223,7 @@ Do these once production is deployed and the values from D are in place.
    - `iss` has the right form (verified against code: `trustedIssuers.ts` lines 34 and 45):
      customer `https://<ENTRA_TENANT_ID>.ciamlogin.com/<ENTRA_TENANT_ID>/v2.0`;
      platform `https://login.microsoftonline.com/<WORKFORCE_TENANT_ID>/v2.0`.
-   - `aud` equals the expected client id (admin: `ENTRA_CLIENT_ID`; superadmin:
+   - `aud` equals the expected client id, which is the API app's id in both cases (admin: `ENTRA_CLIENT_ID`; superadmin:
      `WORKFORCE_API_CLIENT_ID`, the API app's id, which is *not* the browser app's id).
    - Superadmin only: `roles` contains `Platform.Owner` for you.
 2. **Wrong-audience refusal.** Present a dev token (or any token with a different audience/issuer)
@@ -264,7 +236,7 @@ Do these once production is deployed and the values from D are in place.
    - Admin: sign up and sign in as a new owner.
    - Superadmin: sign in as yourself with `Platform.Owner`.
 4. **No consent screen** may appear for a new owner signing up. If it does, admin consent was not
-   granted, or was granted on the wrong app registration. Go back to B.8.
+   granted, or was granted on the wrong app registration. Go back to section B (the tenant-wide consent grants).
 
 ---
 

@@ -374,3 +374,22 @@ repos (2026-12-04). `AZURE_CLIENT_ID_PROD` (backend) is deliberately **not** set
 environment has one required reviewer, but the order stays infra, then secrets, then code. `PROD_DEPLOY_ENABLED`
 is unset, so no frontend promotion runs.
 
+
+### 14a. Production sign-in created 2026-12-04 (Claude, on Manish's instruction)
+
+- **Customer (owner) sign-in:** External ID tenant `speiselandprod` (Europe, DE) created through the Azure REST
+  API, resource group `rg-restaurant-ordering-auth-prod` (do not delete it: it deletes the tenant). API app
+  `Speiseland Owner API (prod)` and browser app `Speiseland Admin (prod)`, consent and the sign-up flow
+  `speiseland-susi`, all built by `infra/scripts/entra-prod-customer.py` and compared read-only with dev.
+- **Superadmin (workforce) sign-in:** in dev's workforce tenant, API app `Speiseland API (prod)` (scope
+  `access_as_user`, token v2, the three `Platform.*` roles) and browser app `Speiseland Superadmin (prod)`;
+  consent as dev; `Platform.Owner` assigned to the operator. Built by `infra/scripts/entra-prod-workforce.sh`.
+- Both dev setups are two apps (API app + browser app), and production copies that; see `PROD-SIGNIN-GUIDE.md`
+  sections B and C for which id goes where (`ENTRA_CLIENT_ID` and `WORKFORCE_API_CLIENT_ID` are the **API**
+  apps' ids; `VITE_MSAL_CLIENT_ID` is the **browser** app's id).
+- GitHub `production` environment variables set on rs-admin (`VITE_MSAL_TENANT_ID`, `_TENANT_NAME`, `_CLIENT_ID`,
+  `_API_SCOPE`, `VITE_SHOP_BASE_URL`) and rs-superadmin (`VITE_MSAL_TENANT_ID`, `_TENANT_NAME`, `_CLIENT_ID`,
+  `_API_SCOPE`, `_AUTHORITY`). Still missing on rs-admin: `VITE_STRIPE_PUBLISHABLE_KEY` (the promote guard
+  requires a **live** `pk_live_` key, so the admin cannot be promoted until live Stripe exists).
+- Not yet done: the production Function App's secret settings (section 6), and every check in the guide's
+  section E (they need a real sign-in and a deployed API).
