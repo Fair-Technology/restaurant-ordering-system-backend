@@ -1482,6 +1482,31 @@ Admin and superadmin must therefore run on exactly 5174 and 5175 (Vite
 uploads in the dev storage CORS rule. The storefront (5173) does no direct blob
 uploads, so `http://localhost:5173` is deliberately not in that list.
 
+#### Security headers (CSP) — Stripe
+
+Each of the three front-ends (rs-admin, rs-storefront, rs-superadmin) ships a
+strict CSP through its `staticwebapp.config.json`: a `script-src 'self'`
+baseline, no wildcards, and no `'unsafe-inline'` or `'unsafe-eval'` on
+`script-src`. Stripe's browser-side code needs explicit allowances, and only the
+apps that load it carry them (directive requirements per
+<https://docs.stripe.com/security/guide#content-security-policy> and
+<https://docs.stripe.com/connect/get-started-connect-embedded-components?platform=web#csp-and-http-header-requirements>):
+
+- **rs-admin** (Connect embedded onboarding/management): `script-src` and
+  `frame-src` include `https://connect-js.stripe.com` and `https://js.stripe.com`.
+- **rs-storefront** (Stripe.js / Elements / Payment Element at checkout):
+  `script-src` and `frame-src` include `https://js.stripe.com` and
+  `https://*.js.stripe.com`; `frame-src` also includes `https://hooks.stripe.com`
+  (3D Secure / redirect flows); `connect-src` includes `https://api.stripe.com`.
+- **rs-superadmin**: no browser-side Stripe usage (verified by reading its
+  source; it only makes server-proxied REST calls to the backend's
+  `/webhooks/stripe*` and `/shops/{id}/stripe/*` endpoints). Its CSP is
+  unchanged and needs no Stripe hosts.
+
+The deployed admin's CSP previously omitted the Connect hosts, which blocked
+embedded onboarding on the deployed site while it worked locally (no CSP there);
+see `infra/PROD-RUNBOOK.md` §11 row 15 for the deployed-site check.
+
 ### Where a dish lives
 
 A product belongs to exactly one shop — never to a user — and carries its own
