@@ -1503,6 +1503,20 @@ apps that load it carry them (directive requirements per
   `/webhooks/stripe*` and `/shops/{id}/stripe/*` endpoints). Its CSP is
   unchanged and needs no Stripe hosts.
 
+**rs-storefront's managed-Function HTML responses did not carry these headers at all.**
+`staticwebapp.config.json`'s `globalHeaders` is applied by Azure SWA to static files only — it is never
+applied to the SWA-managed Function in `api/` (`api/src/functions/shopShell.js` → `api/src/lib/shell.js`),
+which serves every storefront HTML page (`/`, `/shops/*`, `/legal/*`). So the customer-facing storefront
+(card payments, personal data) shipped NO CSP, NO clickjacking protection, NO nosniff and NO referrer policy
+on its HTML, even though `staticwebapp.config.json` declared all four. Fixed: `api/src/lib/securityHeaders.js`
+is the single hand-written copy of the four header values; `shell.js` imports it directly and spreads it into
+every HTML response the shell Function returns, and `scripts/generate-staticwebapp-config.mjs` regenerates
+`staticwebapp.config.json`'s `globalHeaders` from the same module (`npm run check:swa-config` fails the build
+if the two ever diverge) — so the CSP string is written by hand exactly once. Unit tests
+(`api/test/securityHeaders.test.js`) assert every shell return path carries all four headers and that the CSP
+equals `staticwebapp.config.json`'s `globalHeaders`. Deployed-site verification (the storefront HTML on the
+dev site actually carrying these headers) is pending: `main` has not been pushed as of this writing.
+
 The deployed admin's CSP previously omitted the Connect hosts, which blocked
 embedded onboarding on the deployed site while it worked locally (no CSP there);
 see `infra/PROD-RUNBOOK.md` §11 row 15 for the deployed-site check.
