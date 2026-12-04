@@ -5507,7 +5507,16 @@ deliberate differences:
   product name "Speiseland") — sharing would put real owners next to test
   accounts and let a dev-tenant mistake hit prod sign-in. Creation, app
   registrations and the admin consent that must be repeated for it:
-  `infra/PROD-SIGNIN-GUIDE.md`.
+  `infra/PROD-SIGNIN-GUIDE.md`. **Resolved (Claude, 2026-12-04, under standing
+  production go-ahead): production's workforce (superadmin) tenant is the SAME
+  tenant as dev** — only a new app registration is required (own client id, own
+  app roles), never a second workforce tenant. The API's issuer/audience check
+  (`trustedIssuers.ts`) authenticates on BOTH the tenant's issuer URL and the
+  token's audience (client id); a dev superadmin token carries the dev client id
+  as `aud` and is rejected by production because `WORKFORCE_API_CLIENT_ID`
+  differs, even though the issuer (tenant) is identical. A second workforce
+  tenant would only add directory/MFA overhead for a one-person operator team.
+  See `infra/PROD-SIGNIN-GUIDE.md` §C for the decided route.
 - **The database starts empty and the dev seed never runs against it** (the seed
   wipes containers and refuses any non-dev account). Before the first restaurant
   signs up, an operator provisions through the superadmin console: the three
@@ -5622,12 +5631,13 @@ downloads the exact `dist-<sha>` artifact the dev run already tested, writes
 production's `config.json`, checks that file (non-empty, `https://`, no
 `-dev`/`localhost`, `pk_live_*` where a Stripe key exists), and deploys. A variable not read into
 `config.json` becomes an empty string, which the app's own "Configuration error:
-missing X" guard catches; it is not a silent `undefined`. The rs-admin and rs-superadmin promote
-guards additionally fail if production's MSAL tenant or client id equals the
+missing X" guard catches; it is not a silent `undefined`. The rs-admin promote
+guard additionally fails if production's MSAL tenant or client id equals the
 dev environment's (compared against repo variables `DEV_MSAL_TENANT_ID` /
 `DEV_MSAL_CLIENT_ID`, because a production-environment job cannot read dev's
-variables). rs-superadmin's `MSAL_AUTHORITY` may be empty (the authority is then derived
-from the tenant name and id); when set it must be `https://`.
+variables). The rs-superadmin guard compares only the client id (`DEV_MSAL_CLIENT_ID`):
+the workforce tenant is shared with dev (§20). Its `MSAL_AUTHORITY` is required and must
+start with `https://login.microsoftonline.com/`.
 
 The dev build also guards container creation: `npm test` fails if
 `infra/main.bicep` gains a Cosmos container that is not yet recorded in
