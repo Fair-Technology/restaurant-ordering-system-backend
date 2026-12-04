@@ -39,6 +39,7 @@ az functionapp config appsettings set \
   -g rg-restaurant-ordering-system-test -n restaurant-ordering-system-test \
   --settings COSMOS_DB_KEY=… STORAGE_ACCOUNT_KEY=… \
              ENTRA_TENANT_ID=… ENTRA_CLIENT_ID=… ENTRA_TENANT_NAME=… \
+             WORKFORCE_TENANT_ID=… WORKFORCE_API_CLIENT_ID=… \
              STRIPE_SECRET_KEY=… STRIPE_WEBHOOK_SECRET=… \
              STRIPE_CONNECT_WEBHOOK_SECRET=… \
              STAFF_JWT_SECRET=… \
@@ -209,7 +210,8 @@ Function App. The dev app already has it.
 settings list, so every OTHER hand-set app setting is wiped.** Re-apply these
 from the vault `.env` (step 1) straight after any deployment: `COSMOS_DB_KEY`,
 `STORAGE_ACCOUNT_KEY`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`,
-`ENTRA_TENANT_NAME`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+`ENTRA_TENANT_NAME`, `WORKFORCE_TENANT_ID`, `WORKFORCE_API_CLIENT_ID`,
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `STRIPE_CONNECT_WEBHOOK_SECRET`, `STAFF_JWT_SECRET`, `VAPID_PUBLIC_KEY`,
 `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Their absence disables Web Push
 (VAPID) without any error. The email

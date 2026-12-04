@@ -5444,8 +5444,9 @@ is unaffected.
 
   ✅ The Entra tenant exists: `restaurantorderingdev.onmicrosoft.com`
   (`47342614-e039-456f-9fa5-9a4754e16ae5`), data location Europe, with its own
-  app registrations and sign-up flow. See
-  `wiki/work/restaurant-ordering-system/entra-tenant.md`.
+  app registrations and sign-up flow. The
+  step-by-step for creating the equivalent production tenant is
+  `infra/PROD-SIGNIN-GUIDE.md`.
 
   ✅ **Tenant-wide admin consent is a required tenant-setup step.** Each
   customer-facing app registration (admin, superadmin — and the storefront if it
@@ -5501,10 +5502,12 @@ deliberate differences:
   only, least-privilege on the prod app alone — never a second credential on the
   dev identity), its own workforce app registrations (§11), and its own
   customer-auth app registration, never dev's client id, because the API checks
-  issuer and audience. **Open decision: whether production's customer-auth
-  (External ID) tenant is shared with dev or separate** — copyshop uses separate
-  tenants; sharing puts real owners next to test accounts and lets a dev-tenant
-  mistake hit prod sign-in.
+  issuer and audience. **Resolved (Manish, 2026-12-02): production's
+  customer-auth (External ID) tenant is separate from dev** (EU data location,
+  product name "Speiseland") — sharing would put real owners next to test
+  accounts and let a dev-tenant mistake hit prod sign-in. Creation, app
+  registrations and the admin consent that must be repeated for it:
+  `infra/PROD-SIGNIN-GUIDE.md`.
 - **The database starts empty and the dev seed never runs against it** (the seed
   wipes containers and refuses any non-dev account). Before the first restaurant
   signs up, an operator provisions through the superadmin console: the three
