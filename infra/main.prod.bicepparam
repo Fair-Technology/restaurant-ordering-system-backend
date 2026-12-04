@@ -9,6 +9,9 @@ param env = 'prod'
 param location = 'germanywestcentral'
 // Static Web Apps are not offered in Germany West Central.
 param staticWebAppLocation = 'westeurope'
+// Free for now (pre-launch). BEFORE real restaurants rely on production set this to 'Standard' and redeploy
+// (no per-region Free cap, 99.95% service level agreement, no 100 GB/month traffic limit).
+// param staticWebAppSku = 'Standard'
 
 // promote.yml deploys to this exact name. Globally unique: check first.
 param functionAppName = 'restaurant-ordering-system'

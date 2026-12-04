@@ -15,6 +15,7 @@ route in `docs/prod-runbook.md` is **superseded**; do not mix the two (names and
 | `env` | `prod` | Nothing. Also switches on the Cosmos delete lock (`cosmos-delete-lock`). |
 | `location` | `germanywestcentral` | Confirm (German processor, specs §20). |
 | `staticWebAppLocation` | `westeurope` | Nothing: Static Web Apps are not offered in Germany West Central. |
+| `staticWebAppSku` | `Free` (default; production line commented out) | **Set to `Standard` and redeploy BEFORE real restaurants rely on production.** Free has no service level agreement, a 100 GB/month traffic limit, and a cap of 10 Free sites per region per subscription (the first production deploy hit it, section 14). Changing the plan on an existing site is done in place by the redeploy (or `az staticwebapp update --sku Standard`). About US$9 per site per month (price not re-checked). |
 | `functionAppName` | `restaurant-ordering-system` | Globally unique (becomes `<name>.azurewebsites.net`); check availability (step 3). `promote.yml` deploys to this exact name. |
 | `storageAccountName` | `restaurantordsysprod` | Globally unique, 3–24 lowercase alphanumerics; check availability (step 3). |
 | `cosmosAccountName` | `restaurant-ordering-system-db-prod` | Globally unique; check availability (step 3). |
@@ -340,3 +341,36 @@ exits 0 otherwise. This is the mechanism backing §11 row 14's evidence requirem
 - Re-point the `VITE_*` production variables (and any DNS/Azure custom-domain binding) before
   those backend/Entra/Stripe changes go live, so there is no window where the new domain is live
   but these targets still point at the azurestaticapps.net/azurewebsites.net defaults.
+
+## 14. Production deployed 2026-12-04
+
+Deployed by the operator's approval, from `main.bicep` + `main.prod.bicepparam`, into
+`rg-restaurant-ordering-system-prod` (Germany West Central). Two deployments:
+
+1. `prod-initial-2026-12-04` **failed partway**: Azure refused the admin and superadmin static sites
+   ("maximum number of static sites with Free sku allowed in a subscription is 10"). In practice the
+   cap is per region: West Europe already held 10 Free sites (3 restaurant dev, 6 copyshop, plus the
+   new storefront). The Function App was not created because it needs the sites' hostnames (CORS,
+   `ADMIN_APP_URL`, `STOREFRONT_BASE_URL`). Everything else had been created and was left in place.
+2. The operator deleted the three **copyshop prod** static sites (no traffic in 60 days; the copyshop prod
+   API, database and storage were not touched) and `prod-initial-2026-12-04b` completed in about 1 min 21 s.
+   Lesson: run `az staticwebapp list` and count Free sites per region before any deploy that creates sites.
+
+Verified afterwards (read-only): Function App `restaurant-ordering-system` Running, HTTPS only,
+user-assigned identity attached, **no code package deployed yet**; 17 Cosmos containers; `cosmos-delete-lock`
+CanNotDelete; blob containers `app-package`, `product-media`, `records-archive`; `records-archive` immutability
+policy 2922 days **Unlocked**; federated credentials `github-prod` and `github-prod-immutable`; three static
+sites on the Free plan; app settings present by name (no secrets yet: `COSMOS_DB_KEY`, `STORAGE_ACCOUNT_KEY`,
+`ENTRA_*`, `WORKFORCE_*`, `STRIPE_*`, `STAFF_JWT_SECRET`, `VAPID_*` are still to be set, section 6);
+`EMAIL_TRANSPORT=log`; `ENABLE_TEST_CLOCK_ROUTES=false`. The template also creates the email service and
+Communication Services parent resources (no domain, nothing sends).
+
+Default hostnames (use for the Entra redirect URIs in `PROD-SIGNIN-GUIDE.md`, option (a)):
+storefront `purple-ground-006807703.6.azurestaticapps.net`, admin `gentle-stone-0d22de303.3.azurestaticapps.net`,
+superadmin `jolly-rock-0a2412903.5.azurestaticapps.net`.
+
+GitHub: `AZURE_STATIC_WEB_APPS_API_TOKEN_PROD` is set on the `production` environment of the three frontend
+repos (2026-12-04). `AZURE_CLIENT_ID_PROD` (backend) is deliberately **not** set yet: the `production`
+environment has one required reviewer, but the order stays infra, then secrets, then code. `PROD_DEPLOY_ENABLED`
+is unset, so no frontend promotion runs.
+

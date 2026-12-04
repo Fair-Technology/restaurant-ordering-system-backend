@@ -80,6 +80,10 @@ param prodEmailDomainName string = ''
 @description('Switch prod email sending on. Only set true once prodEmailDomainName has passed DNS verification (ownership TXT, SPF, DKIM) end to end — see infra/README.md. Until then this stays false and prod stays on EMAIL_TRANSPORT=log even though the domain/communication-service resources already exist.')
 param enableAcsEmail bool = false
 
+@description('Static Web Apps plan. Free is capped per subscription/region (the 2026-12-04 production deploy was refused for admin and superadmin: "maximum number of static sites with Free sku ... is 10") and has no SLA; production uses Standard.')
+@allowed(['Free', 'Standard'])
+param staticWebAppSku string = 'Free'
+
 @description('Region for Static Web Apps — a shorter list than other services.')
 @allowed(['westeurope', 'eastasia', 'centralus', 'eastus2', 'westus2'])
 param staticWebAppLocation string = 'westeurope'
@@ -500,7 +504,7 @@ resource deployRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!
 resource staticSites 'Microsoft.Web/staticSites@2023-12-01' = [for app in staticApps: {
   name: '${prefix}-${app}-${env}'
   location: staticWebAppLocation
-  sku: { name: 'Free', tier: 'Free' }
+  sku: { name: staticWebAppSku, tier: staticWebAppSku }
   properties: {}
 }]
 
