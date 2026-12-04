@@ -3593,6 +3593,17 @@ cases: (1) the document is unpublished (`version === null`; both views say
 and the fallback keeps the immediate block (`appliesFrom: null`, `blocking: true`)
 because the owner cannot accept their way out, so it is never grandfathered.
 
+**As built in t_3d01d964 (admin banner: no-date fallback, non-running wording).**
+`appliesFrom: null` on a `ShopLegalWarningDto` item is a valid, expected value — the
+document blocks (or would block) switch-on at once and no future deadline exists — not
+missing data. A UI must treat `null` as "no date", use date-free wording, and never
+interpolate it into a "by {date}" sentence. The admin owner banner (`rs-admin`,
+`LegalAcceptanceBanner.tsx`) also keys its heading on the shop's running state: while
+running it warns of an upcoming takedown; while not running (offline or paused, for ANY
+reason, including a prior legal takedown) it says what is needed to switch the shop back
+on, since there is nothing left to take offline — the grandfather clause's "a shop that
+is not running is unaffected" framing. Admin-only wording; no backend field changed.
+
 ### Manish is a processor, not a controller — except for owners
 
 Manish is based in Australia with no EU establishment and wants no controller
